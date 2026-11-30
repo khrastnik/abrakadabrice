@@ -23,7 +23,7 @@ Pred zagonom agenta potrebuješ račune in ključe spodaj. Vse vrednosti vpiše�
 | # | Storitev | Kaj narediti | Kaj daš agentu | Kdaj |
 |---|---|---|---|---|
 | 1 | GitHub | Zasebni repo [khrastnik/abrakadabrice](https://github.com/khrastnik/abrakadabrice) (že ustvarjen) | — | Opravljeno |
-| 2 | Supabase | Projekt v regiji Frankfurt (eu-central-1). Free plan za beto (2 aktivna projekta, 1 GB storage, brez backupov); Pro, ko gre v javno | `SUPABASE_PROJECT_REF`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_PASSWORD`, `SUPABASE_ACCESS_TOKEN` | Pred fazo 0 |
+| 2 | Supabase | Projekt v regiji Frankfurt (eu-central-1). Free plan za beto (2 aktivna projekta, 1 GB storage, brez backupov); Pro, ko gre v javno | `SUPABASE_PROJECT_REF`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_PASSWORD`, `SUPABASE_ACCESS_TOKEN` | Projekt `jnnmwfyebtfktqvwpron` ustvarjen; ključe vpiši v `.env.local` (glej `.env.example`) |
 | 3 | Vercel | Projekt, povezan z GitHub repojem, regija `fra1`. Hobby za brezplačno beto; Pro, ko začneš zaračunavati (Hobby je samo za nekomercialno rabo) | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Pred fazo 0 |
 | 4 | Domena | `abrakadabrica.si` (ali drugo) kupljena, DNS na Vercel | Ime domene | Pred fazo 8 (javne strani) |
 | 5 | Meta Business | Business Portfolio na svoje ime, brez verifikacije (limit 250 prejemnikov na dan). Verifikacija šele, ko imaš s.p. ali d.o.o. | — | **Takoj** |
