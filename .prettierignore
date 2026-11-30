@@ -1,0 +1,12 @@
+node_modules
+.next
+pnpm-lock.yaml
+docs/design
+docs/prototype
+playwright-report
+test-results
+src/infrastructure/supabase/database.types.ts
+docs
+CLAUDE.md
+PROGRESS.md
+README.md

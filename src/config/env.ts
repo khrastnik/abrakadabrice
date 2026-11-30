@@ -1,0 +1,93 @@
+import { z } from "zod";
+
+const optionalString = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim() !== "" ? v.trim() : undefined));
+
+const list = (v: string | undefined, lower = false) =>
+  (v ?? "")
+    .split(",")
+    .map((s) => (lower ? s.trim().toLowerCase() : s.trim()))
+    .filter(Boolean);
+
+const schema = z.object({
+  NODE_ENV: optionalString,
+  ABK_BACKEND: z
+    .enum(["memory", "supabase"])
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+  NEXT_PUBLIC_SUPABASE_URL: optionalString.pipe(z.string().url().optional()),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalString,
+  SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  ADMIN_EMAILS: optionalString,
+  NARRATORS: optionalString,
+  ANTHROPIC_API_KEY: optionalString,
+  ANTHROPIC_MODEL_WRITER: optionalString,
+  ANTHROPIC_MODEL_FAST: optionalString,
+  OPENAI_API_KEY: optionalString,
+  OPENAI_TRANSCRIBE_MODEL: optionalString,
+  ABK_DEV_AUTH_SECRET: optionalString,
+  NEXT_PUBLIC_SITE_URL: optionalString,
+});
+
+export type AppEnv = {
+  nodeEnv: string;
+  backend: "memory" | "supabase";
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
+  supabaseServiceRoleKey?: string;
+  adminEmails: string[];
+  narrators: string[];
+  llm: "anthropic" | "fake";
+  anthropicApiKey?: string;
+  models: { writer: string; fast: string };
+  transcription: "openai" | "fake";
+  openaiApiKey?: string;
+  transcribeModel: string;
+  devAuthSecret?: string;
+  siteUrl?: string;
+  /** Ključi zunanjih storitev, ki manjkajo in so zato zamenjani s fake adapterji. */
+  missing: string[];
+};
+
+export function parseEnv(source: Record<string, string | undefined>): AppEnv {
+  const e = schema.parse(source);
+  const hasSupabase = Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  const backend = e.ABK_BACKEND ?? (hasSupabase ? "supabase" : "memory");
+
+  const missing: string[] = [];
+  if (!e.NEXT_PUBLIC_SUPABASE_URL) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!e.NEXT_PUBLIC_SUPABASE_ANON_KEY) missing.push("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  if (!e.ANTHROPIC_API_KEY) missing.push("ANTHROPIC_API_KEY");
+  if (!e.OPENAI_API_KEY) missing.push("OPENAI_API_KEY");
+
+  return {
+    nodeEnv: e.NODE_ENV ?? "development",
+    backend,
+    supabaseUrl: e.NEXT_PUBLIC_SUPABASE_URL,
+    supabaseAnonKey: e.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    supabaseServiceRoleKey: e.SUPABASE_SERVICE_ROLE_KEY,
+    adminEmails: list(e.ADMIN_EMAILS, true),
+    narrators: list(e.NARRATORS),
+    llm: e.ANTHROPIC_API_KEY ? "anthropic" : "fake",
+    anthropicApiKey: e.ANTHROPIC_API_KEY,
+    models: {
+      writer: e.ANTHROPIC_MODEL_WRITER ?? "claude-opus-5-5",
+      fast: e.ANTHROPIC_MODEL_FAST ?? "claude-haiku-5-5",
+    },
+    transcription: e.OPENAI_API_KEY ? "openai" : "fake",
+    openaiApiKey: e.OPENAI_API_KEY,
+    transcribeModel: e.OPENAI_TRANSCRIBE_MODEL ?? "whisper-1",
+    devAuthSecret: e.ABK_DEV_AUTH_SECRET,
+    siteUrl: e.NEXT_PUBLIC_SITE_URL,
+    missing,
+  };
+}
+
+let cached: AppEnv | undefined;
+
+export function getEnv(): AppEnv {
+  if (!cached) cached = parseEnv(process.env as Record<string, string | undefined>);
+  return cached;
+}

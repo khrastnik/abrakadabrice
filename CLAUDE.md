@@ -9,6 +9,21 @@ Abrakadabrica staršem otrok 3–7 let vsak večer po WhatsAppu pošlje novo, pr
 - `docs/DESIGN.md` + `docs/design/*.dc.html` – videz vseh zaslonov (WhatsApp, predvajalnik, spletna stran, admin).
 - `docs/prototype/index.html` – klikljiv prototip vseh tokov; odpri v brskalniku za referenco vedenja.
 
+- `docs/PRD-v1.md` – tehnični izvleček PRD v1 (stack, struktura map, osnovne tabele); velja samo, kjer v2 molči.
+- `docs/DECISIONS.md` – odločitve, ki jih PRD ne pokriva.
+- `PROGRESS.md` – kje je razvoj ostal.
+
+## Ukazi
+
+- `pnpm dev` – lokalno; brez ključev teče z `ABK_BACKEND=memory` (prijava: e-mail iz `ADMIN_EMAILS`, `ABK_DEV_AUTH_SECRET` mora biti nastavljen).
+- `pnpm lint` · `pnpm typecheck` · `pnpm test` (Vitest) · `pnpm e2e` (Playwright, sam zgradi in zažene strežnik v memory načinu).
+- Migracije: `supabase/migrations/*.sql`; na oddaljeno bazo jih agent uveljavi prek Supabase MCP (`apply_migration`).
+
+## Arhitektura
+
+- `app/` – Next.js App Router (strani, API). `src/modules/*` – domenska logika (servisi, tipi, vmesniki repozitorijev). `src/infrastructure/*` – implementacije (supabase, memory, ai, transcription). Strani nikoli ne kličejo Supabase ali zunanjih API-jev neposredno, ampak prek `src/server/context.ts`.
+- Vsaka zunanja storitev ima vmesnik + fake implementacijo; izbira je v `src/config/env.ts`.
+
 ## Vrstni red
 
 Najprej admin in vsebinska pot (faze 0–4: ogrodje, baza, admin, osnutki, studio), nato predvajalnik (5), motor dostave (6), WhatsApp proti mocku (7), monitoring in GDPR (8), go-live (9). Ena faza naenkrat; naslednja šele, ko je izhodni pogoj zelen.
