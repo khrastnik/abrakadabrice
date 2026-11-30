@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, Nunito } from "next/font/google";
+// Pisave so v paketu (brez prenosa z Google Fonts ob gradnji).
+import "@fontsource-variable/inter";
+import "@fontsource/nunito/700.css";
+import "@fontsource/nunito/800.css";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
-const nunito = Nunito({
-  subsets: ["latin", "latin-ext"],
-  weight: ["700", "800"],
-  variable: "--font-nunito",
-});
 
 export const metadata: Metadata = {
   title: "Abrakadabrica",
@@ -16,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="sl" className={`${inter.variable} ${nunito.variable}`}>
+    <html lang="sl">
       <body>{children}</body>
     </html>
   );

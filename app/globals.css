@@ -2,6 +2,8 @@
 
 :root {
   /* Admin (docs/DESIGN.md) */
+  --font-inter: "Inter Variable";
+  --font-nunito: "Nunito";
   --adm-bg: #f6f5f2;
   --adm-surface: #ffffff;
   --adm-text: #1d1b26;
