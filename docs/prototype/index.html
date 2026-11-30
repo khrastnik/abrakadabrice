@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrakadabrica prototip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product prototype, calm night for parents, sober admin for the owner
+   IDEA the real evening: a phone with the chat on the left, the owner's console on the right, one shared clock
+   PICTURE the phone itself, full height, live
+   COLOUR night #0F0D24 chrome, star gold #F2C66D accent, cream text; admin on paper #F6F5F2 with indigo #4A3FD0
+   TYPE Nunito for parent-facing, Inter for admin
+   LAYOUT laptop: top bar, phone column + admin column; phone: one panel at a time via tabs */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0F0D24;color:#F6F1E7;font:15px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #F2C66D;outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(2vw,16px);border-bottom:1px solid #221E4D;background:#17143A;position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px}
+.brand small{font-weight:600;color:#A9A3D6;font-size:13px}
+.seg{display:flex;background:#0F0D24;border:1px solid #2E2966;border-radius:22px;padding:3px}
+.seg button{border:0;background:transparent;color:#C9C3EC;height:34px;padding:0 14px;border-radius:18px;font-weight:700}
+.seg button[aria-pressed=true]{background:#F2C66D;color:#17143A}
+.clock{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.clk{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gold{height:38px;padding:0 16px;border-radius:19px;border:0;background:#F2C66D;color:#17143A;font-weight:800;white-space:nowrap}
+.ghost{height:38px;padding:0 14px;border-radius:19px;border:1.5px solid #4A4490;background:transparent;color:#F6F1E7;font-weight:700;white-space:nowrap}
+.stage{display:flex;gap:24px;padding:20px max(2vw,16px) 32px;align-items:flex-start}
+.left{flex:0 0 380px;display:flex;flex-direction:column;gap:12px;position:sticky;top:76px}
+.right{flex:1 1 600px}
+body.only-parent .right,body.only-admin .left{display:none}
+body.only-admin .right{flex-basis:100%}
+body.only-parent .stage{justify-content:center}
+.phone{width:380px;max-width:100%;height:min(760px,calc(100vh - 170px));min-height:560px;border-radius:36px;border:10px solid #050414;background:#ECE8DF;position:relative;overflow:hidden;display:flex;flex-direction:column;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111B21}
+.wah{height:58px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:#fff;border-bottom:1px solid #E2E2E2}
+.av{width:38px;height:38px;border-radius:19px;background:#17143A;display:flex;align-items:center;justify-content:center;flex:none}
+.wah b{display:block;font-size:16px}
+.wah span{font-size:12px;color:#667781}
+.chat{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:8px}
+.bin,.bout{max-width:280px;border-radius:12px;padding:8px 10px 5px;box-shadow:0 1px .5px rgba(11,20,26,.13);font-size:14.5px;line-height:20px;white-space:pre-line;overflow-wrap:anywhere}
+.bin{align-self:flex-start;background:#fff}
+.bout{align-self:flex-end;background:#D9EBD3}
+.t{display:block;text-align:right;font-size:11px;color:#667781;margin-top:2px;white-space:nowrap}
+.foot{display:block;font-size:12.5px;color:#667781;margin-top:6px;white-space:normal}
+.grp{align-self:flex-start;display:flex;flex-direction:column;gap:2px;width:280px}
+.grp .bin{max-width:none}
+.qb{height:40px;border:0;border-radius:10px;background:#fff;color:#1A6AA8;font-weight:600;font-size:15px;box-shadow:0 1px .5px rgba(11,20,26,.13);display:flex;align-items:center;justify-content:center;gap:8px}
+.qb[disabled]{color:#9AA6AD;cursor:default}
+.lb{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;margin:6px -10px -5px;border:0;border-top:1px solid #E9EDEF;background:transparent;width:calc(100% + 20px);color:#1A6AA8;font-weight:600;font-size:15px}
+.sep,.note{align-self:center;background:#fff;border-radius:8px;padding:4px 12px;font-size:12px;color:#667781}
+.note{background:#FFF6D6;max-width:300px;text-align:center;color:#54656F}
+.typing{align-self:flex-start;background:#fff;border-radius:12px;padding:8px 12px;color:#667781;font-size:13px}
+.audio{display:flex;align-items:center;gap:8px}
+.audio .ic{width:40px;height:40px;border-radius:20px;background:#17143A;display:flex;align-items:center;justify-content:center;flex:none}
+.wave{display:flex;align-items:center;gap:2px;flex:1}
+.wave i{display:block;width:3px;border-radius:2px;background:#9AA6AD}
+.comp{flex:none;display:flex;gap:6px;align-items:center;padding:8px;background:#F0F2F5}
+.comp input{flex:1;height:40px;border-radius:20px;border:0;padding:0 14px;font-size:16px;background:#fff;color:#111B21}
+.cbtn{width:40px;height:40px;border-radius:20px;border:0;background:#1A6AA8;display:flex;align-items:center;justify-content:center;flex:none}
+.att{background:transparent}
+.sheet{position:absolute;inset:0;background:rgba(11,20,26,.45);display:flex;flex-direction:column;justify-content:flex-end;z-index:5}
+.sheet>div{background:#fff;border-radius:18px 18px 0 0;max-height:85%;display:flex;flex-direction:column}
+.sh{display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:600;font-size:16px;border-bottom:1px solid #F0F2F5}
+.rows{overflow-y:auto}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 18px;border:0;border-top:1px solid #F0F2F5;background:#fff;text-align:left;color:#111B21}
+.row:first-child{border-top:0}
+.row small{display:block;color:#667781;font-size:13px}
+.rad{width:20px;height:20px;border-radius:10px;border:2px solid #8696A0;flex:none;display:flex;align-items:center;justify-content:center}
+.row[aria-checked=true] .rad{border-color:#1A6AA8}
+.row[aria-checked=true] .rad::after{content:"";width:10px;height:10px;border-radius:5px;background:#1A6AA8}
+.send{margin:10px 16px 14px;height:44px;border-radius:22px;border:0;background:#1A6AA8;color:#fff;font-weight:600;font-size:15px}
+.send[disabled]{background:#B7C3CA}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{height:32px;padding:0 12px;border-radius:16px;border:1px solid #2E2966;background:#17143A;color:#E4DEF5;font-weight:700;font-size:13px}
+.hint{font-size:13px;color:#A9A3D6}
+.player{position:absolute;inset:0;background:#0F0D24;color:#F6F1E7;font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px 22px;z-index:6;overflow-y:auto}
+.player .bar{align-self:stretch;display:flex;justify-content:space-between;align-items:center;color:#A9A3D6;font-weight:700;font-size:14px}
+.pbtn{border:0;background:transparent;color:#C9C3EC;font-weight:700;height:36px;padding:0 6px}
+.cover{margin-top:14px;width:200px;height:200px;border-radius:26px;background:#1B1846;box-shadow:0 0 60px rgba(242,198,109,.12);display:flex;align-items:center;justify-content:center}
+.ptitle{margin:18px 0 4px;font-size:22px;line-height:28px;font-weight:800;text-align:center}
+.psub{color:#A9A3D6;font-size:14px;text-align:center}
+.prog{align-self:stretch;margin-top:20px}
+.track{position:relative;height:4px;border-radius:2px;background:#2E2966}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#F2C66D}
+.times{display:flex;justify-content:space-between;font-size:13px;color:#A9A3D6;margin-top:6px;font-variant-numeric:tabular-nums}
+.ctr{display:flex;align-items:center;gap:30px;margin-top:10px}
+.skip{width:52px;height:52px;border-radius:26px;border:0;background:transparent;color:#F6F1E7;font-weight:800;font-size:12px}
+.play{width:80px;height:80px;border-radius:40px;border:0;background:#F2C66D;display:flex;align-items:center;justify-content:center}
+.pill{margin-top:16px;height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #2E2966;background:transparent;color:#C9C3EC;font-weight:700}
+.dim{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:60px;gap:12px;color:#5E5893;font-size:13px;z-index:7}
+.dim button{width:56px;height:56px;border-radius:28px;border:1.5px solid #2A2650;background:transparent}
+.end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;align-self:stretch}
+.end h2{margin:0;font-size:28px;font-weight:800}
+.wide{align-self:stretch;height:50px;border-radius:25px;font-weight:800;font-size:16px}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.fchips button{height:42px;padding:0 14px;border-radius:21px;border:1.5px solid #2E2966;background:#17143A;color:#F6F1E7;font-weight:700}
+.fchips button[aria-pressed=true]{background:#F2C66D;color:#17143A;border-color:#F2C66D}
+.admin{background:#F6F5F2;color:#1D1B26;border-radius:18px;font-family:Inter,system-ui,sans-serif;font-size:14px;display:flex;flex-wrap:wrap;overflow:hidden;min-height:calc(100vh - 130px)}
+.side{flex:1 1 190px;max-width:210px;background:#fff;border-right:1px solid #E4E1DA;padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.side button{display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#3E3C4A;text-align:left;font-size:14px}
+.side button[aria-current=page]{background:#ECEAFE;color:#3A30B0;font-weight:600}
+.badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#A15C00;color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.main{flex:999 1 480px;padding:20px 24px 32px;display:flex;flex-direction:column;gap:16px}
+.main h1{margin:0;font-size:21px}
+.sub{color:#6B6878;font-size:13px}
+.card{background:#fff;border:1px solid #E4E1DA;border-radius:12px;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.kpis b{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;font-weight:600;color:#6B6878}
+.btn{height:34px;padding:0 12px;border-radius:8px;border:1px solid #D6D2C8;background:#fff;color:#1D1B26;font-weight:500;white-space:nowrap}
+.btnp{height:34px;padding:0 14px;border-radius:8px;border:0;background:#4A3FD0;color:#fff;font-weight:600;white-space:nowrap}
+.btnd{color:#A11F28}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:#E3F3EA;color:#1F7A4D}.warn{background:#FBEEDB;color:#8A4E00}.err{background:#FBE4E5;color:#A11F28}.info{background:#ECEAFE;color:#3A30B0}.mute{background:#F1EFEA;color:#5F5C6B}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:600;color:#6B6878;padding:8px 10px;border-bottom:1px solid #E4E1DA;white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #EFEDE8;vertical-align:middle}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#FAF9FF}
+.para{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:10px;border:1px solid #EFEDE8;border-radius:10px;background:#fff}
+.para.flag{border-color:#F0B8BC}
+.para [contenteditable]{outline:none;line-height:22px;font-size:15px}
+.flagn{margin-top:6px;padding:6px 8px;border-radius:8px;background:#FBE4E5;color:#7E1820;font-size:12.5px}
+.cols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.in{height:36px;border:1px solid #D6D2C8;border-radius:8px;padding:0 10px;background:#fff;color:#1D1B26;width:100%;font-size:14px}
+textarea.in{height:auto;padding:8px 10px}
+label.f{display:flex;flex-direction:column;gap:4px}
+.meter{height:6px;border-radius:3px;background:#EFEDE8;overflow:hidden}
+.meter i{display:block;height:100%}
+.steps>div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #EFEDE8}
+.dot{width:20px;height:20px;border-radius:10px;border:2px solid #D6D2C8}
+.dot.done{background:#1F7A4D;border-color:#1F7A4D}
+.dot.run{border-color:#4A3FD0;border-width:4px}
+.modal{position:fixed;inset:0;background:rgba(15,13,36,.55);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;z-index:50}
+.modal>div{background:#fff;color:#1D1B26;border-radius:14px;padding:22px;width:520px;max-width:100%;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1D1B26;color:#fff;padding:10px 16px;border-radius:10px;font-family:Inter,system-ui,sans-serif;font-size:14px;z-index:60;max-width:90vw}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #EFEDE8}
+.sw input{width:20px;height:20px}
+.log{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto}
+.log div{font-size:13px;padding:6px 10px;border-radius:8px;background:#F6F5F2}
+.tabs{display:none}
+.btn[disabled],.btnp[disabled]{opacity:.45;cursor:default}
+.kwbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #D6D2C8;border-radius:8px;padding:6px;background:#fff}
+.kwbox input{border:0;outline:0;flex:1 1 140px;height:28px;font-size:14px;color:#1D1B26;background:transparent}
+.kw{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 4px 0 10px;border-radius:14px;background:#ECEAFE;color:#3A30B0;font-size:13px;font-weight:600}
+.kw button{border:0;background:transparent;color:#3A30B0;width:24px;height:24px;border-radius:12px}
+.rec{display:inline-flex;align-items:center;gap:8px;color:#A11F28;font-weight:600;font-size:13px}
+.rdot{width:10px;height:10px;border-radius:5px;background:#D12D38;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+.btn svg{vertical-align:middle;margin-right:4px}
+.sec{background:#fff;border:1px solid #E4E1DA;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sec.changed{border-color:#9E95F0;box-shadow:0 0 0 3px #ECEAFE}
+.stext{font-size:15px;line-height:24px;outline:none;padding:4px 6px;border-radius:6px}
+.stext[contenteditable]:focus{background:#FAF9FF}
+.cm{border-left:3px solid #E0A33A;background:#FDF8EE;border-radius:0 8px 8px 0;padding:8px 10px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.cm.resolved{border-left-color:#1F7A4D;background:#F1F8F4;opacity:.8}
+.vc{display:flex;align-items:center;gap:8px}
+.vplay{width:30px;height:30px;border-radius:15px;border:1px solid #C9C3F7;background:#fff;display:flex;align-items:center;justify-content:center}
+.wv{display:flex;align-items:center;gap:2px}.wv i{display:block;width:3px;border-radius:2px;background:#9E95F0}
+.addc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.addc .in{flex:1 1 200px;height:34px}
+.link{border:0;background:transparent;color:#4A3FD0;font-weight:600;font-size:13px}
+.studio{background:#0F0D24;color:#F6F1E7;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px;font-family:Nunito,system-ui,sans-serif}
+.stbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.stat{font-weight:800;min-width:130px}
+.meter2{display:flex;gap:3px;align-items:flex-end;height:20px;flex:1 1 160px}
+.meter2 i{display:block;flex:1;height:100%;border-radius:2px;background:#2E2966}
+.meter2 i.on{background:#7BD389}.meter2 i.on:nth-child(n+13){background:#F2C66D}.meter2 i.on:nth-child(n+15){background:#E5484D}
+.clk2{font-variant-numeric:tabular-nums;font-weight:800}
+.tele{height:340px;overflow-y:auto;padding:8px 6px;scroll-behavior:smooth}
+.tele p{margin:0 0 22px;font-size:26px;line-height:1.5;color:#5E5893}
+.tele p.now{color:#F6F1E7}.tele p.past{color:#3E3A73;font-size:20px}
+.tele .rd{color:#8C86C2}
+.tl{display:block;font-size:13px;font-weight:800;color:#A9A3D6;margin-bottom:4px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sb{height:46px;padding:0 16px;border-radius:23px;border:1.5px solid #4A4490;background:#17143A;color:#F6F1E7;font-weight:800;font-size:15px}
+.sb.rec{background:#E5484D;border-color:#E5484D;color:#fff;min-width:150px}
+.sb[disabled]{opacity:.4;cursor:default}
+@media(max-width:1000px){.stage{flex-direction:column;align-items:center}.left{position:static;flex-basis:auto;width:100%;max-width:400px}.right{width:100%}.tabs{display:flex}body:not(.only-admin) .right{display:none}body.only-admin .left{display:none}body.only-admin .right{display:block}.seg.views{display:none}}
+@media(max-width:600px){.main{padding:16px}.clock{margin-left:0}.phone{border-width:6px;border-radius:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#F2C66D"/></svg>Abrakadabrica <small>klikljiv prototip</small></div>
+  <div class="seg views" role="group" aria-label="Pogled">
+    <button type="button" data-act="view" data-v="both" id="v-both">Oboje</button>
+    <button type="button" data-act="view" data-v="parent" id="v-parent">Starš</button>
+    <button type="button" data-act="view" data-v="admin" id="v-admin">Admin</button>
+  </div>
+  <div class="seg tabs" role="group" aria-label="Zaslon">
+    <button type="button" data-act="view" data-v="parent" id="t-parent">Telefon</button>
+    <button type="button" data-act="view" data-v="admin" id="t-admin">Admin</button>
+  </div>
+  <div class="clock">
+    <span class="clk" id="clk"></span>
+    <button type="button" class="gold" data-act="next" id="nextBtn"></button>
+    <button type="button" class="ghost" data-act="reset">Ponastavi</button>
+  </div>
+</div>
+<div class="stage">
+  <div class="left">
+    <div class="phone" id="phone"></div>
+    <div class="chips" aria-label="Hitri ukazi">
+      <button type="button" data-act="quick" data-q="MENI">MENI</button>
+      <button type="button" data-act="quick" data-q="ZVOK">ZVOK</button>
+      <button type="button" data-act="quick" data-q="PAVZA">PAVZA</button>
+      <button type="button" data-act="quick" data-q="NADALJUJ">NADALJUJ</button>
+      <button type="button" data-act="quick" data-q="STOP">STOP</button>
+      <button type="button" data-act="quick" data-q="ZAČNI">ZAČNI</button>
+      <button type="button" data-act="quick" data-q="koliko stane?">„koliko stane?“</button>
+    </div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div class="right"><div class="admin" id="admin"></div></div>
+</div>
+<div id="layer"></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS = ['ned','pon','tor','sre','čet','pet','sob'];
+const pad = n => String(n).padStart(2,'0');
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const fmtDay = d => DAYS[d.getDay()] + ' ' + d.getDate() + '. ' + (d.getMonth()+1) + '.';
+const mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+const eur = n => n.toFixed(3).replace('.', ',') + ' €';
+const fmtS = s => Math.floor(s/60) + ':' + pad(Math.floor(s%60));
+const WPM = 110;
+const words = t => t.trim().split(/\s+/).filter(Boolean).length;
+
+/* ---------- content: world templates (sample text, Slovenian) ---------- */
+const W = {
+ gozd:{name:'Šepetajoči gozd',desc:'lisička Zvezdana in prijatelji',hero:'Zvezdana',said:'je rekla',
+  intro:'Nad Šepetajočim gozdom se je prižgala prva zvezda in lisička Zvezdana je pokukala iz svoje votle bukve.',
+  tries:'Zvezdana je najprej poskusila sama, a ni šlo. Potem je poklicala ježka Bora in kresničko Milo. »Skupaj bo lažje,« je rekel Bor.',
+  ritual:'Ko je bilo vse spet tiho, se je Zvezdana zvila v klobčič in skozi luknjo v deblu pogledala prvo zvezdo. »Lahko noč, Mila. Lahko noč, Bor. Lahko noč tudi tebi, ki poslušaš,« je zašepetala. In gozd je zaspal.',
+  eps:[['Lisička Zvezdana in izgubljena lučka','Zvezdana opazi, da je kresnička Mila pozabila, kako se sveti.','Ob potoku je sedela kresnička Mila in bila čisto temna. »Pozabila sem, kako se sveti,« je tiho rekla.','Ko so se vsi trije usedli v travo in se spomnili najlepših trenutkov dneva, je Mila začela žareti, najprej malo, potem pa rumeno kot med.'],
+   ['Most iz vej','Ježek Bor bi rad prečkal potok, a se boji vode.','Na drugi strani potoka so rasle najslajše borovnice, a ježek Bor se je vode bal.','Iz suhih vej so zložili majhen most. Bor je stopal počasi, korak za korakom, in na drugi strani se je ponosno nasmehnil.'],
+   ['Zvezdana in skrivnostni ključ','Mila najde droben srebrn ključ, a nihče ne ve, kaj odklepa.','Med praprotjo je nekaj zasvetilo. Mila je v tačkah držala droben srebrn ključ. »Kaj pa odklepa?« so se spraševali.','Ključ se je natanko prilegal stari skrinjici pod korenino. V njej je bila mehka sova iz mahu, ki jo je nekdo davno pozabil, in zdaj je imela spet prijatelje.'],
+   ['Pesem za luno','Luna je nocoj bleda in prijatelji ji želijo pomagati.','Luna je visela nizko nad drevesi in bila nekam bleda. »Mislim, da je osamljena,« je rekla Zvezdana.','Zapeli so ji tiho pesem, Bor je bobnal po štoru, Mila je svetila v ritmu. Luna se je zasvetila tako lepo, da je bil ves gozd srebrn.']]},
+ zmaji:{name:'Zmajev dol',desc:'mali zmaj, ki se uči leteti',hero:'Iskra',said:'je rekel',
+  intro:'V Zmajevem dolu je sonce že zašlo za gore in zmajček Iskra je iz svoje votline pokukal proti nebu.',
+  tries:'Iskra je najprej poskusil sam, a mu ni uspelo. Potem sta priletela sova Modrica in prilezel polž Tine. »Počasi in skupaj,« je rekla Modrica.',
+  ritual:'Ko je dol utihnil, se je Iskra zvil okoli tople skale in iz nosnic spustil droben oblaček dima v obliki zvezde. »Lahko noč tudi tebi, ki poslušaš,« je zašepetal in zaprl oči.',
+  eps:[['Iskra in prvi skok','Iskra bi rad poletel, a se boji višine.','Vsi zmaji v dolu so znali leteti, le Iskra še ne. Stal je na robu majhne skale in se ni upal skočiti.','Modrica mu je pokazala, kako razpreti krila in čutiti veter. Iskra je skočil z najnižje skale in za trenutek obstal v zraku. Bil je majhen let, a njegov prvi.'],
+   ['Oblaček, ki ni hotel domov','Majhen oblak se izgubi nad dolom.','Nad dolom je plaval majhen siv oblaček in se tresel. Izgubil je svojo družino.','Iskra mu je s toplim dihom posušil solze, Tine pa je pokazal pot proti goram, kjer so čakali drugi oblaki. Oblaček je odplaval domov in jim pomahal z mavrico.'],
+   ['Zaklad pod mostom','Tine najde zemljevid z rdečim križcem.','Polž Tine je pod mostom našel star zemljevid z velikim rdečim križcem.','Ko so sledili zemljevidu, so našli le kup gladkih, toplih kamenčkov. »To je najlepši zaklad,« je rekel Iskra, »ker smo ga našli skupaj.«'],
+   ['Iskra in tiha pesem','Iskra ne more zaspati, ker je preveč vesel.','Ta večer je bil Iskra tako vesel, da ni mogel zaspati. Kar naprej se je obračal in mahal z repom.','Modrica ga je naučila, kako počasi dihati in šteti zvezde. Pri sedmi zvezdi so se Iskri oči že same zapirale.']]},
+ vesolje:{name:'Zvezdni vlakec',desc:'potovanje med planeti',hero:'Luna',said:'je rekla',
+  intro:'Zvezdni vlakec je tiho zapiskal in sprevodnica Luna je prižgala lučke v vseh vagončkih.',
+  tries:'Luna je najprej pogledala v svoj veliki zemljevid zvezd, a odgovora ni bilo v njem. Robotek Bip je zabrnel: »Bip! Poskusimo skupaj!« In mačka Kometa je pomigala z repom.',
+  ritual:'Ko je vlakec spet mirno drsel med zvezdami, je Luna ugasnila velike luči in pustila prižgano le eno majhno. »Naslednja postaja: sanje. Lahko noč tudi tebi, ki poslušaš,« je rekla.',
+  eps:[['Planet, ki je pozabil peti','Na majhnem planetu je čisto tiho.','Vlakec se je ustavil na majhnem okroglem planetu, kjer je bilo nenavadno tiho. Rože, ki so običajno pele, so molčale.','Bip je zabrnel nekaj tonov, Kometa je zamijavkala, Luna je zažvižgala. Rože so se spomnile melodije in zapele tako lepo, da so se zvezde zibale.'],
+   ['Kometa in ugasli rep','Mačka Kometa se zbudi brez svetlečega repa.','Mačka Kometa se je zbudila in njen svetleči rep ni več svetil. Brez njega se je počutila čisto navadno.','Ko so ji prijatelji povedali, zakaj jo imajo radi, se je rep počasi spet prižgal. »Svetim od znotraj,« je ugotovila Kometa.'],
+   ['Bip se nauči plesati','Robotek Bip bi rad plesal, a se zatika.','Na postaji Mavrica je bil ples in Bip se je zelo trudil, a so mu kolesca kar naprej škripala.','Luna mu je pokazala čisto preprost korak: levo, desno, obrat. Bip ga je ponavljal, dokler ni plesal tako, kot zna samo on.']]},
+ morje:{name:'Biserni zaliv',desc:'želvica Bisera in morski prijatelji',hero:'Bisera',said:'je rekla',
+  intro:'V Bisernem zalivu so valovi tiho šumeli in želvica Bisera je priplavala do svoje skale.',
+  tries:'Bisera je najprej poskusila sama, a je bilo pretežko. Rakec Kleščko je pomahal s škarjicami, riba Lunica pa je zaplavala v krog. »Pomagamo ti!«',
+  ritual:'Ko je zaliv spet zaspal, se je Bisera ulegla na mehak pesek in poslušala šumenje valov. »Lahko noč tudi tebi, ki poslušaš,« je zašepetala in valovi so ponovili: lahko noč.',
+  eps:[['Školjka, ki je šepetala','Bisera najde školjko, ki pripoveduje zgodbe.','Na dnu zaliva je ležala velika školjka in iz nje je prihajal tih šepet.','Ko so prisluhnili, jim je školjka povedala pravljico o zalivu iz davnih časov. Bisera jo je odnesla na mesto, kjer jo lahko slišijo vsi.'],
+   ['Kleščko in nova hišica','Rakec Kleščko je prerasel svojo hišico.','Rakec Kleščko je zrasel in njegova hišica mu je bila nenadoma premajhna.','Skupaj so preiskali ves zaliv in našli lepo spiralasto hišico, ravno pravšnjo. Staro je Kleščko podaril manjšemu rakcu.']]},
+ dino:{name:'Dinozavrska dolina',desc:'dinozavrček Brontko in prijatelji',hero:'Brontko',said:'je rekel',
+  intro:'V Dinozavrski dolini so praproti zašumele in dinozavrček Brontko je zazehal na svoji mehki jasi.',
+  tries:'Brontko je najprej poskusil sam, a mu ni šlo. Pterodaktilka Pina je priletela od zgoraj, želvak Moli pa je počasi prikorakal. »Brez skrbi, pomagamo,« je rekla Pina.',
+  ritual:'Ko je dolina utihnila, je Brontko položil glavo na velik mehak list. »Lahko noč tudi tebi, ki poslušaš,« je zamrmral in zaspal kot skala.',
+  eps:[['Brontkovo veliko jajce','Brontko najde jajce, ki se tiho ziba.','Med praprotjo je ležalo veliko pikčasto jajce in se tiho zibalo.','Ponesli so ga do gnezda, kjer ga je čakala vesela mama dinozavrka. Iz jajca se je izlegel majhen dinozavrček in Brontku pomežiknil.'],
+   ['Pina se uči pristajati','Pina zna leteti visoko, pristajati pa ne.','Pina je znala leteti visoko, a pri pristajanju se je vedno prevrnila v listje.','Brontko ji je s svojim dolgim vratom pokazal mehko jaso. Pina je pristala počasi, s krili na široko, in tokrat ostala na nogah.']]},
+ grad:{name:'Grad na oblaku',desc:'princeska Zora in vitez Gal',hero:'Zora',said:'je rekla',
+  intro:'Visoko na oblaku je stal grad iz rožnatega kamna in princeska Zora je odprla okno proti zvezdam.',
+  tries:'Zora je najprej poskusila sama, a ni šlo. Vitez Gal je prišel s svojim lesenim ščitom, samorog Pikec pa je zarezgetal. »Skupaj zmoremo vse,« je rekel Gal.',
+  ritual:'Ko je grad utihnil, je Zora prižgala nočno lučko v obliki zvezde. »Lahko noč tudi tebi, ki poslušaš,« je zašepetala in oblak se je zazibal kot zibelka.',
+  eps:[['Ključ do stolpa','Vrata najvišjega stolpa so zaklenjena.','Vrata najvišjega stolpa so bila zaklenjena in nihče ni vedel, kje je ključ.','Pikec je s svojim rogom posvetil v vsak kotiček in ključ so našli v stari vazi. V stolpu je bil teleskop, skozi katerega se je videla vsa dežela.'],
+   ['Pikec in mavrični dež','Samorog Pikec že dolgo ni videl mavrice.','Samorog Pikec je bil žalosten, ker že dolgo ni videl mavrice.','Zora je z vrtno kanglico zalila oblak, Gal je pomahal s ščitom v sonce, in nad gradom se je razpela mavrica, čisto zanj.']]},
+ stroji:{name:'Mesto malih strojev',desc:'bager Bruno in vlakec Tuti',hero:'Bruno',said:'je rekel',
+  intro:'V Mestu malih strojev so se ulične luči prižgale ena za drugo in bager Bruno je zapeljal na svoje parkirišče.',
+  tries:'Bruno je najprej poskusil sam, a je bilo pretežko. Vlakec Tuti je zapiskal, helikopterka Vrtavka pa je priletela od zgoraj. »Delajmo skupaj!« je rekla Vrtavka.',
+  ritual:'Ko je bilo mesto pospravljeno, je Bruno spustil svojo žlico in ugasnil luči. »Lahko noč tudi tebi, ki poslušaš,« je tiho zabrnel in motor je počasi utihnil.',
+  eps:[['Bruno in velika luža','Sredi ceste je luža in avtomobilčki ne morejo naprej.','Sredi ceste je bila velika luža in avtomobilčki niso mogli naprej.','Bruno je izkopal majhen jarek, Tuti je pripeljal pesek, Vrtavka pa je s svojim vetrom posušila cesto. Avtomobilčki so veselo zatrobili.'],
+   ['Tuti izgubi vagon','Vlakcu Tutiju manjka zadnji vagon.','Vlakec Tuti je pripeljal na postajo in ugotovil, da mu manjka zadnji vagon.','Vrtavka ga je od zgoraj zagledala na ovinku. Bruno ga je nežno potisnil nazaj na tire in Tuti je bil spet cel.']]},
+ casi:{name:'Hiša štirih letnih časov',desc:'veverica Lešnika in letni časi',hero:'Lešnika',said:'je rekla',
+  intro:'V hiši štirih letnih časov je bila nocoj zima in veverica Lešnika se je zavila v mehak šal.',
+  tries:'Lešnika je najprej poskusila sama, a ni šlo. Mišek Pepi je prinesel majhno lestev, sova Modra pa je poznala dober nasvet. »Malo potrpljenja,« je rekla Modra.',
+  ritual:'Ko je bilo v hiši spet toplo in tiho, se je Lešnika stisnila v svoje gnezdo iz listja. »Lahko noč tudi tebi, ki poslušaš,« je zašepetala in zunaj je tiho snežilo.',
+  eps:[['Snežinka, ki je zamudila','Ena snežinka se boji skočiti z okna.','Vse snežinke so že padle na tla, le ena majhna je še visela na oknu in se bala skočiti.','Lešnika ji je pokazala, kako mehko je spodaj. Snežinka je zaplesala po zraku in pristala ravno na nosu miška Pepija.'],
+   ['Kje je pomlad?','Na koledarju je pomlad, v vrtu pa nobene rože.','Na koledarju je pisalo, da je pomlad, a v vrtu ni bilo niti ene rože.','Ko so skupaj odgrnili listje, so pod njim našli prve zvončke. Pomlad je samo čakala, da jo kdo poišče.']]}
+};
+const CALM = 'Vse je postalo tiho in mehko. Prijatelji so se posedli skupaj, globoko vdihnili in počasi izdihnili. Oči so postajale težke kot pernate odeje.';
+const LABELS = ['Uvod','Težava','Poskusi','Rešitev','Umiritev','Ritual za lahko noč'];
+const INTERESTS = [['zivali','Živali in gozd','gozd'],['zmaji','Zmaji in čarovnija','zmaji'],['dino','Dinozavri','dino'],['vesolje','Vesolje in zvezde','vesolje'],['morje','Morje in gusarji','morje'],['princeske','Princeske in vitezi','grad'],['vozila','Vozila in stroji','stroji'],['narava','Letni časi in narava','casi'],['presenecenje','Preseneti me',null]];
+const TIMES = ['18:30','19:00','19:15','19:30','19:45','20:00','20:15','20:30','21:00'];
+const MENU = [['skip','Preskoči nocoj','Nocoj ne pošljem pravljice'],['pause','Premor','Ustavim pravljice za nekaj dni'],['time','Druga ura','Zdaj: {ura}'],['world','Druga tema','Izberi drug svet pravljic'],['name','Ime otroka','Za pozdrav v večernem sporočilu'],['add','Dodaj otroka','Pravljice za še enega otroka'],['fb','Kako nam gre?','Povej, kaj ti je všeč in kaj ne'],['help','Pomoč in kontakt','Pogosta vprašanja in e-pošta'],['stop','Odjava','Ustavim vsa sporočila'],['del','Izbriši podatke','Trajno izbrišem profil in pravljice']];
+const DICT = ['Junak najde majhno izgubljeno zvezdico, ki ne more nazaj na nebo. S prijatelji ji zgradijo lestev iz oblakov in jo ponoči vrnejo domov.', 'Prijatelji pripravijo presenečenje za nekoga, ki je ves dan žalosten. Na koncu ugotovijo, da je najlepše darilo, če si skupaj.'];
+const VOICE_T = ['Tukaj dodaj kaj smešnega, recimo da Bor kihne in vsi se zasmejijo.', 'Ta del je predolg, prosim skrajšaj.', 'Naj bo ta del bolj nežen in počasen.'];
+const NARR = ['Maja','Klemen'];
+
+/* ---------- names (no gender, nominative/vocative only) ---------- */
+const nm = c => c.name || 'tvoj otrok';
+const ageLabel = a => a === 2 ? '2 leti' : a < 5 ? a + ' leta' : a >= 8 ? '8 let ali več' : a + ' let';
+
+/* ---------- library ---------- */
+let uid = 1; const id = p => p + (uid++);
+function sectionsFor(w, p, r, pilot) {
+  const welcome = `»Dobrodošli pri nas,« ${w.said} ${w.hero} vsem, ki so ta večer poslušali pod odejo. »Odslej se bomo vsak večer skupaj odpravili na kakšno majhno dogodivščino.«`;
+  const t = pilot ? [w.intro, 'Ta večer je bil nekaj posebnega, ker je v svet prišel nov poslušalec.', w.tries, welcome, CALM, w.ritual] : [w.intro, p, w.tries, r, CALM, w.ritual];
+  return t.map((text, i) => ({label: LABELS[i], text}));
+}
+const dur = ep => Math.round(ep.sections.reduce((a,s) => a + words(s.text), 0) / WPM * 60 + 5 * 0.6 + 0.6 + 2);
+function seedLibrary() {
+  const lib = [];
+  Object.keys(W).forEach((k, wi) => {
+    const w = W[k];
+    const pilotTitle = `${w.hero} dobi obisk`;
+    lib.push({id:id('e'), world:k, num:1, kind:'pilot', title:pilotTitle, teaser:`Nocoj ${w.hero} spozna nekoga novega.`, sections:sectionsFor(w,null,null,true), status:'published', version:1, comments:[], takes:{}, narrator:NARR[wi % 2], up:3, down:0, reasons:[]});
+    w.eps.forEach((e, i) => lib.push({id:id('e'), world:k, num:i + 2, kind:'regular', title:e[0], teaser:e[1], sections:sectionsFor(w,e[2],e[3]), status:'published', version:1, comments:[], takes:{}, narrator:NARR[(wi + i) % 2], up:2 + (i % 3), down:i === 1 ? 1 : 0, reasons:[]}));
+  });
+  lib.forEach(e => { e.dur = dur(e); e.sections.forEach((s, i) => e.takes[i] = Math.round(words(s.text) / WPM * 60)); });
+  const g = W.gozd;
+  const d1 = {id:id('e'), world:'gozd', num:6, kind:'regular', title:'Zvezdana in tihi veter', teaser:'Veter je nocoj tako tih, da se listje ne premakne.', status:'in_review', version:2, takes:{}, narrator:null, up:0, down:0, reasons:[],
+    inputs:{keywords:['veter','listje','pogum'], outline:'Veter izgubi glas in gozd postane preveč tih. Prijatelji mu pomagajo, da spet zapiska.'},
+    sections:sectionsFor(g,'Ta večer je bilo v gozdu čudno tiho. Veter je izgubil svoj glas in nobeno drevo se ni premaknilo. Bor se je ustrašil, da se je zgodilo nekaj hudega.', 'Mila je zasvetila čisto blizu vetra, Bor je zapihal v regratovo lučko, Zvezdana pa je zapela. Veter se je zasmejal in spet zašumel med listi.'),
+    comments:[]};
+  d1.comments.push({id:id('k'), sec:1, kind:'text', text:'Za triletnike je to malo prestrašljivo, naj bo nežnejše.', status:'open', author:'Maja', t:'pon 30. 11. 18:02'});
+  d1.comments.push({id:id('k'), sec:2, kind:'voice', text:VOICE_T[0], dur:7, status:'open', author:'Klemen', t:'pon 30. 11. 18:10'});
+  const z = W.zmaji;
+  const d2 = {id:id('e'), world:'zmaji', num:6, kind:'regular', title:'Iskra in luna v luži', teaser:'Iskra v luži zagleda luno in jo hoče rešiti.', status:'approved', version:3, takes:{}, narrator:null, up:0, down:0, reasons:[], comments:[],
+    inputs:{keywords:['luža','luna','odsev'], outline:'Iskra misli, da je luna padla v lužo. Modrica mu razloži, da je to samo odsev.'},
+    sections:sectionsFor(z,'Po dežju je Iskra v veliki luži zagledal luno. »Luna je padla na tla!« je zaklical in hotel skočiti ponjo.','Modrica je pokazala na nebo, kjer je luna mirno svetila. »To je njen odsev,« je rekla. Iskra se je nasmejal in luni v luži pomahal.')};
+  [d1, d2].forEach(e => e.dur = dur(e));
+  lib.push(d1, d2);
+  return lib;
+}
+
+/* ---------- state ---------- */
+let S, timers = [], ticker = null;
+const START = () => new Date(2026, 10, 30, 20, 41);
+function seedFamilies() {
+  const fam = (phone, status, src, kids) => ({id:id('f'), phone, status, src, created:'27. 11.', you:false, consent:[{t:'27. 11. 20:12', text:'Privolitev v1', ok:true}], events:[], children:kids});
+  const kid = (name, age, world, time, interests, extra={}) => ({id:id('c'), name, age, world, time, interests, excl:[], next:3, paused:null, skip:false, ...extra});
+  return [
+    fam('+386 •• ••• 4521','trial','Instagram oglas',[kid('Zala',5,'gozd','19:30',['Živali in gozd'],{excl:['pajki']}), kid('Tim',3,'stroji','19:00',['Vozila in stroji'],{next:2, paused:'do 2. 12.', pauseUntilDay:2})]),
+    fam('+386 •• ••• 8830','beta','priporočilo',[kid('Luka',7,'zmaji','20:00',['Zmaji in čarovnija'],{next:4})]),
+    fam('+386 •• ••• 1207','beta','QR letak',[kid(null,6,'vesolje','20:30',['Vesolje in zvezde'])])
+  ];
+}
+function fresh() {
+  uid = 1;
+  return { now: START(), phase:'idle', day:0, view: innerWidth < 1000 ? 'parent' : 'both', settings:{beta:true},
+    conv:{state:'NEW', ver:0, err:0, draft:null, mode:'onb', target:null},
+    you:null, msgs:[], families:seedFamilies(), lib:seedLibrary(), dels:[], deliveries:[],
+    funnel:{start:9, consent:8},
+    player:null, sheet:null, adminView:'pregled', sel:{filter:'all'}, typing:false, toast:null, modal:null,
+    form:{world:'gozd', kind:'regular', keywords:['kresnička','pogum'], outline:'', note:''}, dict:null, gen:null, vrec:null, studio:null, speed:4 };
+}
+const pubOf = w => S.lib.filter(e => e.world === w && e.status === 'published').sort((a,b) => a.num - b.num);
+const stock = w => { const kids = []; S.families.forEach(f => f.children.forEach(c => { if (c.world === w) kids.push(c.next); })); const far = kids.length ? Math.max(...kids) : 1; return pubOf(w).filter(e => e.num >= far).length; };
+const epOf = d => S.lib.find(e => e.id === d.epId);
+
+/* ---------- chat output ---------- */
+const T = () => hm(S.now);
+function out(m) { m.id = id('m'); m.time = m.time || T(); m.ver = S.conv.ver; S.msgs.push(m); return m; }
+function bot(text, extra={}) { return out({dir:'in', kind: extra.buttons ? 'buttons' : extra.rows ? 'list' : extra.cta ? 'cta' : 'text', text, ...extra}); }
+function me(text) { out({dir:'out', kind:'text', text}); }
+function famEvent(text) { if (S.you) S.you.events.unshift({t: fmtDay(S.now) + ' ' + T(), text}); }
+function step(state) { S.conv.state = state; S.conv.ver++; S.conv.err = 0; }
+const ONB = ['GREET','SETUP'];
+
+/* ---------- onboarding v2.2: en tap (privolitev) → prva pravljica takoj → ime neobvezno ---------- */
+const curChild = () => S.conv.draft;
+const DEF_TIME = '19:30';
+const okWorld = k => pubOf(k).length >= 3;
+function defaultWorld() { return ['gozd','vesolje','zmaji','morje','casi'].find(okWorld) || Object.keys(W).find(okWorld); }
+function greet() { step('GREET'); const c = curChild();
+  bot(`Živjo! ✨ Sem Abrakadabrica.\n\nVsak večer ob ${c.time} ti pošljem novo 5-minutno zvočno pravljico${c.preset ? ` iz sveta »${W[c.world].name}«` : ''}, posneto z živim glasom.\n\nTemo in uro lahko kadarkoli spremeniš. Podatki: abrakadabrica.si/zasebnost`, {footer:'Ustaviš z besedo STOP', buttons:[['yes','Da, začni ✨'],['how','Kako deluje?']]}); }
+function askSetup(c, lead) { step('SETUP'); S.conv.target = c;
+  bot(`${lead || 'Pravljice bodo prihajale'} vsak večer ob ${c.time} v svetu »${W[c.world].name}«.\n\nŽeliš drugo temo ali uro? Tapni spodaj. Vse ostalo, tudi ime otroka za večerni pozdrav, najdeš v MENIju.`, {buttons:[['qworld','Druga tema'],['qtime','Druga ura']]}); }
+function askWorld() { step('WORLD'); const c = curChild(); const ks = Object.keys(W).filter(k => okWorld(k) && k !== c.world).slice(0,10); c.options = ks;
+  bot(`Zdaj: »${W[c.world].name}«. Izberi drug svet pravljic:`, {listBtn:'Izberi temo', rows: ks.map(k => [k, W[k].name, W[k].desc])}); }
+function validName(t) { return /^[\p{L}][\p{L} \-']{0,19}$/u.test(t) && t.split(/\s+/).length <= 3 && !/http/i.test(t); }
+function ensureParent() { if (S.you) return; S.you = {id:'you', phone:'+386 •• ••• 0042 (ti)', status:'onboarding', src:'spletna stran', created: fmtDay(S.now), you:true, consent:[], events:[], children:[], trialStart:null, stopAfter:false}; S.families.unshift(S.you); }
+function newDraft(world) { S.conv.draft = {id:id('c'), name:null, age:null, interests:[], excl:[], world: world || defaultWorld(), preset: !!world, time: (S.you && S.you.children[0] && S.you.children[0].time) || DEF_TIME, next:1, paused:null, skip:false}; }
+function finishConsent() {
+  const c = curChild(), p = S.you;
+  p.consent.unshift({t: fmtDay(S.now) + ' ' + T(), text:'Privolitev v2 (gumb »Da, začni«)', ok:true});
+  if (!p.children.includes(c)) p.children.push(c);
+  if (p.status === 'onboarding' || p.status === 'stopped') { p.status = S.settings.beta ? 'beta' : 'trial'; p.trialStart = new Date(S.now); }
+  if (S.conv.mode === 'onb') S.funnel.consent++;
+  famEvent('Privolitev potrjena · ' + W[c.world].name + ' · ' + c.time);
+  if (S.conv.mode === 'restart') { step('ACTIVE'); S.conv.mode = 'idle'; bot(`Pravljice spet tečejo 🌙 Naslednja pride ob ${c.time}.`); return; }
+  step('ACTIVE'); S.conv.mode = 'idle';
+  later(700, () => { const d = assign(p, c); if (d) deliver(d, 'cta'); later(900, () => askSetup(c)); });
+}
+function addChild() { const p = S.you; if (p.children.length >= 3) { bot('V beti lahko dodaš največ 3 otroke.'); step('ACTIVE'); return; }
+  newDraft(); const c = curChild(); p.children.push(c); famEvent('Dodan otrok · ' + W[c.world].name); askSetup(c, 'Dodano ✓ Tudi za drugega otroka bodo pravljice prihajale'); }
+
+/* ---------- deliveries (library → child) ---------- */
+function assign(fam, c) {
+  const pub = pubOf(c.world); let ep = pub.find(e => e.num >= c.next), repeat = false;
+  if (!ep) { const last = (S.dels.find(x => x.childId === c.id && x.status === 'delivered') || {}).epId; ep = pub.slice().sort((a,b) => (b.up - b.down) - (a.up - a.down)).find(e => e.id !== last) || pub[0]; repeat = true; }
+  if (!ep) return null;
+  const d = {id:id('d'), famId:fam.id, childId:c.id, epId:ep.id, repeat, status:'assigned', listened:false, feedback:null};
+  S.dels.unshift(d); return d;
+}
+const famOf = d => S.families.find(f => f.id === d.famId);
+const childOf = d => { const f = famOf(d); return f && f.children.find(c => c.id === d.childId); };
+const dTitle = d => epOf(d).title + (d.repeat ? ' (ponovitev)' : '');
+function deliver(d, how) {
+  const fam = famOf(d), c = childOf(d), ep = epOf(d);
+  d.status = 'delivered'; d.sentAt = fmtDay(S.now) + ' ' + (how === 'cta' ? T() : c.time);
+  if (!d.repeat) c.next = ep.num + 1;
+  S.deliveries.unshift({id:id('x'), who:nm(c), fam:fam.phone, time:d.sentAt, ep:`${W[ep.world].name} #${ep.num}`, method: how === 'cta' ? 'onboarding' : 'predloga', status:'dostavljeno'});
+  if (!fam.you) return;
+  famEvent((how === 'cta' ? 'Prva pravljica ' : 'Predloga pravljica_vecer_v1 ') + '· ' + nm(c) + ' · ' + dTitle(d));
+  if (how === 'cta') bot(`🌙 ${c.name ? c.name + ', tvoja' : 'Tvoja'} prva pravljica: »${ep.title}«\n${ep.teaser}\n\nRaje poslušaš v WhatsAppu? Napiši ZVOK.`, {cta:['open:' + d.id, 'Poslušaj']});
+  else { const dl = fmtDay(S.now); if (S.lastSep !== dl) { S.lastSep = dl; out({kind:'sep', text: dl}); }
+    out({dir:'in', kind:'template', time:c.time, text:`Lahko noč, ${c.name || 'malček'}! 🌙 Nocojšnja pravljica se imenuje »${dTitle(d)}«. ${ep.teaser} Udobno se namestita in pritisnita spodnji gumb.`, footer:'Ustavi: STOP · Nastavitve: MENI', buttons:[['open:' + d.id,'Poslušaj pravljico','url'],['audio:' + d.id,'Pošlji kot zvok'],['qworld','Druga tema']]}); }
+  S.lastDel = d.id;
+}
+const activeKids = () => { const r = []; S.families.forEach(f => { if (['trial','beta','active'].includes(f.status)) f.children.forEach(c => r.push([f,c])); }); return r; };
+function nextLabel() { if (S.phase === 'prepared') return '▸ 18:30–21:00 · večerna dostava'; return '▸ ' + (S.phase === 'idle' && S.now.getHours() < 15 ? 'danes' : 'jutri') + ' 15:30 · dodelitev pravljic'; }
+function nextEvent() {
+  closePlayer();
+  if (S.phase !== 'prepared') {
+    if (!(S.phase === 'idle' && S.now.getHours() < 15)) { S.now.setDate(S.now.getDate() + 1); S.day++; }
+    S.now.setHours(15, 30, 0, 0);
+    S.families.forEach(f => { f.children.forEach(c => { if (c.paused && S.day >= (c.pauseUntilDay || 0)) c.paused = null; }); if (f.status === 'paused' && f.children.some(c => !c.paused)) f.status = S.settings.beta ? 'beta' : 'trial'; });
+    S.dels.forEach(d => { if (d.status === 'assigned') d.status = 'expired'; });
+    let n = 0, rep = 0;
+    activeKids().forEach(([f,c]) => { if (c.paused || c.skip) return; const d = assign(f, c); if (d) { n++; if (d.repeat) rep++; } });
+    S.phase = 'prepared';
+    toast(`Dodeljenih ${n} pravljic iz knjižnice` + (rep ? `, ${rep} ponovitev (zaloga je pošla).` : '.'));
+  } else {
+    S.now.setHours(21, 0, 0, 0);
+    let sent = 0;
+    activeKids().sort((a,b) => mins(a[1].time) - mins(b[1].time)).forEach(([f,c]) => {
+      if (c.skip) { c.skip = false; return; } if (c.paused) return;
+      const d = S.dels.find(x => x.childId === c.id && x.status === 'assigned'); if (!d) return;
+      deliver(d, 'template'); sent++;
+    });
+    if (S.you && S.you.status === 'trial' && !S.settings.beta && S.you.trialStart) {
+      const dd = Math.round((S.now - S.you.trialStart) / 864e5);
+      if (dd === 6) out({dir:'in', kind:'template', time:'21:00', text:'Tvoj brezplačni teden pravljic se izteče jutri. Če želiš nadaljevati, naročnina stane 4,99 € na mesec in jo lahko kadarkoli prekličeš.', buttons:[['pay','Nadaljuj','url'],['nopay','Ne, hvala']]});
+      if (dd >= 7) { S.you.status = 'stopped'; bot('Brezplačni teden se je iztekel. Hvala, da sta poslušala! 🌙 Za nadaljevanje napiši ZAČNI.'); }
+    }
+    if (S.you && S.you.stopAfter) { S.you.status = 'stopped'; S.you.stopAfter = false; }
+    S.phase = 'sent'; toast(`Poslanih ${sent} pravljic.`);
+  }
+  render();
+}
+
+/* ---------- chat input ---------- */
+const norm = s => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.!?,]+$/,'');
+function later(ms, fn) { S.typing = true; render(); timers.push(setTimeout(() => { S.typing = false; fn(); render(); scrollChat(); }, ms)); }
+function onText(raw) { const text = raw.trim(); if (!text) return; me(text); const n = norm(text); later(450, () => handleText(text, n)); }
+function handleText(text, n) {
+  const st = S.conv.state, p = S.you;
+  if (/^(stop|odjava|odjavi|nehaj|ne posiljaj( vec)?)$/.test(n)) return doStop();
+  { const mz = n.match(/^(?:zacni|start)\s*:\s*(.+)$/); if (mz) return doStart(Object.keys(W).find(k => norm(W[k].name) === mz[1] && okWorld(k))); }
+  if (/^(zacni|start|zivjo abrakadabrica.*)$/.test(n) || st === 'NEW') return doStart();
+  if (n === 'izbrisi') return askDelete();
+  if (/^(meni|nastavitve|menu)$/.test(n)) return openMenu();
+  if (/^(pomoc|help|pomagaj)$/.test(n)) return help();
+  if (/cena|koliko stane|stane/.test(n)) { bot('V času zaprte bete je Abrakadabrica brezplačna. Ceno po beti objavimo pravočasno.'); return resendIfOnboarding(); }
+  if (/zasebnost/.test(n)) { bot('Shranim le telefonsko številko, izbrani svet in uro ter ime ali vzdevek otroka, če ga dodaš v MENIju. Več: abrakadabrica.si/zasebnost'); return resendIfOnboarding(); }
+  if (st === 'NAME_TXT') { const c = target(); if (validName(text)) { c.name = text.replace(/\s+/g,' ').trim(); famEvent('Ime: ' + c.name); step('ACTIVE'); bot(`Hvala! Zvečer: »Lahko noč, ${c.name}! 🌙 …« Za spremembe napiši MENI.`); return; }
+    bot('To ime ne bo delovalo. Napiši ime ali vzdevek (do 20 črk) ali MENI za preklic.'); return; }
+  if (st === 'M_TIME') { const t = parseTime(n); if (t) return setTime(t); bot('Napiši uro med 18:00 in 21:30, na primer 19:40.'); return; }
+  if (st === 'WORLD') { const k = (curChild().options || []).find(k => norm(W[k].name) === n); if (k) return pick(k); return notUnderstood(); }
+  if (st === 'GREET') { if (/^(da|ja|zacni|zacniva)\b/.test(n)) return pick('yes'); return notUnderstood(); }
+  if (st === 'EXCL_TXT') { const c = target(); c.excl = text.split(/,|\bin\b/).map(s => s.trim()).filter(Boolean).slice(0,5); bot(`Shranjeno ✓ Izogibala se bom: ${c.excl.join(', ')}.`); famEvent('Izključene teme: ' + c.excl.join(', ')); step('ACTIVE'); S.conv.mode = 'idle'; return; }
+  if (st === 'FEEDBACK_TXT') { (p.feedback = p.feedback || []).unshift(text); famEvent('Povratna informacija: ' + text); bot('Hvala, to mi zelo pomaga! 🌙'); step('ACTIVE'); return; }
+  if (/^(pavza|pause|premor)$/.test(n)) return menuAction('pause');
+  if (/^(nadaljuj|resume)$/.test(n)) return resume();
+  if (/^(preskoci|skip)$/.test(n)) return menuAction('skip');
+  if (n === 'ura') return menuAction('time');
+  if (n === 'zvok') return sendAudio(S.lastDel);
+  if (['ACTIVE','PAUSED','SETUP'].includes(st)) { bot('Hvala za sporočilo! 🌙 Za nastavitve napiši MENI.'); (p.feedback = p.feedback || []).unshift(text); return; }
+  if (st === 'DECLINED') { bot('Ko bo pravi čas, napiši ZAČNI.'); return; }
+  if (st === 'STOPPED') { bot('Trenutno ti ne pošiljam pravljic. Za ponovno prijavo napiši ZAČNI.'); return; }
+  notUnderstood();
+}
+function parseTime(n) { const m = n.match(/^(\d{1,2})[:.h ]?(\d{2})?$/); if (!m) return null; const h = +m[1], mi = +(m[2] || 0); if (h > 23 || mi > 59) return null; const t = pad(h) + ':' + pad(mi); return (mins(t) >= mins('18:00') && mins(t) <= mins('21:30')) ? t : null; }
+function notUnderstood() { S.conv.err++; const e = S.conv.err; bot('Tega nisem razumela 🙂 Prosim, izberi eno od možnosti.'); if (e >= 3) bot('Napiši POMOČ, če se je kaj zataknilo.'); resendCurrent(e); }
+function resendIfOnboarding() { if (ONB.includes(S.conv.state)) resendCurrent(); }
+function askPause() { step('PAUSE'); bot('Za koliko časa naj ustavim pravljice?', {buttons:[['p3','3 dni'],['p7','7 dni'],['pinf','Do preklica']]}); }
+function resendCurrent(keepErr) { const e = S.conv.err;
+  ({MENU:openMenu, PAUSE:askPause, GREET:greet, SETUP:() => askSetup(target()), WORLD:askWorld}[S.conv.state] || (() => {}))();
+  if (keepErr) S.conv.err = e; }
+function help() { bot('Pomoč 🌙\n• MENI – vse nastavitve\n• PAVZA / NADALJUJ – premor\n• STOP – odjava\n• ZVOK – zadnja pravljica kot zvok\nUre veljajo po času v Ljubljani.\nPiši nam: pomoc@abrakadabrica.si'); resendIfOnboarding(); }
+function doStart(world) {
+  const p = S.you;
+  if (p && p.status === 'stopped' && p.children.length) { const c = p.children[0]; step('RESTART'); bot(`Najdem tvoje prejšnje nastavitve (${nm(c)}, ${W[c.world].name}, ${c.time}). Ali želiš, da ti z njimi spet vsak večer pošiljam pravljice?`, {buttons:[['keep','Da, nadaljuj'],['anew','Začniva znova']]}); return; }
+  if (p && ['trial','beta','active','paused'].includes(p.status)) { bot('Že ti pošiljam pravljice 🌙 Za nastavitve napiši MENI.'); return; }
+  ensureParent(); if (S.conv.state === 'NEW') S.funnel.start++;
+  S.conv.mode = 'onb'; newDraft(world); greet();
+}
+function doStop() {
+  if (!S.you) { bot('V redu. Ne bom ti pošiljala sporočil.'); return; }
+  S.you.status = 'stopped'; S.you.consent.unshift({t: fmtDay(S.now) + ' ' + T(), text:'Preklic (STOP)', ok:false});
+  famEvent('STOP – odjava'); step('STOPPED'); bot('Odjava je potrjena. Ne bom ti več pošiljala pravljic. Če si premisliš, napiši ZAČNI.');
+}
+function askDelete() { if (!S.you) { bot('Nimam shranjenih podatkov o tebi.'); return; } step('DELETE'); bot('Ali res želiš trajno izbrisati svoj profil in podatke o otrocih? Tega ni mogoče razveljaviti.', {buttons:[['delyes','Da, izbriši vse'],['delno','Prekliči']]}); }
+function resume() { const p = S.you; if (!p) return; p.children.forEach(c => c.paused = null); if (p.status === 'paused') p.status = S.settings.beta ? 'beta' : 'trial'; step('ACTIVE'); bot('Pravljice spet tečejo 🌙 Naslednja pride ob ' + p.children[0].time + '.'); famEvent('NADALJUJ'); }
+const target = () => S.conv.target || (S.you && S.you.children[0]);
+function openMenu() {
+  if (!S.you || !['trial','beta','active','paused'].includes(S.you.status)) { bot('Meni je na voljo, ko so pravljice vklopljene. Napiši ZAČNI.'); return; }
+  step('MENU'); const t = S.you.children[0].time;
+  bot('Kaj želiš urediti?', {listBtn:'Odpri meni', rows: MENU.map(r => [r[0], r[1], r[2].replace('{ura}', t)])});
+}
+function menuAction(a) {
+  const p = S.you; if (!p) return;
+  if (['skip','pause','time','world','name'].includes(a) && p.children.length > 1 && !S.conv.pendingFor) { step('WHO'); S.conv.pending = a; bot('Za koga?', {buttons: p.children.slice(0,3).map((c, i) => ['who:' + c.id, c.name || 'Otrok ' + (i + 1)])}); return; }
+  S.conv.pendingFor = false; const c = target();
+  if (a === 'skip') { c.skip = true; famEvent('PRESKOČI nocoj · ' + nm(c)); step('ACTIVE'); bot(`Nocoj bo tiho. Jutri spet ob ${c.time}.`); }
+  if (a === 'pause') askPause();
+  if (a === 'time') { step('M_TIME'); bot(`Zdaj prihaja ob ${c.time}. Izberi novo uro.`, {listBtn:'Izberi uro', rows: TIMES.map(t => [t,t,null]).concat([['other','Druga ura',null]])}); }
+  if (a === 'name') { S.conv.target = c; step('NAME_TXT'); bot(c.name ? `Zdaj: ${c.name}. Napiši novo ime ali vzdevek.` : 'Napiši ime ali vzdevek otroka.'); }
+  if (a === 'world') { S.conv.mode = 'edit-world'; S.conv.target = c; S.conv.draft = c; askWorld(); }
+  if (a === 'add') addChild();
+  if (a === 'fb') { step('FEEDBACK_TXT'); bot('Povej mi, kaj ti je všeč in kaj bi spremenila ali spremenil. Napiši kar sem.'); }
+  if (a === 'help') { step('ACTIVE'); help(); }
+  if (a === 'stop') doStop();
+  if (a === 'del') askDelete();
+}
+function setTime(t) {
+  if (S.conv.state === 'M_TIME') { const c = target(); c.time = t; const left = mins(t) - (S.now.getHours()*60 + S.now.getMinutes());
+    famEvent('Nova ura ' + t + ' · ' + nm(c)); step('ACTIVE'); bot(`Ura spremenjena na ${t}.` + (left < 240 && left > 0 ? ' Velja od jutri, ker je do dostave manj kot 4 ure.' : '')); return; }
+}
+function pick(val) {
+  const st = S.conv.state, c = curChild(), p = S.you;
+  if (st === 'GREET') { if (val === 'yes') return finishConsent(); if (val === 'how') { bot('Vsak večer dobiš povezavo do nove 5-minutne pravljice, ki jo posnamemo sami. Poslušaš jo v brskalniku ali kot zvok v WhatsAppu, brez aplikacije in gesla.', {buttons:[['yes','Da, začni ✨']]}); return; } }
+  if (st === 'WORLD') { c.world = val; c.next = 1; c.preset = true;
+    const f = S.families.find(x => x.children.includes(c)); const was = S.dels.find(x => x.childId === c.id && x.status === 'assigned');
+    if (was) { S.dels = S.dels.filter(x => x !== was); if (f) assign(f, c); }
+    famEvent('Druga tema: ' + W[val].name + ' · ' + nm(c)); step('ACTIVE'); S.conv.mode = 'idle';
+    bot(`Odlično ✓ Naslednja pravljica ob ${c.time} bo že iz sveta »${W[val].name}«.`); return; }
+  if (st === 'M_TIME') { if (val === 'other') { bot('Napiši uro, na primer 19:40. Izbereš lahko med 18:00 in 21:30.'); return; } return setTime(val); }
+  if (st === 'CONSENT') { if (val === 'yes') return finishConsent(); step('DECLINED'); bot('V redu. Ko bo pravi čas, napiši ZAČNI.'); famEvent('Privolitev zavrnjena (Ne zdaj)'); return; }
+  if (st === 'ACTIVE' && val === 'addchild') return menuAction('add');
+  if (st === 'ACTIVE' && val === 'thanks') { bot('Z veseljem! Lahko noč 🌙'); return; }
+  if (st === 'MENU') return menuAction(val);
+  if (st === 'WHO') { S.conv.target = p.children.find(x => x.id === val.slice(4)); S.conv.pendingFor = true; return menuAction(S.conv.pending); }
+  if (st === 'PAUSE') { const tc = target(); const d = val === 'p3' ? 3 : val === 'p7' ? 7 : 0;
+    tc.paused = d ? 'čez ' + d + ' dni' : 'do preklica'; tc.pauseUntilDay = d ? S.day + d : 1e9;
+    if (p.children.every(x => x.paused)) p.status = 'paused';
+    famEvent('PREMOR ' + tc.paused + ' · ' + nm(tc)); step('PAUSED');
+    bot(d ? `Pravljice (${nm(tc)}) ustavim za ${d} dni. Nato se samodejno nadaljujejo.` : `Pravljice (${nm(tc)}) ustavim do preklica. Za nadaljevanje napiši NADALJUJ.`); return; }
+  if (st === 'EXCL') { S.conv.mode = 'idle'; if (val === 'no') { step('ACTIVE'); bot('Shranjeno ✓ Interesi so posodobljeni.'); return; } step('EXCL_TXT'); bot('Napiši, čemu naj se izogibam, na primer: pajki, tema.'); return; }
+  if (st === 'RESTART') { if (val === 'keep') { S.conv.draft = p.children[0]; S.conv.mode = 'restart'; return finishConsent(); } p.children = []; S.conv.mode = 'onb'; newDraft(); return greet(); }
+  if (st === 'DELETE') { if (val === 'delno') { step('ACTIVE'); bot('Preklicano. Nič nisem izbrisala.'); return; }
+    S.families = S.families.filter(f => f !== p); S.dels = S.dels.filter(d => d.famId !== 'you'); S.you = null; step('NEW'); bot('Vsi tvoji podatki bodo izbrisani v 24 urah. Hvala za zaupanje. 🌙'); toast('Admin: družina izbrisana, ostane le anonimen zapis o preklicu privolitve.'); return; }
+  if (val === 'pay') { toast('Odpre plačilno stran Stripe (ni del prototipa).'); return; }
+  if (val === 'nopay') { p.stopAfter = true; bot('Razumem. Po jutrišnji pravljici se ustavim. Hvala, da sta poslušala! 🌙'); return; }
+}
+function afterInterests() { if (S.conv.mode === 'edit-int') { famEvent('Interesi: ' + curChild().interests.join(', ')); step('EXCL'); bot('Se naj čemu izogibam?', {buttons:[['no','Ne'],['yes','Da, napišem']]}); return; } askWorld(); }
+function tapButton(msgId, val) {
+  const m = S.msgs.find(x => x.id === msgId);
+  if (val.startsWith('open:')) return openPlayer(val.slice(5));
+  if (val.startsWith('audio:')) { me('Pošlji kot zvok'); return later(500, () => sendAudio(val.slice(6))); }
+  if (val === 'pay' || val === 'nopay') { me(val === 'pay' ? 'Nadaljuj' : 'Ne, hvala'); return later(300, () => pick(val)); }
+  const title = (m.buttons || m.rows || []).find(b => b[0] === val);
+  me(title ? title[1] : val);
+  if (val === 'qworld' || val === 'qtime') return later(450, () => { if (!S.you || !['trial','beta','active','paused'].includes(S.you.status)) { bot('Najprej vklopi pravljice: napiši ZAČNI.'); return; } S.conv.target = null; S.conv.pendingFor = false; if (S.you.children.length === 1) S.conv.target = S.you.children[0]; menuAction(val === 'qworld' ? 'world' : 'time'); });
+  if (m.ver !== S.conv.ver) return later(400, () => { if (ONB.includes(S.conv.state)) { bot('Ta gumb ni več aktualen. Nadaljujva tukaj:'); resendCurrent(); } else bot('Ta gumb ni več aktualen. Za nastavitve napiši MENI.'); });
+  later(450, () => pick(val));
+}
+function sendAudio(did) { const d = S.dels.find(x => x.id === did); if (!d) { bot('Trenutno nimam pravljice za pošiljanje. Prva pride ob izbrani uri.'); return; }
+  out({dir:'in', kind:'audio', del:did, dur:fmtS(epOf(d).dur)}); d.listened = true; famEvent('Zvok MP3 · ' + dTitle(d)); }
+
+/* ---------- player ---------- */
+function openPlayer(did) { if (!S.dels.find(d => d.id === did)) return; S.player = {d:did, pos:0, playing:false, dim:false, ended:false, fb:null, reasons:[], txt:''}; render(); }
+function closePlayer() { if (S.player && S.player.iv) clearInterval(S.player.iv); S.player = null; }
+function togglePlay() { const P = S.player, D = epOf(S.dels.find(d => d.id === P.d)).dur; P.playing = !P.playing;
+  if (P.playing) { P.since = 0; P.iv = setInterval(() => { P.pos = Math.min(D, P.pos + D / 22); P.since++;
+      const d = S.dels.find(x => x.id === P.d); if (P.pos >= D / 2 && d) d.listened = true;
+      if (P.since === 4 && !P.dim) P.dim = true;
+      if (P.pos >= D) { clearInterval(P.iv); P.playing = false; P.dim = false; P.ended = true; }
+      renderPhone(); }, 700); }
+  else clearInterval(P.iv); render(); }
+
+/* ---------- admin: creation, review, studio ---------- */
+function genDraft() {
+  const f = S.form, w = W[f.world];
+  const kws = f.keywords.length ? f.keywords : ['presenečenje'];
+  const sents = (f.outline || DICT[0]).split(/(?<=[.!?])\s+/).filter(Boolean);
+  const kw = kws[0];
+  const title = `${w.hero} in ${kw}`.slice(0, 40);
+  const p = `Tisti večer je ${w.hero} med potjo opazila nekaj nenavadnega. ${sents[0] || ''}`.replace(' opazila', w.said === 'je rekel' ? ' opazil' : ' opazila');
+  const r = (sents.slice(1).join(' ') || 'Na koncu so ugotovili, da je najlepše, če so skupaj.') + ` Vsi so se nasmehnili, ker so spet nekaj naučili: ${kws.join(', ')}.`;
+  const num = Math.max(0, ...S.lib.filter(e => e.world === f.world).map(e => e.num)) + 1;
+  const ep = {id:id('e'), world:f.world, num: f.kind === 'pilot' ? 1 : num, kind:f.kind, title: title.charAt(0).toUpperCase() + title.slice(1), teaser:(sents[0] || `${w.hero} doživi novo dogodivščino.`).slice(0,120), sections:sectionsFor(w, p, r, f.kind === 'pilot'), status:'in_review', version:1, comments:[], takes:{}, narrator:null, up:0, down:0, reasons:[], inputs:{keywords:[...kws], outline:f.outline, note:f.note}, changed:[]};
+  ep.dur = dur(ep); S.lib.unshift(ep); return ep;
+}
+function applyComments(ep, onlySec, instr) {
+  const open = ep.comments.filter(k => k.status === 'open' && (onlySec === undefined || k.sec === onlySec));
+  const secs = onlySec !== undefined ? [onlySec] : [...new Set(open.map(k => k.sec))];
+  if (!secs.length) { toast('Ni odprtih komentarjev.'); return false; }
+  ep.version++; ep.changed = secs;
+  secs.forEach(i => {
+    const txt = (open.filter(k => k.sec === i).map(k => k.text).join(' ') + ' ' + (instr || '')).toLowerCase();
+    let s = ep.sections[i].text;
+    if (/krajš|skrajš|predolg/.test(txt)) { const parts = s.split(/(?<=[.!?«])\s+/); if (parts.length > 1) parts.pop(); s = parts.join(' '); }
+    if (/smešn|humor|kihne/.test(txt)) s += ' Takrat je nekdo glasno kihnil in vsi so se zahihitali, še zvezde so pomežiknile.';
+    if (/nežn|prestraš|strašlj|počas/.test(txt)) s = s.replace(/ustrašil, da se je zgodilo nekaj hudega/, 'malce začudil, kam je veter odšel').replace(/se je (bal|bala)/g, 'se je malo $1') + (/nežn|počas/.test(txt) ? ' Vse se je zgodilo počasi in čisto nežno.' : '');
+    if (s === ep.sections[i].text) s += ' Vse je bilo povedano še malo bolj mehko in počasi.';
+    ep.sections[i].text = s; delete ep.takes[i];
+  });
+  open.forEach(k => { k.status = 'resolved'; k.inV = ep.version; });
+  ep.dur = dur(ep);
+  if (['approved','recording','recorded'].includes(ep.status)) ep.status = 'in_review';
+  return true;
+}
+const SPEEDS = [1, 4];
+function studioTick() {
+  const st = S.studio; if (!st) return;
+  if (st.rec === 'count') { st.count -= 0.25; if (st.count <= 0) { st.rec = 'rec'; } }
+  else if (st.rec === 'rec') { st.t += 0.25 * S.speed; st.level = 0.3 + Math.random() * 0.6; }
+  else st.level = st.rec === 'pause' ? 0.05 : 0;
+  if (S.adminView === 'studio') renderStudioLive();
+}
+function startTicker() { if (!ticker) ticker = setInterval(() => { studioTick(); dictTick(); }, 250); }
+function dictTick() {
+  if (S.dict) { S.dict.t += 0.25; const el = $('#dict-t'); if (el) el.textContent = fmtS(S.dict.t); }
+  if (S.vrec) { S.vrec.t += 0.25; const el = $('#vrec-t'); if (el) el.textContent = fmtS(S.vrec.t); }
+}
+const secEst = s => words(s.text) / WPM * 60;
+function studioAct(a) {
+  const st = S.studio; if (!st) return; const ep = S.lib.find(e => e.id === st.ep);
+  if (a === 'rec') { if (st.rec === 'idle' || st.rec === 'done') { st.rec = 'count'; st.count = 3; st.t = 0; ep.status = 'recording'; } }
+  else if (a === 'pause') { if (st.rec === 'rec') st.rec = 'pause'; else if (st.rec === 'pause') st.rec = 'rec'; }
+  else if (a === 'next') { if (['rec','pause'].includes(st.rec)) { ep.takes[st.cur] = Math.max(1, Math.round(st.t)); st.t = 0; if (st.cur < ep.sections.length - 1) { st.cur++; st.rec = 'rec'; } else { st.rec = 'done'; finishStudio(ep); } } }
+  else if (a === 'retake') { if (st.rec !== 'idle') { delete ep.takes[st.cur]; st.t = 0; st.rec = 'count'; st.count = 3; } }
+  else if (a === 'home') { S.modal = {kind:'home'}; }
+  else if (a === 'stop') { if (['rec','pause'].includes(st.rec) && st.t >= 1) ep.takes[st.cur] = Math.round(st.t); st.rec = 'done'; finishStudio(ep); }
+  render();
+}
+function finishStudio(ep) { const all = ep.sections.every((s,i) => ep.takes[i]); ep.status = all ? 'recorded' : 'recording'; }
+const takeSum = ep => Object.values(ep.takes).reduce((a,b) => a + b, 0) + 5 * 0.6 + 0.6 + 2;
+
+/* ---------- rendering: phone ---------- */
+const ICO = {
+ moon:'<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#F2C66D"/></svg>',
+ reply:'<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" fill="currentColor"/></svg>',
+ ext:'<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+ list:'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ mic:c => `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="${c}"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+ play:c => `<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="${c}"/></svg>`,
+ pause:c => `<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="${c}"/></svg>`
+};
+function msgHTML(m) {
+  if (m.kind === 'note') return `<div class="note">${esc(m.text)}</div>`;
+  if (m.kind === 'sep') return `<div class="sep">${esc(m.text)}</div>`;
+  if (m.dir === 'out') return `<div class="bout">${esc(m.text)}<span class="t">${m.time}</span></div>`;
+  if (m.kind === 'audio') { const bars = [6,10,14,8,18,12,20,9,15,22,11,17,8,13,19,10,16,7,12,18].map(h => `<i style="height:${h}px"></i>`).join('');
+    return `<div class="bin" style="width:260px"><div class="audio"><span class="ic">${ICO.moon}</span><button type="button" class="pbtn" style="color:#667781" data-act="open" data-d="${m.del}" aria-label="Predvajaj zvok">${ICO.play('#667781')}</button><span class="wave">${bars}</span></div><span class="t">${m.dur} · ${m.time}</span></div>`; }
+  let inner = esc(m.text);
+  if (m.footer) inner += `<span class="foot">${esc(m.footer)}</span>`;
+  inner += `<span class="t">${m.time}</span>`;
+  if (m.kind === 'list') inner += `<button type="button" class="lb" data-act="sheet" data-m="${m.id}">${ICO.list}${esc(m.listBtn)}</button>`;
+  if (m.kind === 'cta') inner += `<button type="button" class="lb" data-act="btn" data-m="${m.id}" data-v="${m.cta[0]}">${ICO.ext}${esc(m.cta[1])}</button>`;
+  const btns = (m.buttons || []).map(b => `<button type="button" class="qb" data-act="btn" data-m="${m.id}" data-v="${esc(b[0])}">${b[2] === 'url' ? ICO.ext : ICO.reply}${esc(b[1])}</button>`).join('');
+  return btns ? `<div class="grp"><div class="bin">${inner}</div>${btns}</div>` : `<div class="bin">${inner}</div>`;
+}
+function phoneHTML() {
+  let h = `<div class="wah"><span class="av">${ICO.moon}</span><div><b>Abrakadabrica</b><span>Poslovni račun</span></div></div><div class="chat" id="chat">`;
+  if (!S.msgs.length) h += `<div class="note">Nov pogovor, kot po kliku na spletni strani. Pošlji pripravljen pozdrav ali npr. »Začni: Zmajev dol« (gumb sveta na strani).</div>`;
+  for (const m of S.msgs) h += msgHTML(m);
+  if (S.typing) h += `<div class="typing">Abrakadabrica piše …</div>`;
+  h += `</div><form class="comp" id="comp"><button type="button" class="cbtn att" data-act="media" aria-label="Pošlji sliko"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7l-7.5 7.5a2 2 0 1 0 3 3L19 10a4 4 0 0 0-6-6l-8 8a6 6 0 0 0 8.5 8.5L20 14" stroke="#54656F" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button><input id="msg" autocomplete="off" placeholder="Sporočilo" value="${S.msgs.length ? '' : 'Živjo Abrakadabrica ✨'}" aria-label="Sporočilo"><button class="cbtn" aria-label="Pošlji"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2-6z" fill="#fff"/></svg></button></form>`;
+  if (S.sheet) { const m = S.msgs.find(x => x.id === S.sheet.m);
+    h += `<div class="sheet"><div><div class="sh"><button type="button" class="pbtn" style="color:#54656F" data-act="closesheet" aria-label="Zapri">✕</button>${esc(m.listBtn)}</div><div class="rows" role="radiogroup">` +
+      m.rows.map(r => `<button type="button" class="row" role="radio" aria-checked="${S.sheet.sel === r[0]}" data-act="row" data-v="${esc(r[0])}"><span style="flex:1">${esc(r[1])}${r[2] ? `<small>${esc(r[2])}</small>` : ''}</span><span class="rad"></span></button>`).join('') +
+      `</div><button type="button" class="send" data-act="sendrow" ${S.sheet.sel ? '' : 'disabled'}>Pošlji</button></div></div>`; }
+  if (S.player) h += playerHTML();
+  return h;
+}
+function playerHTML() {
+  const P = S.player, d = S.dels.find(x => x.id === P.d); if (!d) return '';
+  const c = childOf(d) || {}, ep = epOf(d), w = W[ep.world], D = ep.dur;
+  if (P.ended) {
+    if (P.fb === 'sent') return `<div class="player"><div class="end"><h2>Hvala</h2><p class="psub">${P.reasons.length ? 'Tvojo oceno smo prejeli.' : 'Veseli nas, da vama je bilo všeč.'}</p><button type="button" class="ghost wide" data-act="closeplayer">Nazaj v WhatsApp</button></div></div>`;
+    if (P.fb === 'bad') return `<div class="player"><div class="end" style="justify-content:flex-start;padding-top:30px"><h2 style="font-size:24px">Kaj ni bilo prav?</h2><p class="psub">Izberi enega ali več razlogov.</p><div class="fchips">${['Prestrašljivo','Predolgo','Dolgočasno','Glas','Zvok','Drugo'].map(r => `<button type="button" aria-pressed="${P.reasons.includes(r)}" data-act="reason" data-v="${r}">${r}</button>`).join('')}</div><label class="psub" style="align-self:stretch;text-align:left">Napiši več (neobvezno)<textarea id="fbtxt" rows="3" style="width:100%;margin-top:6px;border-radius:14px;border:1.5px solid #2E2966;background:#17143A;color:#F6F1E7;padding:10px;font-size:16px">${esc(P.txt)}</textarea></label><button type="button" class="gold wide" data-act="fbsend">Pošlji</button></div></div>`;
+    return `<div class="player"><div class="end">${ICO.moon.replace('22','80').replace('22','80')}<h2>Lahko noč${c.name ? ', ' + esc(c.name) : ''}</h2><p class="psub" style="font-size:16px">Kako je bilo nocoj?</p><button type="button" class="gold wide" data-act="fbgood">Všeč nama je</button><button type="button" class="ghost wide" data-act="fbbad">Ni bilo prav</button><p class="psub">Nova pravljica pride jutri ob ${esc(c.time || '')}.</p><button type="button" class="pbtn" data-act="closeplayer">‹ Nazaj v WhatsApp</button></div></div>`;
+  }
+  return `<div class="player"><div class="bar"><button type="button" class="pbtn" data-act="closeplayer">‹ WhatsApp</button><span>Abrakadabrica</span><button type="button" class="pbtn" data-act="toend">Na konec</button></div>
+   <div class="cover" role="img" aria-label="Naslovnica sveta ${esc(w.name)}"><svg width="200" height="200" viewBox="0 0 200 200" aria-hidden="true"><circle cx="146" cy="52" r="22" fill="#F2C66D"/><circle cx="156" cy="47" r="20" fill="#1B1846"/><circle cx="40" cy="40" r="1.6" fill="#F6F1E7"/><circle cx="90" cy="26" r="1.3" fill="#F6F1E7"/><circle cx="110" cy="66" r="1.4" fill="#F6F1E7"/><path d="M0 200v-70l22-40 22 40v-24l26-46 26 46v24l20-36 20 36v-16l24-42 24 42v22l16-26v110z" fill="#2E2966"/><path d="M0 200v-46l30-24 26 18 30-30 34 28 30-18 28 22 22-14v64z" fill="#221E4D"/></svg></div>
+   <div class="ptitle">${esc(dTitle(d))}</div><div class="psub">${c.name ? esc(c.name) + ' · ' : ''}${esc(w.name)} · epizoda ${ep.num} · pripoveduje ${esc(ep.narrator || '—')}</div>
+   <div class="prog"><div class="track"><div class="fill" style="width:${P.pos / D * 100}%"></div></div><div class="times"><span>${fmtS(P.pos)}</span><span>−${fmtS(D - P.pos)}</span></div></div>
+   <div class="ctr"><button type="button" class="skip" data-act="seek" data-v="-15" aria-label="Nazaj 15 sekund">−15</button><button type="button" class="play" data-act="play" aria-label="${P.playing ? 'Pavza' : P.pos ? 'Nadaljuj' : 'Predvajaj'}">${P.playing ? ICO.pause('#17143A') : ICO.play('#17143A')}</button><button type="button" class="skip" data-act="seek" data-v="15" aria-label="Naprej 15 sekund">+15</button></div>
+   <button type="button" class="pill" data-act="dimnow">Zatemni zaslon</button>
+   <div class="psub" style="margin-top:14px;font-size:12px">Prototip: posnetek se predvaja pospešeno, brez zvoka.</div>
+   ${P.dim ? `<div class="dim"><button type="button" data-act="undim" aria-label="Osvetli zaslon">${ICO.pause('#5E5893')}</button>Dotakni se za svetlobo</div>` : ''}</div>`;
+}
+
+/* ---------- rendering: admin ---------- */
+const NAV = [['pregled','Pregled'],['ustvari','Ustvari pravljico'],['pravljice','Pravljice'],['studio','Studio'],['druzine','Družine'],['dostava','Dostava'],['svetovi','Svetovi'],['nastavitve','Nastavitve']];
+const EST = {draft:['Osnutek','mute'], in_review:['V pregledu','warn'], approved:['Za snemanje','info'], recording:['Snemanje','info'], recorded:['Posneto','ok'], published:['Objavljeno','ok'], archived:['Arhivirano','mute']};
+const chip = (t,k) => `<span class="chip ${k}">${esc(t)}</span>`;
+const eChip = e => { const x = EST[e.status]; return chip(x[0], x[1]) + (e.kind === 'pilot' ? ' ' + chip('pilot','mute') : e.kind === 'special' ? ' ' + chip('posebna','mute') : ''); };
+const todo = () => S.lib.filter(e => ['in_review','approved','recording','recorded'].includes(e.status)).length;
+function adminHTML() {
+  const n = todo(), cur = {review:'pravljice', editor:'pravljice', druzina:'druzine'}[S.adminView] || S.adminView;
+  let h = `<nav class="side" aria-label="Admin">` + NAV.map(x => `<button type="button" data-act="nav" data-v="${x[0]}" ${cur === x[0] ? 'aria-current="page"' : ''}>${x[1]}${x[0] === 'pravljice' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('') +
+    `<div class="sub" style="margin-top:auto;padding:10px">${S.settings.beta ? 'Beta način' : 'Trial način'}</div></nav><div class="main">`;
+  h += ({pregled:vPregled, ustvari:vUstvari, pravljice:vPravljice, review:vReview, studio:vStudio, druzine:vDruzine, druzina:vDruzina, dostava:vDostava, svetovi:vSvetovi, nastavitve:vNastavitve}[S.adminView] || vPregled)();
+  return h + `</div>`;
+}
+function stockCards() { return Object.keys(W).map(k => { const s = stock(k), kids = S.families.reduce((a,f) => a + f.children.filter(c => c.world === k).length, 0); return {k, s, kids}; }); }
+function vPregled() {
+  const fams = S.families.filter(f => ['trial','beta','active','paused'].includes(f.status));
+  const kids = fams.reduce((a,f) => a + f.children.length, 0);
+  const assigned = S.dels.filter(d => d.status === 'assigned').length, sent = S.dels.filter(d => d.status === 'delivered').length, lis = S.dels.filter(d => d.listened).length;
+  const low = stockCards().filter(x => x.kids && x.s < 7);
+  const f = S.funnel;
+  return `<div><h1>Pregled</h1><div class="sub">${fmtDay(S.now)} · ${hm(S.now)} · ${S.phase === 'prepared' ? 'pravljice dodeljene, čakajo na dostavo' : S.phase === 'sent' ? 'nocojšnja dostava končana' : 'naslednji korak: dodelitev ob 15:30'}</div></div>
+  <div class="kpis">${[['Aktivne družine', fams.length, 'z otroki: ' + kids],['Nocoj dodeljene', assigned, 'iz knjižnice'],['Dostavljene', sent, 'vse do zdaj'],['Poslušane', lis, '≥ 50 % ali zvok'],['Za pregled in snemanje', todo(), 'v knjižnici'],['WhatsApp na dostavo', '0,018 €', 'AI na osnutek ~0,03 €']].map(k => `<div class="card"><div class="lbl">${k[0]}</div><b>${k[1]}</b><div class="sub">${k[2]}</div></div>`).join('')}</div>
+  <div class="cols"><div class="card" style="flex:2 1 360px"><div class="lbl" style="margin-bottom:8px">Zaloga epizod po svetovih (otroci v svetu)</div>${stockCards().filter(x => x.kids).map(x => `<div class="sw"><span style="flex:1"><b>${W[x.k].name}</b> <span class="sub">· ${x.kids} ${x.kids === 1 ? 'otrok' : 'otroci'}</span></span>${chip(x.s + ' epizod naprej', x.s < 3 ? 'err' : x.s < 7 ? 'warn' : 'ok')}<button type="button" class="btn" data-act="newfor" data-v="${x.k}">+ Pravljica</button></div>`).join('')}<div class="sub" style="margin-top:8px">Zaloga = objavljene epizode minus napredek najhitrejšega otroka. Cilj ≥ 7.</div></div>
+  <div class="card" style="flex:1 1 260px;display:flex;flex-direction:column;gap:10px"><div class="lbl">Opozorila</div>${low.length ? low.map(x => `<div>${chip(W[x.k].name + ': zaloga ' + x.s,'warn')}</div>`).join('') : '<div class="sub">Zaloga je dovolj velika.</div>'}${todo() ? `<div class="acts">${chip(todo() + ' pravljic čaka na vas','info')}<button type="button" class="btn" data-act="nav" data-v="pravljice">Odpri</button></div>` : ''}${S.dels.some(d => d.feedback && d.feedback.bad) ? `<div>${chip('Starši: ni bilo prav','err')}</div>` : ''}<div class="sub">V prototipu je kategorija predloge Utility predpostavljena.</div></div></div>
+  <div class="card"><div class="lbl" style="margin-bottom:8px">Onboarding (vzorčni + tvoj)</div><div class="acts">${[['Prvo sporočilo',f.start],['Privolitev (1 tap)',f.consent]].map((x,i) => `${i ? '<span class="sub">→</span>' : ''}<span class="chip mute" style="height:28px">${x[0]} <b style="margin-left:6px">${x[1]}</b></span>`).join('')}<span class="chip info" style="height:28px">${Math.round(f.consent / f.start * 100)} % začne</span></div></div>
+  <div class="sub">Vzorčni podatki za tri izmišljene družine in knjižnico 8 svetov; tvoja družina se doda, ko začneš pogovor.</div>`;
+}
+function vUstvari() {
+  const f = S.form, G = S.gen;
+  if (G) return `<div><h1>Ustvarjam osnutek</h1><div class="sub">${esc(W[f.world].name)} · ${esc(f.keywords.join(', '))}</div></div><div class="card steps">${G.steps.map((x,i) => `<div><span class="dot ${i < G.i ? 'done' : i === G.i ? 'run' : ''}"></span><span>${x[0]}</span><span class="sub">${i < G.i ? x[1] : i === G.i ? 'teče …' : 'čaka'}</span></div>`).join('')}</div>`;
+  return `<div><h1>Ustvari pravljico</h1><div class="sub">Napiši ali povej idejo. AI sestavi 5-minutni osnutek, ki ga nato pregledaš in posnameš.</div></div>
+  <form class="card" id="newform" style="display:flex;flex-direction:column;gap:14px;max-width:760px">
+   <div class="cols" style="gap:12px"><label class="f" style="flex:2 1 220px"><span class="lbl">Svet</span><select class="in" id="nf-world">${Object.keys(W).map(k => `<option value="${k}" ${k === f.world ? 'selected' : ''}>${W[k].name} (zaloga ${stock(k)})</option>`).join('')}</select></label>
+   <label class="f" style="flex:1 1 180px"><span class="lbl">Vrsta</span><select class="in" id="nf-kind">${[['regular','Navadna epizoda'],['pilot','Pilot (epizoda 1)'],['special','Posebna (rezerva)']].map(o => `<option value="${o[0]}" ${o[0] === f.kind ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label></div>
+   <div class="f"><span class="lbl">Ključne besede</span><div class="kwbox">${f.keywords.map((k,i) => `<span class="kw">${esc(k)}<button type="button" data-act="kwdel" data-v="${i}" aria-label="Odstrani ${esc(k)}">✕</button></span>`).join('')}<input id="nf-kw" placeholder="Dodaj in pritisni Enter" aria-label="Nova ključna beseda"></div></div>
+   <div class="f"><div class="acts" style="justify-content:space-between"><span class="lbl">Okvirna zgodba</span>${S.dict ? `<span class="rec"><span class="rdot"></span>Poslušam <b id="dict-t">${fmtS(S.dict.t)}</b><button type="button" class="btn" data-act="dictstop">Ustavi</button></span>` : `<button type="button" class="btn" data-act="dict">${ICO.mic('#4A3FD0')}Narekuj</button>`}</div><textarea class="in" id="nf-outline" rows="4" placeholder="Na kratko, kaj se zgodi. Lahko tudi narekuješ.">${esc(f.outline)}</textarea><span class="sub">Prototip: mikrofon je simuliran, po »Ustavi« se vstavi primer prepisa.</span></div>
+   <div class="cols" style="gap:12px"><label class="f" style="flex:1 1 200px"><span class="lbl">Ciljna dolžina</span><select class="in" id="nf-len"><option>5 min (~550 besed)</option><option>4 min (~440 besed)</option><option>6 min (~660 besed)</option></select></label><label class="f" style="flex:2 1 260px"><span class="lbl">Opomba za AI (neobvezno)</span><input class="in" id="nf-note" value="${esc(f.note)}" placeholder="npr. več humorja"></label></div>
+   <div class="acts"><button class="btnp">Ustvari osnutek</button><span class="sub">Planer → pisec → varnostni pregled, ~30 s</span></div></form>`;
+}
+function vPravljice() {
+  const F = S.sel.filter || 'all';
+  const groups = {all:() => true, review:e => ['draft','in_review'].includes(e.status), rec:e => ['approved','recording','recorded'].includes(e.status), pub:e => e.status === 'published'};
+  const list = S.lib.filter(groups[F]).sort((a,b) => (a.status === 'published') - (b.status === 'published') || a.world.localeCompare(b.world) || a.num - b.num);
+  const cnt = k => S.lib.filter(groups[k]).length;
+  return `<div class="acts" style="justify-content:space-between"><div><h1>Pravljice</h1><div class="sub">Knjižnica epizod. Odpri osnutek za pregled ali posneto epizodo za studio.</div></div><button type="button" class="btnp" data-act="nav" data-v="ustvari">+ Ustvari pravljico</button></div>
+  <div class="acts">${[['all','Vse'],['review','V pregledu'],['rec','Za snemanje'],['pub','Objavljene']].map(x => `<button type="button" class="btn" ${F === x[0] ? 'style="background:#ECEAFE;border-color:#C9C3F7;color:#3A30B0"' : ''} data-act="filter" data-v="${x[0]}">${x[1]} (${cnt(x[0])})</button>`).join('')}</div>
+  <div class="card scroll" style="padding:0"><table><thead><tr><th>Epizoda</th><th>Status</th><th>Pripoveduje</th><th>Trajanje</th><th>Ocene</th><th></th></tr></thead><tbody>${list.map(e => `<tr><td><b>${esc(e.title)}</b><div class="sub">${esc(W[e.world].name)} · #${e.num}${e.comments.filter(k => k.status === 'open').length ? ' · ' + e.comments.filter(k => k.status === 'open').length + ' odprtih komentarjev' : ''}</div></td><td>${eChip(e)}</td><td>${esc(e.narrator || '—')}</td><td style="white-space:nowrap">${fmtS(e.dur)}</td><td style="white-space:nowrap">👍 ${e.up} · 👎 ${e.down}</td><td style="white-space:nowrap">${['approved','recording','recorded'].includes(e.status) ? `<button type="button" class="btnp" data-act="studio" data-v="${e.id}">Studio</button> ` : ''}<button type="button" class="btn" data-act="review" data-v="${e.id}">${['draft','in_review'].includes(e.status) ? 'Preglej' : 'Odpri'}</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function commentHTML(k) {
+  return `<div class="cm ${k.status}"><div class="acts" style="justify-content:space-between"><span class="sub"><b style="color:#1D1B26">${esc(k.author)}</b> · ${esc(k.t)}${k.status === 'resolved' ? ' · razrešeno v v' + k.inV : ''}</span>${k.status === 'open' ? `<button type="button" class="link" data-act="resolve" data-v="${k.id}">Razreši</button>` : ''}</div>${k.kind === 'voice' ? `<div class="vc"><button type="button" class="vplay" aria-label="Predvajaj zvočni komentar">${ICO.play('#4A3FD0').replace(/30/g,'16')}</button><span class="wv">${[4,8,12,6,10,14,7,11,5,9,13,6].map(h => `<i style="height:${h}px"></i>`).join('')}</span><span class="sub">0:${pad(k.dur)}</span></div><div class="sub" style="margin-top:4px">Prepis: ${esc(k.text)}</div>` : `<div>${esc(k.text)}</div>`}</div>`;
+}
+function vReview() {
+  const ep = S.lib.find(e => e.id === S.sel.ep); if (!ep) return vPravljice();
+  const w = W[ep.world], ro = ep.status === 'published', open = ep.comments.filter(k => k.status === 'open');
+  const total = ep.sections.reduce((a,s) => a + words(s.text), 0);
+  return `<div class="acts" style="justify-content:space-between"><div><h1>${ro ? 'Epizoda' : 'Pregled osnutka'}</h1><div class="sub">${esc(w.name)} · epizoda ${ep.num} · verzija ${ep.version}${ep.inputs ? ' · ključne besede: ' + esc(ep.inputs.keywords.join(', ')) : ''}</div></div><div class="acts">${eChip(ep)}<button type="button" class="btn" data-act="nav" data-v="pravljice">← Pravljice</button></div></div>
+  <div class="card cols" style="justify-content:space-between"><div style="flex:1 1 320px;display:flex;flex-direction:column;gap:8px"><label class="f"><span class="lbl">Naslov · ${ep.title.length}/40</span><input class="in" id="rv-title" value="${esc(ep.title)}" ${ro ? 'disabled' : ''} style="font-weight:600;font-size:16px"></label><label class="f"><span class="lbl">Napoved (v večernem sporočilu) · ${ep.teaser.length}/120</span><input class="in" id="rv-teaser" value="${esc(ep.teaser)}" ${ro ? 'disabled' : ''}></label></div>
+   <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div class="sub">${total} besed · branje ~${fmtS(ep.dur)} pri ${WPM} besedah/min</div>${ro ? `<div class="sub">Objavljeno · pripoveduje ${esc(ep.narrator)} · 👍 ${ep.up} 👎 ${ep.down}${ep.reasons.length ? ' (' + esc(ep.reasons.join(', ')) + ')' : ''}</div>` : `<div class="acts"><button type="button" class="btn" data-act="regenall" data-v="${ep.id}">Ustvari znova</button><button type="button" class="btn" data-act="apply" data-v="${ep.id}" ${open.length ? '' : 'disabled'}>AI: upoštevaj komentarje (${open.length})</button>${ep.status === 'in_review' || ep.status === 'draft' ? `<button type="button" class="btnp" data-act="approve" data-v="${ep.id}">Odobri za snemanje</button>` : `<button type="button" class="btnp" data-act="studio" data-v="${ep.id}">Odpri studio</button>`}</div>`}</div></div>
+  <div class="cols"><div style="flex:3 1 420px;display:flex;flex-direction:column;gap:10px">${ep.sections.map((s,i) => { const cms = ep.comments.filter(k => k.sec === i);
+    return `<div class="sec${(ep.changed || []).includes(i) ? ' changed' : ''}"><div class="acts" style="justify-content:space-between"><span class="lbl">${i+1} · ${esc(s.label)} · ${words(s.text)} besed${ep.takes[i] ? ' · posneto ' + fmtS(ep.takes[i]) : ep.status !== 'in_review' && !ro ? ' · ni posneto' : ''}</span>${(ep.changed || []).includes(i) ? chip('spremenjeno v v' + ep.version,'info') : ''}</div>
+     <div id="sec-${ep.id}-${i}" ${ro ? '' : 'contenteditable="true"'} class="stext" data-sec="${i}" data-e="${ep.id}">${esc(s.text)}</div>
+     ${cms.map(commentHTML).join('')}
+     ${ro ? '' : `<div class="addc">${S.vrec && S.vrec.sec === i ? `<span class="rec"><span class="rdot"></span>Snemam <b id="vrec-t">${fmtS(S.vrec.t)}</b></span><button type="button" class="btn" data-act="vstop" data-v="${i}">Ustavi in dodaj</button>` : `<input class="in" id="cm-${i}" placeholder="Komentar za ta odsek …"><button type="button" class="btn" data-act="addc" data-v="${i}">Dodaj</button><button type="button" class="btn" data-act="vrec" data-v="${i}" aria-label="Zvočni komentar">${ICO.mic('#4A3FD0')}</button><button type="button" class="btn" data-act="rewsec" data-v="${i}" title="AI prepiše samo ta odsek po komentarjih tega odseka">Prepiši odsek</button>`}</div>`}</div>`; }).join('')}</div>
+   <div style="flex:1 1 240px;display:flex;flex-direction:column;gap:12px"><div class="card"><div class="lbl" style="margin-bottom:6px">Varnostni pregled (AI)</div>${[['Primernost starosti',4.6],['Jezik',4.4],['Dolžina', total >= 300 ? 4.6 : 3.4],['Umirjen konec',4.8],['Kontinuiteta',4.5]].map(x => `<div class="acts" style="justify-content:space-between;font-size:13px;padding:2px 0"><span>${x[0]}</span><b>${String(x[1]).replace('.',',')}</b></div>`).join('')}<div style="border-top:1px solid #EFEDE8;margin:6px 0"></div>${['Varnost','Posnemljiva nevarnost','Skladnost s kanonom'].map(x => `<div class="acts" style="justify-content:space-between;font-size:13px;padding:2px 0"><span>${x}</span>${chip('✓','ok')}</div>`).join('')}<div class="sub" style="margin-top:6px">Odloča človek; pregled le opozori.</div></div>
+   <div class="card" style="font-size:13px"><div class="lbl" style="margin-bottom:6px">Kontekst sveta</div><div>${esc(w.desc)}</div>${ep.inputs && ep.inputs.outline ? `<div class="lbl" style="margin-top:10px">Okvirna zgodba</div><div>${esc(ep.inputs.outline)}</div>` : ''}</div></div></div>`;
+}
+function vStudio() {
+  const st = S.studio, ep = st && S.lib.find(e => e.id === st.ep);
+  if (!ep) { const ready = S.lib.filter(e => ['approved','recording','recorded'].includes(e.status));
+    return `<div><h1>Studio</h1><div class="sub">Izberi epizodo, ki je odobrena za snemanje.</div></div>${ready.length ? ready.map(e => `<div class="card acts" style="justify-content:space-between"><span><b>${esc(e.title)}</b> <span class="sub">· ${esc(W[e.world].name)} #${e.num}</span></span><span class="acts">${eChip(e)}<button type="button" class="btnp" data-act="studio" data-v="${e.id}">Odpri studio</button></span></div>`).join('') : '<div class="card">Ni epizod za snemanje. Odobri osnutek v Pravljicah.</div>'}`; }
+  if (st.rec === 'done') {
+    const all = ep.sections.every((s,i) => ep.takes[i]);
+    return `<div class="acts" style="justify-content:space-between"><div><h1>Poslušanje posnetka</h1><div class="sub">${esc(ep.title)} · skupaj ${fmtS(takeSum(ep))} z vmesnimi premori</div></div><button type="button" class="btn" data-act="studioback">← Nazaj v studio</button></div>
+    <div class="card">${ep.sections.map((s,i) => `<div class="sw"><span style="flex:1"><b>${i+1} · ${esc(s.label)}</b><div class="sub">${esc(s.text.slice(0,90))}…</div></span>${ep.takes[i] ? `${chip('posneto ' + fmtS(ep.takes[i]),'ok')}<button type="button" class="btn" data-act="tplay" data-v="${i}">${st.playing === i ? '❚❚ Ustavi' : '▶ Poslušaj'}</button>` : chip('ni posneto','err')}<button type="button" class="btn" data-act="takeagain" data-v="${i}">Ponovi odsek</button></div>`).join('')}</div>
+    <div class="card cols" style="align-items:flex-end"><label class="f" style="flex:1 1 200px"><span class="lbl">Pripovedovalec</span><input class="in" id="st-narr" value="${esc(ep.narrator || st.narr || 'Maja')}"></label><div class="sub" style="flex:2 1 260px">Pri objavi: lepljenje odsekov s premori 0,6 s (1,2 s pred ritualom), normalizacija na −16 LUFS, MP3 mono 64 kbps.</div><button type="button" class="btnp" data-act="publish" ${all ? '' : 'disabled'}>Objavi v knjižnico</button></div>`;
+  }
+  const cur = ep.sections[st.cur], est = secEst(cur), prog = Math.min(1, st.t / est), ws = cur.text.split(/\s+/), read = st.rec === 'idle' || st.rec === 'count' ? 0 : Math.floor(prog * ws.length);
+  return `<div class="acts" style="justify-content:space-between"><div><h1>Studio</h1><div class="sub">${esc(ep.title)} · ${esc(W[ep.world].name)} #${ep.num} · mikrofon: vgrajeni (simuliran v prototipu)</div></div><div class="acts"><label class="sub" style="display:flex;gap:6px;align-items:center">Pospeši prototip <select class="in" id="st-speed" style="width:auto">${SPEEDS.map(x => `<option value="${x}" ${S.speed === x ? 'selected' : ''}>×${x}</option>`).join('')}</select></label><button type="button" class="btn" data-act="nav" data-v="pravljice">← Pravljice</button></div></div>
+  <div class="studio">
+   <div class="stbar"><span class="stat" id="st-stat">${{idle:'Pripravljen', count:'Začnem čez ' + Math.ceil(st.count), rec:'● Snemam', pause:'❚❚ Pavza', done:'Končano'}[st.rec]}</span><span class="meter2" aria-hidden="true">${Array.from({length:16}, (_, i) => `<i data-i="${i}" class="${i < Math.round((st.level || 0) * 16) ? 'on' : ''}"></i>`).join('')}</span><span class="clk2" id="st-time">${fmtS(Object.values(ep.takes).reduce((a,b) => a + b, 0) + st.t)} / ~${fmtS(ep.dur)}</span></div>
+   <div class="tele" id="tele">${ep.sections.map((s,i) => i === st.cur ? `<p class="now"><span class="tl">${i+1} · ${esc(s.label)}</span>${ws.map((x,j) => `<span class="${j < read ? 'rd' : ''}">${esc(x)}</span>`).join(' ')}</p>` : `<p class="${i < st.cur ? 'past' : 'next'}"><span class="tl">${i+1} · ${esc(s.label)}${ep.takes[i] ? ' · ✓ ' + fmtS(ep.takes[i]) : ''}</span>${esc(s.text)}</p>`).join('')}</div>
+   <div class="ctrls">
+    <button type="button" class="sb" data-act="st" data-v="home" title="Home">⏮ Na začetek</button>
+    <button type="button" class="sb" data-act="st" data-v="retake" title="Backspace" ${st.rec === 'idle' ? 'disabled' : ''}>↺ Ponovi odsek</button>
+    ${st.rec === 'idle' ? `<button type="button" class="sb rec" data-act="st" data-v="rec" title="R">● Snemaj</button>` : `<button type="button" class="sb rec" data-act="st" data-v="pause" title="Preslednica" ${st.rec === 'count' ? 'disabled' : ''}>${st.rec === 'pause' ? '▶ Nadaljuj' : '❚❚ Pavza'}</button>`}
+    <button type="button" class="sb" data-act="st" data-v="next" title="→" ${['rec','pause'].includes(st.rec) ? '' : 'disabled'}>${st.cur < ep.sections.length - 1 ? 'Naslednji odsek →' : 'Zaključi zadnji odsek'}</button>
+    <button type="button" class="sb" data-act="st" data-v="stop" title="Esc">■ Stop</button>
+   </div>
+   <div class="sub" style="color:#A9A3D6">Bližnjice: R snemaj · preslednica pavza · → naslednji · Backspace ponovi odsek · Home na začetek · Esc stop. Besedilo se pomika pri ${WPM} besedah/min.</div>
+  </div>
+  <div class="card acts">${ep.sections.map((s,i) => `<span class="chip ${ep.takes[i] ? 'ok' : i === st.cur ? 'info' : 'mute'}" style="height:28px">${i+1} ${esc(s.label)}${ep.takes[i] ? ' ✓' : ''}</span>`).join('')}</div>`;
+}
+function renderStudioLive() {
+  const st = S.studio, ep = st && S.lib.find(e => e.id === st.ep); if (!ep || st.rec === 'done') return;
+  const stat = $('#st-stat'); if (!stat) return;
+  if (st.rec === 'count' || (st.prevRec !== st.rec)) { st.prevRec = st.rec; return render(); }
+  $('#st-time').textContent = `${fmtS(Object.values(ep.takes).reduce((a,b) => a + b, 0) + st.t)} / ~${fmtS(ep.dur)}`;
+  document.querySelectorAll('.meter2 i').forEach((el, i) => el.className = i < Math.round((st.level || 0) * 16) ? 'on' : '');
+  const cur = ep.sections[st.cur], spans = document.querySelectorAll('#tele .now span:not(.tl)'), read = Math.floor(Math.min(1, st.t / secEst(cur)) * spans.length);
+  spans.forEach((el, j) => el.className = j < read ? 'rd' : '');
+  const at = spans[Math.max(0, read - 1)], tele = $('#tele'); if (at && tele) { const top = at.offsetTop - tele.clientHeight / 3; if (top > tele.scrollTop) tele.scrollTop = top; }
+}
+function vDruzine() { return `<div><h1>Družine</h1><div class="sub">Številke so zamaskirane; prikaz polne številke se zapiše v revizijsko sled.</div></div><div class="card scroll" style="padding:0"><table><thead><tr><th>Številka</th><th>Status</th><th>Otroci</th><th>Vir</th><th>Začetek</th></tr></thead><tbody>${S.families.map(f => `<tr class="click" data-act="fam" data-f="${f.id}"><td><b>${esc(f.phone)}</b></td><td>${chip(f.status, f.status === 'stopped' ? 'err' : f.status === 'paused' ? 'warn' : f.status === 'onboarding' ? 'mute' : 'ok')}</td><td>${f.children.map(c => esc(nm(c)) + ' · ' + esc(W[c.world].name)).join(' · ') || '—'}</td><td>${esc(f.src)}</td><td>${esc(f.created)}</td></tr>`).join('')}</tbody></table></div>`; }
+function vDruzina() {
+  const f = S.families.find(x => x.id === S.sel.fam); if (!f) return vDruzine();
+  return `<div class="acts" style="justify-content:space-between"><div><h1>${esc(f.phone)}</h1><div class="sub">Vir: ${esc(f.src)} · začetek ${esc(f.created)}</div></div><div class="acts">${chip(f.status,'info')}<button type="button" class="btn" data-act="nav" data-v="druzine">← Družine</button><button type="button" class="btn" data-act="fpause" data-f="${f.id}">${f.status === 'paused' ? 'Nadaljuj' : 'Premor'}</button><button type="button" class="btn btnd" data-act="fdel" data-f="${f.id}">Izbriši podatke</button></div></div>
+  <div class="cols">${f.children.map(c => `<div class="card" style="flex:1 1 280px"><div class="acts" style="justify-content:space-between"><b style="font-size:16px">${esc(nm(c))}</b>${c.paused ? chip('Premor ' + c.paused,'warn') : c.skip ? chip('Nocoj preskočeno','warn') : chip('Aktiven','ok')}</div><div class="sub" style="margin-top:8px;line-height:22px">Svet: ${c.world ? esc(W[c.world].name) + ' · naslednja epizoda #' + c.next + ' · zaloga ' + stock(c.world) : '—'}<br>Ura: ${esc(c.time || '—')}</div></div>`).join('') || '<div class="card">Otrok še ni.</div>'}</div>
+  <div class="cols"><div class="card" style="flex:1 1 280px"><div class="lbl" style="margin-bottom:8px">Privolitve</div><div class="log">${f.consent.map(x => `<div>${x.ok ? '✓' : '✗'} ${esc(x.t)} · ${esc(x.text)}</div>`).join('') || '<div>Ni še privolitve.</div>'}</div></div>
+  <div class="card" style="flex:2 1 320px"><div class="lbl" style="margin-bottom:8px">Dogodki</div><div class="log">${f.events.map(e => `<div>${esc(e.t)} · ${esc(e.text)}</div>`).join('') || '<div>Ni dogodkov.</div>'}${(f.feedback || []).map(t => `<div>Sporočilo starša: „${esc(t)}“</div>`).join('')}</div></div></div>`;
+}
+function vDostava() { return `<div><h1>Dostava</h1><div class="sub">Predloga pravljica_vecer_v1 · odobrena · Utility (predpostavka prototipa)</div></div><div class="card scroll" style="padding:0"><table><thead><tr><th>Čas</th><th>Komu</th><th>Številka</th><th>Epizoda</th><th>Način</th><th>Status</th></tr></thead><tbody>${S.deliveries.map(d => `<tr><td style="white-space:nowrap">${esc(d.time)}</td><td>${esc(d.who)}</td><td>${esc(d.fam)}</td><td>${esc(d.ep)}</td><td>${esc(d.method)}</td><td>${chip(d.status,'ok')}</td></tr>`).join('') || '<tr><td colspan="6" class="sub">Še ni dostav.</td></tr>'}</tbody></table></div>`; }
+function vSvetovi() {
+  return `<div><h1>Svetovi</h1><div class="sub">Predloge svetov in zaloga posnetih epizod. Onboarding ponudi le svetove z dovolj zaloge (v prototipu ≥ 3, v produkciji ≥ 14).</div></div><div class="kpis">${stockCards().map(x => `<div class="card"><div class="lbl">${W[x.k].name}</div><b>${pubOf(x.k).length}</b><div class="sub">objavljenih · ${x.kids} otrok · zaloga ${x.s}</div><button type="button" class="btn" style="margin-top:8px" data-act="newfor" data-v="${x.k}">+ Pravljica</button></div>`).join('')}</div>`;
+}
+function vNastavitve() { return `<div><h1>Nastavitve</h1></div><div class="card"><label class="sw"><span><b>Beta način</b><div class="sub">Brez triala in brez plačilnih predlog. Izklopi, da preizkusiš opomnik 6. dan.</div></span><input type="checkbox" data-act="set" data-v="beta" ${S.settings.beta ? 'checked' : ''}></label></div><div class="card"><div class="lbl" style="margin-bottom:6px">Prompti</div><div class="sub">planner v3 · writer v5 (aktiven) · checker v3 · upoštevaj komentarje v1 · prepis nareka: model s podporo za slovenščino</div></div>`; }
+
+/* ---------- render & events ---------- */
+function render() {
+  document.body.className = S.view === 'parent' ? 'only-parent' : S.view === 'admin' ? 'only-admin' : '';
+  ['both','parent','admin'].forEach(v => { const b = $('#v-' + v); if (b) b.setAttribute('aria-pressed', S.view === v); });
+  ['parent','admin'].forEach(v => { const b = $('#t-' + v); if (b) b.setAttribute('aria-pressed', S.view === v || (v === 'parent' && S.view === 'both')); });
+  $('#clk').textContent = fmtDay(S.now) + ' · ' + hm(S.now);
+  $('#nextBtn').textContent = nextLabel();
+  const ae = document.activeElement; let keep = null;
+  if (ae && ae.id && ae !== document.body) keep = {id: ae.id, val: 'value' in ae && !ae.isContentEditable ? ae.value : null, text: ae.isContentEditable ? ae.textContent : null, sel: ae.selectionStart ?? null};
+  const chat = $('#chat'); const atBottom = !chat || chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60;
+  const tele = $('#tele'); const teleTop = tele ? tele.scrollTop : 0;
+  $('#phone').innerHTML = phoneHTML();
+  if (atBottom) scrollChat();
+  $('#admin').innerHTML = adminHTML();
+  const t2 = $('#tele'); if (t2) t2.scrollTop = teleTop;
+  if (keep) { const el = document.getElementById(keep.id); if (el) { if (keep.val !== null && el.type !== 'checkbox') el.value = keep.val; if (keep.text !== null) el.textContent = keep.text; el.focus(); try { if (keep.sel !== null && el.setSelectionRange) el.setSelectionRange(keep.sel, keep.sel); } catch (e) {} } }
+  $('#hint').textContent = hintText();
+  $('#layer').innerHTML = (S.modal ? modalHTML() : '') + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
+}
+function renderPhone() { const chat = $('#chat'); const st = chat ? chat.scrollTop : 0; $('#phone').innerHTML = phoneHTML(); const c2 = $('#chat'); if (c2) c2.scrollTop = st; }
+function scrollChat() { const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight; }
+function hintText() {
+  if (S.conv.state === 'NEW') return 'Začni: pošlji pripravljen pozdrav. V adminu preizkusi Ustvari pravljico → Pregled → Studio.';
+  if (S.phase === 'prepared') return 'Pravljice so dodeljene iz knjižnice. Klikni »večerna dostava«.';
+  return 'Klikni zgoraj »dodelitev pravljic«, nato »večerna dostava«. Ali preizkusi MENI, PAVZA, STOP, ZVOK.';
+}
+let toastT; function toast(t) { S.toast = t; clearTimeout(toastT); toastT = setTimeout(() => { S.toast = null; render(); }, 3200); }
+function modalHTML() {
+  if (S.modal.kind === 'home') return `<div class="modal" role="dialog" aria-modal="true" aria-label="Na začetek"><div><b style="font-size:17px">Začnem znova?</b><div>Vsi posnetki te seje bodo zavrženi in snemanje se začne pri 1. odseku.</div><div class="acts" style="justify-content:flex-end"><button type="button" class="btn" data-act="closemodal">Prekliči</button><button type="button" class="btnp" data-act="homeyes">Zavrzi in začni znova</button></div></div></div>`;
+  return '';
+}
+function genRun() {
+  S.gen = {i:0, steps:[['Planer','3,1 s'],['Pisec','18,4 s'],['Deterministični pregledi','0,1 s'],['Varnostni pregled','4,0 s']]}; render();
+  const tick = () => { S.gen.i++; if (S.gen.i >= S.gen.steps.length) { const ep = genDraft(); S.gen = null; S.sel.ep = ep.id; S.adminView = 'review'; toast('Osnutek je pripravljen za pregled.'); render(); return; } render(); timers.push(setTimeout(tick, 550)); };
+  timers.push(setTimeout(tick, 550));
+}
+const isTyping = el => el && (['INPUT','TEXTAREA','SELECT'].includes(el.tagName) || el.isContentEditable);
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'nf-kw' && e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v && S.form.keywords.length < 8) S.form.keywords.push(v); e.target.value = ''; render(); return; }
+  if (S.adminView !== 'studio' || !S.studio || S.studio.rec === 'done' || isTyping(e.target) || S.modal) return;
+  const k = {r:'rec', R:'rec', ' ':'pause', ArrowRight:'next', Backspace:'retake', Home:'home', Escape:'stop'}[e.key];
+  if (!k) return; e.preventDefault();
+  if (k === 'rec' && S.studio.rec !== 'idle') return;
+  if (k === 'pause' && S.studio.rec === 'idle') return studioAct('rec');
+  studioAct(k);
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'comp') { const i = $('#msg'); const t = i.value; i.value = ''; onText(t); }
+  if (e.target.id === 'newform') { const g = id => e.target.querySelector('#' + id).value; S.form.world = g('nf-world'); S.form.kind = g('nf-kind'); S.form.outline = g('nf-outline').trim(); S.form.note = g('nf-note'); genRun(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'fbtxt') S.player.txt = e.target.value;
+  if (e.target.id === 'nf-outline') S.form.outline = e.target.value;
+  if (e.target.id === 'nf-note') S.form.note = e.target.value;
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.act === 'set') { S.settings[t.dataset.v] = t.checked; render(); }
+  if (t.id === 'nf-world') S.form.world = t.value;
+  if (t.id === 'nf-kind') S.form.kind = t.value;
+  if (t.id === 'st-speed') { S.speed = +t.value; }
+  if (t.id === 'st-narr') { S.studio.narr = t.value; }
+});
+document.addEventListener('focusout', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.sec !== undefined) { const ep = S.lib.find(x => x.id === t.dataset.e), i = +t.dataset.sec, txt = t.textContent.trim();
+    if (ep && txt && txt !== ep.sections[i].text) { ep.sections[i].text = txt; ep.version++; ep.changed = [i]; ep.dur = dur(ep);
+      let msg = 'Shranjeno kot verzija ' + ep.version + '.';
+      if (ep.takes[i]) { delete ep.takes[i]; msg += ' Posnetek tega odseka ni več aktualen.'; }
+      if (['approved','recording','recorded'].includes(ep.status)) { ep.status = 'in_review'; msg += ' Osnutek je spet v pregledu.'; }
+      toast(msg); render(); } }
+  if (t.id === 'rv-title' || t.id === 'rv-teaser') { const ep = S.lib.find(x => x.id === S.sel.ep); if (!ep) return; const k = t.id === 'rv-title' ? 'title' : 'teaser';
+    if (t.value.trim() && t.value !== ep[k]) { ep[k] = t.value.slice(0, k === 'title' ? 40 : 120); ep.version++; render(); } }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT' || b.disabled) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a === 'view') S.view = v;
+  else if (a === 'next') return nextEvent();
+  else if (a === 'reset') { timers.forEach(clearTimeout); timers = []; closePlayer(); S = fresh(); }
+  else if (a === 'quick') { if (S.player) closePlayer(); onText(b.dataset.q); return; }
+  else if (a === 'media') { out({dir:'out', kind:'text', text:'📷 Fotografija'}); later(400, () => { bot('Zaenkrat razumem samo besedilo in gumbe 🙂'); resendIfOnboarding(); }); return; }
+  else if (a === 'btn') return tapButton(b.dataset.m, v);
+  else if (a === 'sheet') S.sheet = {m: b.dataset.m, sel: null};
+  else if (a === 'row') S.sheet.sel = v;
+  else if (a === 'closesheet') S.sheet = null;
+  else if (a === 'sendrow') { const sh = S.sheet; S.sheet = null; return tapButton(sh.m, sh.sel); }
+  else if (a === 'open') return openPlayer(b.dataset.d);
+  else if (a === 'closeplayer') closePlayer();
+  else if (a === 'play') return togglePlay();
+  else if (a === 'seek') { const D = epOf(S.dels.find(d => d.id === S.player.d)).dur; S.player.pos = Math.max(0, Math.min(D - 1, S.player.pos + (+v))); }
+  else if (a === 'dimnow') S.player.dim = true;
+  else if (a === 'undim') { S.player.dim = false; S.player.since = -1000; }
+  else if (a === 'toend') { const P = S.player; clearInterval(P.iv); P.pos = epOf(S.dels.find(d => d.id === P.d)).dur; P.playing = false; P.ended = true; S.dels.find(d => d.id === P.d).listened = true; }
+  else if (a === 'fbgood') { const d = S.dels.find(x => x.id === S.player.d); d.feedback = {bad:false}; epOf(d).up++; S.player.fb = 'sent'; }
+  else if (a === 'fbbad') S.player.fb = 'bad';
+  else if (a === 'reason') { const r = S.player.reasons; const i = r.indexOf(v); i < 0 ? r.push(v) : r.splice(i,1); }
+  else if (a === 'fbsend') { const d = S.dels.find(x => x.id === S.player.d), ep = epOf(d); d.feedback = {bad:true, reasons:[...S.player.reasons], txt:S.player.txt}; ep.down++; ep.reasons.push(...S.player.reasons); if (S.player.txt) ep.reasons.push('„' + S.player.txt + '“'); S.player.fb = 'sent'; famEvent('Ocena: ni bilo prav · ' + ep.title); toast('Admin: ocena je vidna pri epizodi v knjižnici.'); }
+  else if (a === 'nav') { S.adminView = v; if (v !== 'studio') { if (S.studio && ['rec','pause','count'].includes(S.studio.rec)) S.studio.rec = 'pause'; } }
+  else if (a === 'filter') S.sel.filter = v;
+  else if (a === 'newfor') { S.form.world = v; S.adminView = 'ustvari'; }
+  else if (a === 'kwdel') S.form.keywords.splice(+v, 1);
+  else if (a === 'dict') { S.dict = {t:0}; startTicker(); }
+  else if (a === 'dictstop') { const txt = DICT[S.form.outline ? 1 : 0]; S.form.outline = (S.form.outline ? S.form.outline + ' ' : '') + txt; S.dict = null; toast('Prepis nareka je vstavljen. Uredi ga po želji.'); }
+  else if (a === 'review') { S.sel.ep = v; S.adminView = 'review'; }
+  else if (a === 'addc') { const inp = $('#cm-' + v); const t = inp && inp.value.trim(); if (!t) return; const ep = S.lib.find(x => x.id === S.sel.ep); ep.comments.push({id:id('k'), sec:+v, kind:'text', text:t, status:'open', author:'Klemen', t:fmtDay(S.now) + ' ' + T()}); }
+  else if (a === 'vrec') { S.vrec = {sec:+v, t:0}; startTicker(); }
+  else if (a === 'vstop') { const ep = S.lib.find(x => x.id === S.sel.ep); const n = ep.comments.length; ep.comments.push({id:id('k'), sec:+v, kind:'voice', text:VOICE_T[n % VOICE_T.length], dur:Math.max(2, Math.round(S.vrec.t)), status:'open', author:'Klemen', t:fmtDay(S.now) + ' ' + T()}); S.vrec = null; toast('Zvočni komentar je dodan s prepisom.'); }
+  else if (a === 'resolve') { const ep = S.lib.find(x => x.id === S.sel.ep); const k = ep.comments.find(x => x.id === v); k.status = 'resolved'; k.inV = ep.version; }
+  else if (a === 'apply') { const ep = S.lib.find(x => x.id === v); if (applyComments(ep)) toast(`AI je popravil ${ep.changed.length} ${ep.changed.length === 1 ? 'odsek' : 'odseke'} (verzija ${ep.version}).`); }
+  else if (a === 'rewsec') { const ep = S.lib.find(x => x.id === S.sel.ep); const inp = $('#cm-' + v); const ins = inp ? inp.value.trim() : ''; if (!ep.comments.some(k => k.sec === +v && k.status === 'open') && !ins) { toast('Najprej dodaj komentar ali navodilo za ta odsek.'); return; } if (ins) ep.comments.push({id:id('k'), sec:+v, kind:'text', text:ins, status:'open', author:'Klemen', t:fmtDay(S.now) + ' ' + T()}); applyComments(ep, +v); toast(`Odsek ${+v + 1} je prepisan (verzija ${ep.version}).`); }
+  else if (a === 'regenall') { const ep = S.lib.find(x => x.id === v); const w = W[ep.world]; ep.sections[1].text = `Tisti večer je ${w.hero} opazila nekaj čisto drugega kot prejšnji dan. ` + ep.sections[1].text.split(/(?<=[.!?])\s+/).slice(-1)[0]; ep.sections[1].text = ep.sections[1].text.replace(' opazila', w.said === 'je rekel' ? ' opazil' : ' opazila'); ep.version++; ep.changed = [1]; ep.takes = {}; ep.dur = dur(ep); if (ep.status !== 'in_review') ep.status = 'in_review'; toast('Nova različica osnutka (verzija ' + ep.version + ').'); }
+  else if (a === 'approve') { const ep = S.lib.find(x => x.id === v); ep.status = 'approved'; ep.changed = []; toast('Besedilo je odobreno in zaklenjeno. Odpri studio.'); }
+  else if (a === 'studio') { const ep = S.lib.find(x => x.id === v); if (!S.studio || S.studio.ep !== v) S.studio = {ep:v, cur: Math.max(0, ep.sections.findIndex((s,i) => !ep.takes[i])), rec:'idle', t:0, count:0, level:0}; if (S.studio.cur < 0) S.studio.cur = 0; if (ep.sections.every((s,i) => ep.takes[i]) && ep.status === 'recorded') S.studio.rec = 'done'; S.adminView = 'studio'; startTicker(); }
+  else if (a === 'st') return studioAct(v);
+  else if (a === 'homeyes') { const ep = S.lib.find(x => x.id === S.studio.ep); ep.takes = {}; S.studio.cur = 0; S.studio.rec = 'idle'; S.studio.t = 0; ep.status = 'approved'; S.modal = null; }
+  else if (a === 'closemodal') S.modal = null;
+  else if (a === 'studioback') { const ep = S.lib.find(x => x.id === S.studio.ep); S.studio.rec = 'idle'; S.studio.t = 0; S.studio.cur = Math.max(0, ep.sections.findIndex((s,i) => !ep.takes[i])); }
+  else if (a === 'takeagain') { const ep = S.lib.find(x => x.id === S.studio.ep); delete ep.takes[+v]; ep.status = 'recording'; S.studio.cur = +v; S.studio.rec = 'idle'; S.studio.t = 0; }
+  else if (a === 'tplay') { const st = S.studio; st.playing = st.playing === +v ? null : +v; if (st.playing !== null) { const ep = S.lib.find(x => x.id === st.ep); const ms = Math.min(4000, ep.takes[+v] * 1000 / 8); timers.push(setTimeout(() => { if (st.playing === +v) { st.playing = null; render(); } }, ms)); } }
+  else if (a === 'publish') { const ep = S.lib.find(x => x.id === S.studio.ep); const nn = $('#st-narr'); ep.narrator = (nn && nn.value.trim()) || 'Maja'; ep.dur = Math.round(takeSum(ep)); ep.status = 'published'; ep.publishedAt = fmtDay(S.now); S.studio = null; S.adminView = 'pravljice'; S.sel.filter = 'pub'; toast(`Objavljeno: »${ep.title}« (${fmtS(ep.dur)}). Zaloga ${W[ep.world].name}: ${stock(ep.world)}.`); }
+  else if (a === 'fam') { S.sel.fam = b.dataset.f; S.adminView = 'druzina'; }
+  else if (a === 'fpause') { const f = S.families.find(x => x.id === b.dataset.f); if (f.status === 'paused') { f.status = S.settings.beta ? 'beta' : 'trial'; f.children.forEach(c => c.paused = null); } else { f.status = 'paused'; f.children.forEach(c => { c.paused = 'do preklica (admin)'; c.pauseUntilDay = 1e9; }); } }
+  else if (a === 'fdel') { const f = S.families.find(x => x.id === b.dataset.f); if (f.you) { S.you = null; step('NEW'); } S.families = S.families.filter(x => x !== f); S.dels = S.dels.filter(d => d.famId !== f.id); S.adminView = 'druzine'; toast('Družina izbrisana; ostane le anonimen zapis o preklicu privolitve.'); }
+  else return;
+  render();
+});
+S = fresh();
+startTicker();
+render();
+}
+
+</script>
+</body>
+</html>

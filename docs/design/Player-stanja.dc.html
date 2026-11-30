@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<title>Predvajalnik – stanja</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2C66D}a:hover{color:#FFE2A3}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1800px; height: 920px; box-sizing: border-box; background: #F6F5F2; font-family: 'Nunito', system-ui, sans-serif; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 80px; padding: 0">
+
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="height: 60px; display: flex; flex-direction: column; justify-content: flex-end"><div style="font-size: 18px; font-weight: 800; color: #1D1B26">Konec pravljice</div><div style="font-size: 14px; color: #5F5C6B">Hitra ocena, brez sporočila v WhatsApp</div></div>
+    <div style="width: 390px; height: 844px; box-sizing: border-box; background: #0F0D24; color: #F6F1E7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 32px; text-align: center">
+      <svg width="88" height="88" viewBox="0 0 32 32" aria-hidden="true"><path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#F2C66D"/><path d="M24 6.5l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#F6F1E7"/></svg>
+      <h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 800">Lahko noč, Zala</h1>
+      <div style="font-size: 17px; line-height: 25px; color: #C9C3EC">Kako je bilo nocoj?</div>
+      <div style="display: flex; flex-direction: column; gap: 12px; align-self: stretch">
+        <button type="button" style="height: 52px; border-radius: 26px; border: 0; background: #F2C66D; color: #17143A; font-size: 17px; font-weight: 800">Všeč nama je</button>
+        <button type="button" style="height: 52px; border-radius: 26px; border: 1.5px solid #4A4490; background: transparent; color: #F6F1E7; font-size: 17px; font-weight: 700">Ni bilo prav</button>
+      </div>
+      <div style="font-size: 14px; color: #A9A3D6">Nova pravljica pride jutri ob 19:30.</div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="height: 60px; display: flex; flex-direction: column; justify-content: flex-end"><div style="font-size: 18px; font-weight: 800; color: #1D1B26">Ni bilo prav</div><div style="font-size: 14px; color: #5F5C6B">Razlogi gredo v Vrsto za pregled</div></div>
+    <div style="width: 390px; height: 844px; box-sizing: border-box; background: #0F0D24; color: #F6F1E7; display: flex; flex-direction: column; gap: 20px; padding: 72px 24px 32px">
+      <h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 800">Kaj ni bilo prav?</h1>
+      <div style="font-size: 15px; color: #A9A3D6">Izberi enega ali več razlogov.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid #2E2966; background: #17143A; color: #F6F1E7; font-size: 15px; font-weight: 700">Prestrašljivo</button>
+        <button type="button" aria-pressed="true" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: #F2C66D; color: #17143A; font-size: 15px; font-weight: 800">Predolgo</button>
+        <button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid #2E2966; background: #17143A; color: #F6F1E7; font-size: 15px; font-weight: 700">Dolgočasno</button>
+        <button type="button" aria-pressed="true" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: #F2C66D; color: #17143A; font-size: 15px; font-weight: 800">Zvok</button>
+        <button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid #2E2966; background: #17143A; color: #F6F1E7; font-size: 15px; font-weight: 700">Glas</button>
+        <button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid #2E2966; background: #17143A; color: #F6F1E7; font-size: 15px; font-weight: 700">Drugo</button>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #A9A3D6">Napiši več (neobvezno)
+        <textarea rows="4" style="border-radius: 16px; border: 1.5px solid #2E2966; background: #17143A; color: #F6F1E7; padding: 12px 14px; font-family: inherit; font-size: 15px; resize: none">Glas je bil na začetku pretih.</textarea>
+      </label>
+      <button type="button" style="height: 52px; border-radius: 26px; border: 0; background: #F2C66D; color: #17143A; font-size: 17px; font-weight: 800">Pošlji</button>
+      <div style="font-size: 14px; line-height: 20px; color: #A9A3D6; text-align: center">Hvala. Sporočilo smo prejeli, posnetek bomo preverili.</div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="height: 60px; display: flex; flex-direction: column; justify-content: flex-end"><div style="font-size: 18px; font-weight: 800; color: #1D1B26">Zatemnjeno</div><div style="font-size: 14px; color: #5F5C6B">Samodejno po 10 s predvajanja; zvok teče</div></div>
+    <div style="width: 390px; height: 844px; box-sizing: border-box; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding-bottom: 72px">
+      <button type="button" aria-label="Pavza in osvetli zaslon" style="width: 56px; height: 56px; border-radius: 28px; border: 1.5px solid #2A2650; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="#5E5893"/></svg></button>
+      <div style="font-size: 13px; color: #5E5893">Dotakni se za svetlobo</div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="height: 60px; display: flex; flex-direction: column; justify-content: flex-end"><div style="font-size: 18px; font-weight: 800; color: #1D1B26">Potekla ali tuja povezava</div><div style="font-size: 14px; color: #5F5C6B">Brez podatkov o otroku</div></div>
+    <div style="width: 390px; height: 844px; box-sizing: border-box; background: #0F0D24; color: #F6F1E7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px; text-align: center">
+      <svg width="72" height="72" viewBox="0 0 32 32" aria-hidden="true"><path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#4A4490"/></svg>
+      <h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 800">Ta povezava je potekla</h1>
+      <div style="font-size: 17px; line-height: 25px; color: #C9C3EC">Povezave do pravljic veljajo 30 dni, da ostanejo pravljice tvojega otroka zasebne. Nova pride nocoj ob običajni uri.</div>
+      <a href="https://wa.me/" style="align-self: stretch; height: 52px; border-radius: 26px; background: #F2C66D; color: #17143A; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; text-decoration: none">Odpri WhatsApp</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1800,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

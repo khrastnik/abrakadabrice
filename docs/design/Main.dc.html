@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<title>Abrakadabrica – vizualni sistem</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2C66D}a:hover{color:#FFE2A3}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1360px; box-sizing: border-box; padding: 64px; background: #17143A; color: #F6F1E7; font-family: 'Nunito', system-ui, sans-serif; display: flex; flex-direction: column; gap: 32px">
+
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 14px">
+      <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#F2C66D"/><path d="M24 6.5l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#F6F1E7"/></svg>
+      <div style="font-size: 34px; font-weight: 800; letter-spacing: -0.5px">Abrakadabrica</div>
+    </div>
+    <div style="font-size: 15px; color: #A9A3D6">Vizualni sistem · v1 · november 2026</div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #A9A3D6">Večerne barve · star&#353;, predvajalnik, splet</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #0F0D24"></div><div style="padding: 10px 12px; font-size: 13px"><b>Noč 950</b><br><span style="color: #A9A3D6">#0F0D24 · ozadje</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #17143A"></div><div style="padding: 10px 12px; font-size: 13px"><b>Noč 900</b><br><span style="color: #A9A3D6">#17143A · površina</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #2E2966"></div><div style="padding: 10px 12px; font-size: 13px"><b>Noč 700</b><br><span style="color: #A9A3D6">#2E2966 · robovi, kartice</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #F2C66D"></div><div style="padding: 10px 12px; font-size: 13px"><b>Zvezda</b><br><span style="color: #A9A3D6">#F2C66D · edini poudarek</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #F6F1E7"></div><div style="padding: 10px 12px; font-size: 13px"><b>Krema</b><br><span style="color: #A9A3D6">#F6F1E7 · besedilo</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #A9A3D6"></div><div style="padding: 10px 12px; font-size: 13px"><b>Sivka</b><br><span style="color: #A9A3D6">#A9A3D6 · tiho besedilo</span></div></div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #A9A3D6">Delovne barve · admin</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #F6F5F2"></div><div style="padding: 10px 12px; font-size: 13px"><b>Papir</b><br><span style="color: #A9A3D6">#F6F5F2 · ozadje</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #1D1B26"></div><div style="padding: 10px 12px; font-size: 13px"><b>Črnilo</b><br><span style="color: #A9A3D6">#1D1B26 · besedilo</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #4A3FD0"></div><div style="padding: 10px 12px; font-size: 13px"><b>Indigo</b><br><span style="color: #A9A3D6">#4A3FD0 · primarna akcija</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #1F7A4D"></div><div style="padding: 10px 12px; font-size: 13px"><b>Uspeh</b><br><span style="color: #A9A3D6">#1F7A4D · odobreno</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #A15C00"></div><div style="padding: 10px 12px; font-size: 13px"><b>Opozorilo</b><br><span style="color: #A9A3D6">#A15C00 · v pregledu</span></div></div>
+        <div style="border-radius: 16px; overflow: hidden; border: 1px solid #2E2966"><div style="height: 72px; background: #B4232C"></div><div style="padding: 10px 12px; font-size: 13px"><b>Napaka</b><br><span style="color: #A9A3D6">#B4232C · padlo, neuspelo</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 28px; border-radius: 20px; background: #0F0D24; border: 1px solid #2E2966">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #A9A3D6">Pisava · Nunito</div>
+      <div style="font-size: 48px; font-weight: 800; line-height: 1.1">Lahko noč, Zala</div>
+      <div style="font-size: 24px; font-weight: 700">Lisička Zvezdana in izgubljena lučka</div>
+      <div style="font-size: 17px; line-height: 1.55; color: #E4DEF5">Telo 17/26. Zaobljene črke so prijazne in dobro berljive na telefonu v temi. Podpira č, š, ž in „slovenske navednice“.</div>
+      <div style="font-size: 13px; color: #A9A3D6">Admin uporablja Inter 14/20 za gosto, delovno berljivost.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 18px; padding: 28px; border-radius: 20px; background: #0F0D24; border: 1px solid #2E2966">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #A9A3D6">Elementi</div>
+      <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+        <button type="button" style="height: 52px; padding: 0 24px; border-radius: 26px; border: 0; background: #F2C66D; color: #17143A; font-family: inherit; font-size: 17px; font-weight: 800">Poslušaj pravljico</button>
+        <button type="button" style="height: 52px; padding: 0 24px; border-radius: 26px; border: 1.5px solid #4A4490; background: transparent; color: #F6F1E7; font-family: inherit; font-size: 17px; font-weight: 700">Pošlji kot zvok</button>
+        <button type="button" aria-label="Predvajaj" style="width: 72px; height: 72px; border-radius: 36px; border: 0; background: #F2C66D; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#17143A"/></svg></button>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <span style="padding: 8px 14px; border-radius: 18px; background: #2E2966; font-size: 14px; font-weight: 600">Prestrašljivo</span>
+        <span style="padding: 8px 14px; border-radius: 18px; background: #2E2966; font-size: 14px; font-weight: 600">Predolgo</span>
+        <span style="padding: 8px 14px; border-radius: 18px; background: #F2C66D; color: #17143A; font-size: 14px; font-weight: 700">Zvok</span>
+      </div>
+      <div style="font-size: 14px; color: #A9A3D6">Zlato je samo za eno glavno dejanje na zaslonu. Robovi 26 px na gumbih, 20 px na karticah.</div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+    <div style="padding: 20px; border-radius: 16px; border: 1px solid #2E2966"><div style="font-size: 16px; font-weight: 800; margin-bottom: 6px">En dotik do pravljice</div><div style="font-size: 14px; line-height: 1.45; color: #C9C3EC">Iz sporočila v predvajalnik, ki je že pripravljen.</div></div>
+    <div style="padding: 20px; border-radius: 16px; border: 1px solid #2E2966"><div style="font-size: 16px; font-weight: 800; margin-bottom: 6px">Temno ob večerih</div><div style="font-size: 14px; line-height: 1.45; color: #C9C3EC">Brez bele površine, ki bi otroka zbudila.</div></div>
+    <div style="padding: 20px; border-radius: 16px; border: 1px solid #2E2966"><div style="font-size: 16px; font-weight: 800; margin-bottom: 6px">Starš ima nadzor</div><div style="font-size: 14px; line-height: 1.45; color: #C9C3EC">STOP in MENI sta omenjena v vsakem večernem sporočilu.</div></div>
+    <div style="padding: 20px; border-radius: 16px; border: 1px solid #2E2966"><div style="font-size: 16px; font-weight: 800; margin-bottom: 6px">Toplo in kratko</div><div style="font-size: 14px; line-height: 1.45; color: #C9C3EC">Do 400 znakov, govorimo staršu, nikoli prodajno.</div></div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+    <div style="padding: 20px; border-radius: 16px; background: #1F3A2E; border: 1px solid #2D5A45"><div style="font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #9FD9B8; margin-bottom: 8px">Tako</div><div style="font-size: 16px; line-height: 1.5">„Lahko noč, Zala! Nocojšnja pravljica se imenuje »Lisička Zvezdana in izgubljena lučka«. Udobno se namestita in pritisnita spodnji gumb.“</div></div>
+    <div style="padding: 20px; border-radius: 16px; background: #3D1F27; border: 1px solid #6A2F3C"><div style="font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #F3A6A0; margin-bottom: 8px">Ne tako</div><div style="font-size: 16px; line-height: 1.5">„SUPER!!! 🎉🎉 Tvoja NOVA pravljica je tukaj!!! Ne zamudi, klikni zdaj in deli s prijatelji!“</div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrakadabrica – spletna stran</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: otroci, spanje; tiho in toplo, ne glasno
+   IDEA stran iz slikanice za lahko noč: nočno nebo, speča luna, liki treh svetov na griču
+   PICTURE prizor z luno, zvezdami in tremi liki (lisička, zmajček, vlakec), ki čakajo na pravljico
+   COLOUR nočno indigo #1E1A4D, luna #F6C96B, smetana #FFF4E0, sivka #B9B2F0, rdečica #FF9E8A
+   TYPE Baloo 2 800 + Nunito
+   LAYOUT namizje: besedilo levo zgoraj na nebu, liki na griču desno; telefon: naslov, gumb, prizor v prvem zaslonu */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1E1A4D;color:#FFF4E0;font:17px/1.55 'Nunito',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Baloo 2','Nunito',sans-serif;font-weight:800;letter-spacing:-.01em;margin:0}
+a{color:#F6C96B}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,18px);padding-right:max(5vw,18px)}
+header.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;padding-bottom:18px}
+.logo{display:flex;align-items:center;gap:10px;color:#FFF4E0;text-decoration:none;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:24px}
+.navl{display:flex;align-items:center;gap:22px;font-weight:700;font-size:15px}
+.navl a.t{color:#D6D1F7;text-decoration:none}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:60px;padding:0 30px;border-radius:30px;background:#F6C96B;color:#1E1A4D;text-decoration:none;font-weight:800;font-size:19px;box-shadow:0 6px 0 #C99A3A}
+.pill:hover{background:#FFD98A}
+.pill.small{height:46px;padding:0 20px;font-size:16px;box-shadow:0 4px 0 #C99A3A}
+.pill.ghost{height:44px;padding:0 18px;font-size:15px;box-shadow:none}
+.hero{position:relative;overflow:hidden;background:#1F1A55}
+.scene.desk{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene.mob{display:none;width:100%;height:auto}
+.hero{min-height:800px}
+.htext{position:relative;z-index:1;max-width:560px;padding-top:72px;padding-bottom:260px}
+.hero h1{font-size:clamp(40px,5.4vw,66px);line-height:1.02}
+.hero p.lead{font-size:20px;line-height:1.5;color:#E4E0FA;margin:18px 0 28px;max-width:30em}
+.trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:15px;color:#D6D1F7;font-weight:700}
+.trust span{display:inline-flex;align-items:center;gap:7px}
+.trust i{width:8px;height:8px;border-radius:4px;background:#F6C96B;display:inline-block}
+section.band{padding-top:clamp(48px,6vw,88px);padding-bottom:clamp(48px,6vw,88px)}
+.band h2{font-size:clamp(32px,3.6vw,44px);line-height:1.08}
+.band .sub{color:#D6D1F7;margin:10px 0 0;font-size:18px}
+.worlds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:34px}
+.world{border-radius:28px;padding:22px 22px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.world .wfig{width:132px;height:126px;margin-bottom:4px}
+.world h3{font-size:26px;line-height:1.1;color:#1E1A4D}
+.world p{margin:0 0 10px;color:#3B3570;font-size:16px;flex:1}
+.w1{background:#FFD6B8}.w2{background:#C8F0D9}.w3{background:#D6DCFF}
+.bandlight{background:#2A2466}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:34px}
+.step{display:flex;gap:16px;align-items:flex-start}
+.step svg{width:84px;height:84px;flex:none}
+.step h3{font-size:22px;line-height:1.15}
+.step p{margin:6px 0 0;color:#D6D1F7;font-size:16px}
+.evening{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:56px;align-items:center}
+.ticks{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:14px;font-size:18px}
+.ticks li{display:flex;gap:12px;align-items:flex-start}
+.ticks li::before{content:"";flex:none;width:22px;height:22px;margin-top:3px;border-radius:11px;background:#F6C96B;box-shadow:inset 0 0 0 6px #F6C96B,inset 0 0 0 11px #1E1A4D}
+.phone{width:300px;justify-self:center;border-radius:40px;background:#0F0C2B;padding:12px;box-shadow:0 0 0 2px #3B3580}
+.ptop{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#FFF4E0;font-size:15px}
+.pav{width:32px;height:32px;border-radius:16px;background:#1E1A4D;display:flex;align-items:center;justify-content:center}
+.pchat{background:#E9E3D6;border-radius:28px;padding:16px 14px 18px;display:flex;flex-direction:column;gap:6px;color:#1D1B26}
+.ptime{align-self:center;font-size:12px;background:#FFFFFF;border-radius:8px;padding:2px 10px;color:#54656F;margin-bottom:6px}
+.pmsg{background:#FFFFFF;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}
+.pbtn{background:#FFFFFF;border-radius:12px;padding:9px;text-align:center;font-size:14px;font-weight:700;color:#1A6AA8}
+.care{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:30px}
+.care div{background:#3A3288;border-radius:24px;padding:22px}
+.care h3{font-size:21px;line-height:1.2}
+.care p{margin:8px 0 0;color:#D6D1F7;font-size:16px}
+.faq{max-width:760px;display:grid;gap:12px;margin-top:28px}
+.faq details{background:#2A2466;border-radius:20px;padding:18px 22px}
+.faq summary{cursor:pointer;font-weight:800;font-size:18px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";float:right;color:#F6C96B;font-size:22px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:10px 0 0;color:#D6D1F7;font-size:16px}
+.final{position:relative;overflow:hidden;background:#15123A;text-align:left}
+.final .wrap{position:relative;display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.final h2{font-size:clamp(34px,4vw,52px);line-height:1.05;margin-bottom:22px}
+.final svg.fm{width:200px;height:200px;flex:none}
+footer.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:28px;padding-bottom:40px;font-size:14px;color:#B9B2F0}
+footer.foot a{color:#B9B2F0}
+@media(max-width:820px){
+ .navl a.t{display:none}
+ .scene.desk{display:none}
+ .scene.mob{display:block}
+ .hero{min-height:0}
+ .htext{padding-top:24px;padding-bottom:8px}
+ .hero p.lead{font-size:18px;margin:14px 0 22px}
+ .pill{width:100%}
+ .pill.ghost,.pill.small{width:auto}
+ .worlds,.steps,.care{grid-template-columns:minmax(0,1fr)}
+ .world{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:16px;row-gap:4px;align-items:center;padding:16px 18px}
+ .world .wfig{width:96px;height:92px;grid-row:span 2;margin:0}
+ .world h3{font-size:22px;align-self:end}
+ .world p{margin:0;align-self:start;font-size:15px}
+ .world a{grid-column:1 / -1;justify-self:stretch;margin-top:10px}
+ .step svg{width:64px;height:64px}
+ .evening{grid-template-columns:minmax(0,1fr);gap:32px}
+ .final svg.fm{width:120px;height:120px}
+}
+</style>
+</helmet>
+<div class="page">
+<div class="hero">
+  <svg class="scene desk" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15123A"/><stop offset="1" stop-color="#26206A"/></linearGradient></defs>
+<rect width="1280" height="800" fill="url(#sky1)"/><path d="M801.1 546.9Q802.1 549.1 804.3 550.1Q802.1 551.1 801.1 553.3Q800.1 551.1 797.9 550.1Q800.1 549.1 801.1 546.9Z" fill="#FFF4E0" opacity="0.38"/><path d="M908.1 327.6Q909.1 329.8 911.3 330.8Q909.1 331.8 908.1 334.0Q907.1 331.8 904.9 330.8Q907.1 329.8 908.1 327.6Z" fill="#FFF4E0" opacity="0.76"/><circle cx="748.2" cy="267.2" r="1.2" fill="#FFF4E0" opacity="0.65"/><path d="M930.0 165.7Q932.3 170.5 937.0 172.7Q932.3 174.9 930.0 179.7Q927.8 174.9 923.0 172.7Q927.8 170.5 930.0 165.7Z" fill="#FFF4E0" opacity="0.42"/><path d="M974.4 328.8Q976.7 333.5 981.4 335.8Q976.7 338.0 974.4 342.8Q972.2 338.0 967.4 335.8Q972.2 333.5 974.4 328.8Z" fill="#FFF4E0" opacity="0.54"/><path d="M886.9 344.8Q887.9 347.0 890.1 348.0Q887.9 349.0 886.9 351.2Q885.8 349.0 883.7 348.0Q885.8 347.0 886.9 344.8Z" fill="#FFF4E0" opacity="0.39"/><path d="M932.2 181.9Q933.2 184.1 935.4 185.1Q933.2 186.1 932.2 188.3Q931.2 186.1 929.0 185.1Q931.2 184.1 932.2 181.9Z" fill="#FFF4E0" opacity="0.52"/><path d="M1043.6 499.0Q1044.6 501.2 1046.8 502.2Q1044.6 503.2 1043.6 505.4Q1042.5 503.2 1040.4 502.2Q1042.5 501.2 1043.6 499.0Z" fill="#FFF4E0" opacity="0.94"/><circle cx="871.0" cy="225.6" r="1.0" fill="#FFF4E0" opacity="0.39"/><path d="M723.9 548.7Q725.3 551.7 728.4 553.2Q725.3 554.6 723.9 557.7Q722.4 554.6 719.4 553.2Q722.4 551.7 723.9 548.7Z" fill="#FFF4E0" opacity="0.92"/><path d="M835.9 426.7Q837.3 429.7 840.4 431.2Q837.3 432.6 835.9 435.7Q834.4 432.6 831.4 431.2Q834.4 429.7 835.9 426.7Z" fill="#FFF4E0" opacity="0.59"/><circle cx="1113.2" cy="359.2" r="1.5" fill="#FFF4E0" opacity="0.78"/><path d="M769.3 276.0Q770.3 278.2 772.5 279.2Q770.3 280.2 769.3 282.4Q768.3 280.2 766.1 279.2Q768.3 278.2 769.3 276.0Z" fill="#FFF4E0" opacity="0.95"/><path d="M1055.7 95.8Q1057.1 98.9 1060.2 100.3Q1057.1 101.8 1055.7 104.8Q1054.2 101.8 1051.2 100.3Q1054.2 98.9 1055.7 95.8Z" fill="#FFF4E0" opacity="0.57"/><circle cx="880.2" cy="530.9" r="1.5" fill="#FFF4E0" opacity="0.79"/><circle cx="1099.2" cy="406.2" r="1.5" fill="#FFF4E0" opacity="0.75"/><circle cx="812.5" cy="358.8" r="1.2" fill="#FFF4E0" opacity="0.70"/><path d="M1042.4 426.7Q1043.8 429.8 1046.9 431.2Q1043.8 432.6 1042.4 435.7Q1040.9 432.6 1037.9 431.2Q1040.9 429.8 1042.4 426.7Z" fill="#FFF4E0" opacity="0.65"/><path d="M932.0 570.9Q933.0 573.0 935.2 574.1Q933.0 575.1 932.0 577.3Q931.0 575.1 928.8 574.1Q931.0 573.0 932.0 570.9Z" fill="#FFF4E0" opacity="0.51"/><circle cx="883.3" cy="555.1" r="1.5" fill="#FFF4E0" opacity="0.78"/><circle cx="1146.0" cy="488.7" r="1.5" fill="#FFF4E0" opacity="0.70"/><path d="M1158.0 452.3Q1159.0 454.5 1161.2 455.5Q1159.0 456.5 1158.0 458.7Q1156.9 456.5 1154.8 455.5Q1156.9 454.5 1158.0 452.3Z" fill="#FFF4E0" opacity="0.88"/><circle cx="920.4" cy="272.9" r="1.0" fill="#FFF4E0" opacity="0.66"/><path d="M1027.4 88.4Q1028.4 90.6 1030.6 91.6Q1028.4 92.6 1027.4 94.8Q1026.4 92.6 1024.2 91.6Q1026.4 90.6 1027.4 88.4Z" fill="#FFF4E0" opacity="0.74"/><circle cx="1235.2" cy="379.6" r="1.2" fill="#FFF4E0" opacity="0.52"/><circle cx="1109.9" cy="480.6" r="1.5" fill="#FFF4E0" opacity="0.41"/><path d="M943.3 517.0Q944.7 520.0 947.8 521.5Q944.7 522.9 943.3 526.0Q941.8 522.9 938.8 521.5Q941.8 520.0 943.3 517.0Z" fill="#FFF4E0" opacity="0.60"/><path d="M1168.0 290.4Q1169.4 293.5 1172.5 294.9Q1169.4 296.4 1168.0 299.4Q1166.6 296.4 1163.5 294.9Q1166.6 293.5 1168.0 290.4Z" fill="#FFF4E0" opacity="0.66"/><circle cx="1111.2" cy="452.2" r="1.2" fill="#FFF4E0" opacity="0.39"/><path d="M968.6 525.4Q970.1 528.5 973.1 529.9Q970.1 531.4 968.6 534.4Q967.2 531.4 964.1 529.9Q967.2 528.5 968.6 525.4Z" fill="#FFF4E0" opacity="0.93"/><path d="M774.2 117.6Q775.6 120.6 778.7 122.1Q775.6 123.5 774.2 126.6Q772.7 123.5 769.7 122.1Q772.7 120.6 774.2 117.6Z" fill="#FFF4E0" opacity="0.67"/><path d="M891.8 502.4Q894.1 507.1 898.8 509.4Q894.1 511.6 891.8 516.4Q889.6 511.6 884.8 509.4Q889.6 507.1 891.8 502.4Z" fill="#FFF4E0" opacity="0.51"/><path d="M1069.8 83.2Q1070.8 85.4 1073.0 86.4Q1070.8 87.5 1069.8 89.6Q1068.7 87.5 1066.6 86.4Q1068.7 85.4 1069.8 83.2Z" fill="#FFF4E0" opacity="0.54"/><circle cx="856.3" cy="253.0" r="1.5" fill="#FFF4E0" opacity="0.69"/><circle cx="1141.8" cy="96.3" r="1.5" fill="#FFF4E0" opacity="0.37"/><circle cx="1123.9" cy="561.4" r="1.0" fill="#FFF4E0" opacity="0.50"/><path d="M1060.2 95.9Q1061.7 98.9 1064.7 100.4Q1061.7 101.8 1060.2 104.9Q1058.8 101.8 1055.7 100.4Q1058.8 98.9 1060.2 95.9Z" fill="#FFF4E0" opacity="0.59"/><circle cx="896.8" cy="227.8" r="1.5" fill="#FFF4E0" opacity="0.56"/><circle cx="1004.5" cy="563.8" r="1.5" fill="#FFF4E0" opacity="0.44"/><path d="M1153.1 108.6Q1154.1 110.8 1156.3 111.8Q1154.1 112.9 1153.1 115.0Q1152.0 112.9 1149.9 111.8Q1152.0 110.8 1153.1 108.6Z" fill="#FFF4E0" opacity="0.86"/><path d="M862.4 544.6Q863.9 547.7 866.9 549.1Q863.9 550.6 862.4 553.6Q861.0 550.6 857.9 549.1Q861.0 547.7 862.4 544.6Z" fill="#FFF4E0" opacity="0.90"/><circle cx="729.2" cy="408.6" r="1.0" fill="#FFF4E0" opacity="0.70"/><circle cx="776.7" cy="135.2" r="1.0" fill="#FFF4E0" opacity="0.53"/><path d="M1179.3 156.7Q1180.7 159.8 1183.8 161.2Q1180.7 162.7 1179.3 165.7Q1177.9 162.7 1174.8 161.2Q1177.9 159.8 1179.3 156.7Z" fill="#FFF4E0" opacity="0.78"/><circle cx="1193.8" cy="562.4" r="1.2" fill="#FFF4E0" opacity="0.40"/><circle cx="968.0" cy="173.9" r="1.2" fill="#FFF4E0" opacity="0.44"/><circle cx="1023.9" cy="576.9" r="1.0" fill="#FFF4E0" opacity="0.67"/><circle cx="1063.0" cy="232.8" r="1.2" fill="#FFF4E0" opacity="0.79"/>
+<g transform="translate(1000 200) scale(1.3333333333333333)">
+  <mask id="mdesk"><rect x="-80" y="-80" width="160" height="160" fill="#fff"/><circle cx="30" cy="-20" r="52" fill="#000"/></mask>
+  <circle r="86" fill="#F6C96B" opacity=".08"/><circle r="70" fill="#F6C96B" opacity=".08"/>
+  <circle r="60" fill="#F6C96B" mask="url(#mdesk)"/>
+  <path d="M-49 -6q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <circle cx="-45" cy="10" r="6" fill="#FF9E8A" opacity=".75"/>
+  <path d="M-38 20q4 4 9 1" stroke="#1E1A4D" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M0 640 C256 590 538 630 794 606 S1152 576 1280 610 V800 H0Z" fill="#2B2569"/><path d="M0 690 C320 650 640 696 922 662 S1216 640 1280 670 V800 H0Z" fill="#352E7E"/>
+<circle cx="700" cy="600" r="7" fill="#F6C96B" opacity=".18"/><circle cx="700" cy="600" r="2.6" fill="#F6C96B"/><circle cx="960" cy="560" r="7" fill="#F6C96B" opacity=".18"/><circle cx="960" cy="560" r="2.6" fill="#F6C96B"/><circle cx="1190" cy="640" r="7" fill="#F6C96B" opacity=".18"/><circle cx="1190" cy="640" r="2.6" fill="#F6C96B"/><circle cx="820" cy="720" r="7" fill="#F6C96B" opacity=".18"/><circle cx="820" cy="720" r="2.6" fill="#F6C96B"/>
+<g transform="translate(700 560) scale(1.05)">
+  <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35"/>
+  <path d="M82 96q34 6 30 -26q-2 20 -24 14z" fill="#F08A4B"/><path d="M108 76q4 -6 4 -6q-2 10 -8 12z" fill="#FFF4E0"/>
+  <path d="M34 112q-4 -40 26 -42q30 2 26 42z" fill="#F08A4B"/>
+  <path d="M46 112q0 -26 14 -28q14 2 14 28z" fill="#FFF4E0"/>
+  <path d="M28 42L38 8L56 34Z M64 34L82 8L92 42Z" fill="#F08A4B"/><path d="M34 34L39 16L48 31Z M72 31L81 16L86 34Z" fill="#FFD9B8"/>
+  <path d="M18 50Q60 20 102 50Q102 90 60 100Q18 90 18 50Z" fill="#F08A4B"/>
+  <path d="M22 60Q40 68 60 100Q30 94 22 60Z M98 60Q80 68 60 100Q90 94 98 60Z" fill="#FFF4E0"/>
+  <path d="M38 58q6 6 12 0 M70 58q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="60" cy="78" rx="6" ry="4.5" fill="#1E1A4D"/>
+  <circle cx="34" cy="70" r="5" fill="#FF9E8A" opacity=".7"/><circle cx="86" cy="70" r="5" fill="#FF9E8A" opacity=".7"/>
+</g><g transform="translate(850 544) scale(1.2)">
+  <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35"/>
+  <path d="M90 92q26 4 22 -18q8 18 -6 28q-10 4 -20 -2z" fill="#6CC79A"/>
+  <path d="M92 52q26 -22 26 8q-12 -8 -24 6z" fill="#4FAF82"/>
+  <path d="M42 30L46 12L56 28Z M66 28L74 12L80 30Z" fill="#F6C96B"/>
+  <circle cx="60" cy="68" r="42" fill="#7FD1A8"/>
+  <ellipse cx="60" cy="88" rx="24" ry="20" fill="#DDF6E8"/>
+  <path d="M60 26q4 -6 8 0 M50 28q4 -6 8 0" stroke="#4FAF82" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M38 60q6 6 12 0 M70 60q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <circle cx="55" cy="74" r="2.2" fill="#1E1A4D"/><circle cx="65" cy="74" r="2.2" fill="#1E1A4D"/>
+  <circle cx="32" cy="72" r="5" fill="#FF9E8A" opacity=".7"/><circle cx="88" cy="72" r="5" fill="#FF9E8A" opacity=".7"/>
+  <ellipse cx="44" cy="108" rx="10" ry="6" fill="#6CC79A"/><ellipse cx="76" cy="108" rx="10" ry="6" fill="#6CC79A"/>
+</g><g transform="translate(1020 556) scale(1.15)">
+  <ellipse cx="62" cy="112" rx="52" ry="7" fill="#120F33" opacity=".35"/>
+  <circle cx="22" cy="22" r="8" fill="#FFF4E0" opacity=".75"/><circle cx="12" cy="8" r="5" fill="#FFF4E0" opacity=".55"/>
+  <rect x="24" y="34" width="14" height="22" rx="4" fill="#5F74C9"/>
+  <rect x="10" y="52" width="76" height="40" rx="12" fill="#8FA8F0"/>
+  <rect x="62" y="30" width="44" height="62" rx="10" fill="#7C93E6"/>
+  <rect x="70" y="40" width="28" height="20" rx="6" fill="#F6C96B"/>
+  <path d="M50 70l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1z" fill="#F6C96B"/>
+  <rect x="4" y="88" width="108" height="8" rx="4" fill="#5F74C9"/>
+  <circle cx="30" cy="100" r="11" fill="#1E1A4D"/><circle cx="30" cy="100" r="4" fill="#B9B2F0"/>
+  <circle cx="84" cy="100" r="11" fill="#1E1A4D"/><circle cx="84" cy="100" r="4" fill="#B9B2F0"/>
+</g>
+</svg>
+  <header class="top wrap">
+    <a class="logo" href="#"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#F6C96B"/><path d="M25.0 3.6Q26.1 5.9 28.4 7.0Q26.1 8.1 25.0 10.4Q23.9 8.1 21.6 7.0Q23.9 5.9 25.0 3.6Z" fill="#FFF4E0" opacity="1.00"/></svg>Abrakadabrica</a>
+    <nav class="navl" aria-label="Glavna navigacija"><a class="t" href="#svetovi">Svetovi</a><a class="t" href="#kako">Kako deluje</a><a class="t" href="#vprasanja">Vprašanja</a><a class="pill ghost" href="https://wa.me/386XXXXXXXX?text=%C5%BDivjo%20Abrakadabrica">Začni</a></nav>
+  </header>
+  <div class="wrap"><div class="htext">
+    <h1>Vsak večer nova pravljica za lahko noč</h1>
+    <p class="lead">Pet minut, posneto z živim glasom. Prispe v WhatsApp ob 19:30, ti samo pritisneš predvajaj.</p>
+    <a class="pill" href="https://wa.me/386XXXXXXXX?text=%C5%BDivjo%20Abrakadabrica"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 18.5V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8.5z" fill="#1E1A4D"/><path d="M12 7.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="#F6C96B"/></svg>Začni v WhatsAppu</a>
+    <div class="trust"><span><i></i>Brezplačno v beti</span><span><i></i>Brez aplikacije</span><span><i></i>Za otroke od 3 do 7 let</span></div>
+  </div></div>
+  <svg class="scene mob" viewBox="0 0 390 300" aria-hidden="true">
+<rect width="390" height="300" fill="#1F1A55"/><path d="M177.2 102.9Q179.4 107.6 184.2 109.9Q179.4 112.1 177.2 116.9Q174.9 112.1 170.2 109.9Q174.9 107.6 177.2 102.9Z" fill="#FFF4E0" opacity="0.63"/><path d="M197.9 110.4Q199.4 113.5 202.4 114.9Q199.4 116.3 197.9 119.4Q196.5 116.3 193.4 114.9Q196.5 113.5 197.9 110.4Z" fill="#FFF4E0" opacity="0.64"/><circle cx="237.6" cy="41.9" r="1.2" fill="#FFF4E0" opacity="0.35"/><path d="M310.8 131.0Q311.8 133.2 314.0 134.2Q311.8 135.2 310.8 137.4Q309.8 135.2 307.6 134.2Q309.8 133.2 310.8 131.0Z" fill="#FFF4E0" opacity="0.93"/><circle cx="252.6" cy="120.0" r="1.0" fill="#FFF4E0" opacity="0.72"/><path d="M31.6 7.5Q33.9 12.2 38.6 14.5Q33.9 16.7 31.6 21.5Q29.4 16.7 24.6 14.5Q29.4 12.2 31.6 7.5Z" fill="#FFF4E0" opacity="0.71"/><circle cx="299.0" cy="67.4" r="1.2" fill="#FFF4E0" opacity="0.56"/><path d="M247.5 95.8Q248.5 97.9 250.7 99.0Q248.5 100.0 247.5 102.2Q246.4 100.0 244.3 99.0Q246.4 97.9 247.5 95.8Z" fill="#FFF4E0" opacity="0.74"/><path d="M160.1 101.3Q162.4 106.1 167.1 108.3Q162.4 110.6 160.1 115.3Q157.9 110.6 153.1 108.3Q157.9 106.1 160.1 101.3Z" fill="#FFF4E0" opacity="0.40"/><circle cx="103.0" cy="146.0" r="1.0" fill="#FFF4E0" opacity="0.34"/><path d="M294.6 77.7Q295.6 79.8 297.8 80.9Q295.6 81.9 294.6 84.1Q293.6 81.9 291.4 80.9Q293.6 79.8 294.6 77.7Z" fill="#FFF4E0" opacity="0.39"/><circle cx="14.3" cy="132.7" r="1.0" fill="#FFF4E0" opacity="0.53"/><circle cx="374.7" cy="80.3" r="1.2" fill="#FFF4E0" opacity="0.69"/><path d="M108.9 20.7Q109.9 22.8 112.1 23.9Q109.9 24.9 108.9 27.1Q107.9 24.9 105.7 23.9Q107.9 22.8 108.9 20.7Z" fill="#FFF4E0" opacity="0.80"/><circle cx="52.1" cy="52.8" r="1.0" fill="#FFF4E0" opacity="0.53"/><path d="M190.1 127.6Q191.5 130.7 194.6 132.1Q191.5 133.6 190.1 136.6Q188.6 133.6 185.6 132.1Q188.6 130.7 190.1 127.6Z" fill="#FFF4E0" opacity="0.46"/><circle cx="281.7" cy="31.8" r="1.0" fill="#FFF4E0" opacity="0.50"/><path d="M378.3 1.1Q380.5 5.8 385.3 8.1Q380.5 10.3 378.3 15.1Q376.0 10.3 371.3 8.1Q376.0 5.8 378.3 1.1Z" fill="#FFF4E0" opacity="0.93"/><circle cx="229.7" cy="189.6" r="1.2" fill="#FFF4E0" opacity="0.50"/><circle cx="327.5" cy="124.8" r="1.2" fill="#FFF4E0" opacity="0.41"/><circle cx="104.6" cy="148.6" r="1.5" fill="#FFF4E0" opacity="0.49"/><circle cx="35.8" cy="46.0" r="1.0" fill="#FFF4E0" opacity="0.60"/><path d="M147.0 83.5Q149.3 88.2 154.0 90.5Q149.3 92.7 147.0 97.5Q144.8 92.7 140.0 90.5Q144.8 88.2 147.0 83.5Z" fill="#FFF4E0" opacity="0.64"/><circle cx="222.9" cy="165.7" r="1.2" fill="#FFF4E0" opacity="0.46"/><circle cx="93.4" cy="119.1" r="1.2" fill="#FFF4E0" opacity="0.67"/><path d="M359.7 36.8Q362.0 41.5 366.7 43.8Q362.0 46.0 359.7 50.8Q357.5 46.0 352.7 43.8Q357.5 41.5 359.7 36.8Z" fill="#FFF4E0" opacity="0.88"/><circle cx="233.7" cy="84.7" r="1.0" fill="#FFF4E0" opacity="0.56"/><path d="M103.4 139.4Q104.5 141.6 106.6 142.6Q104.5 143.7 103.4 145.8Q102.4 143.7 100.2 142.6Q102.4 141.6 103.4 139.4Z" fill="#FFF4E0" opacity="0.84"/><circle cx="231.1" cy="61.4" r="1.0" fill="#FFF4E0" opacity="0.36"/><circle cx="187.3" cy="126.9" r="1.0" fill="#FFF4E0" opacity="0.44"/><circle cx="351.1" cy="45.1" r="1.5" fill="#FFF4E0" opacity="0.51"/><path d="M101.1 12.0Q102.6 15.0 105.6 16.5Q102.6 17.9 101.1 21.0Q99.7 17.9 96.6 16.5Q99.7 15.0 101.1 12.0Z" fill="#FFF4E0" opacity="0.69"/><path d="M57.2 66.9Q59.5 71.7 64.2 73.9Q59.5 76.2 57.2 80.9Q55.0 76.2 50.2 73.9Q55.0 71.7 57.2 66.9Z" fill="#FFF4E0" opacity="0.94"/><circle cx="253.7" cy="133.8" r="1.2" fill="#FFF4E0" opacity="0.59"/>
+<g transform="translate(320 70) scale(0.6666666666666666)">
+  <mask id="mmob"><rect x="-80" y="-80" width="160" height="160" fill="#fff"/><circle cx="30" cy="-20" r="52" fill="#000"/></mask>
+  <circle r="86" fill="#F6C96B" opacity=".08"/><circle r="70" fill="#F6C96B" opacity=".08"/>
+  <circle r="60" fill="#F6C96B" mask="url(#mmob)"/>
+  <path d="M-49 -6q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <circle cx="-45" cy="10" r="6" fill="#FF9E8A" opacity=".75"/>
+  <path d="M-38 20q4 4 9 1" stroke="#1E1A4D" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M0 210 C78 160 164 200 242 176 S351 146 390 180 V300 H0Z" fill="#2B2569"/><path d="M0 260 C98 220 195 266 281 232 S370 210 390 240 V300 H0Z" fill="#352E7E"/>
+<circle cx="30" cy="220" r="7" fill="#F6C96B" opacity=".18"/><circle cx="30" cy="220" r="2.6" fill="#F6C96B"/><circle cx="360" cy="236" r="7" fill="#F6C96B" opacity=".18"/><circle cx="360" cy="236" r="2.6" fill="#F6C96B"/><circle cx="196" cy="196" r="7" fill="#F6C96B" opacity=".18"/><circle cx="196" cy="196" r="2.6" fill="#F6C96B"/>
+<g transform="translate(22 172) scale(0.82)">
+  <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35"/>
+  <path d="M82 96q34 6 30 -26q-2 20 -24 14z" fill="#F08A4B"/><path d="M108 76q4 -6 4 -6q-2 10 -8 12z" fill="#FFF4E0"/>
+  <path d="M34 112q-4 -40 26 -42q30 2 26 42z" fill="#F08A4B"/>
+  <path d="M46 112q0 -26 14 -28q14 2 14 28z" fill="#FFF4E0"/>
+  <path d="M28 42L38 8L56 34Z M64 34L82 8L92 42Z" fill="#F08A4B"/><path d="M34 34L39 16L48 31Z M72 31L81 16L86 34Z" fill="#FFD9B8"/>
+  <path d="M18 50Q60 20 102 50Q102 90 60 100Q18 90 18 50Z" fill="#F08A4B"/>
+  <path d="M22 60Q40 68 60 100Q30 94 22 60Z M98 60Q80 68 60 100Q90 94 98 60Z" fill="#FFF4E0"/>
+  <path d="M38 58q6 6 12 0 M70 58q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="60" cy="78" rx="6" ry="4.5" fill="#1E1A4D"/>
+  <circle cx="34" cy="70" r="5" fill="#FF9E8A" opacity=".7"/><circle cx="86" cy="70" r="5" fill="#FF9E8A" opacity=".7"/>
+</g><g transform="translate(132 160) scale(0.95)">
+  <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35"/>
+  <path d="M90 92q26 4 22 -18q8 18 -6 28q-10 4 -20 -2z" fill="#6CC79A"/>
+  <path d="M92 52q26 -22 26 8q-12 -8 -24 6z" fill="#4FAF82"/>
+  <path d="M42 30L46 12L56 28Z M66 28L74 12L80 30Z" fill="#F6C96B"/>
+  <circle cx="60" cy="68" r="42" fill="#7FD1A8"/>
+  <ellipse cx="60" cy="88" rx="24" ry="20" fill="#DDF6E8"/>
+  <path d="M60 26q4 -6 8 0 M50 28q4 -6 8 0" stroke="#4FAF82" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M38 60q6 6 12 0 M70 60q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <circle cx="55" cy="74" r="2.2" fill="#1E1A4D"/><circle cx="65" cy="74" r="2.2" fill="#1E1A4D"/>
+  <circle cx="32" cy="72" r="5" fill="#FF9E8A" opacity=".7"/><circle cx="88" cy="72" r="5" fill="#FF9E8A" opacity=".7"/>
+  <ellipse cx="44" cy="108" rx="10" ry="6" fill="#6CC79A"/><ellipse cx="76" cy="108" rx="10" ry="6" fill="#6CC79A"/>
+</g><g transform="translate(262 170) scale(0.9)">
+  <ellipse cx="62" cy="112" rx="52" ry="7" fill="#120F33" opacity=".35"/>
+  <circle cx="22" cy="22" r="8" fill="#FFF4E0" opacity=".75"/><circle cx="12" cy="8" r="5" fill="#FFF4E0" opacity=".55"/>
+  <rect x="24" y="34" width="14" height="22" rx="4" fill="#5F74C9"/>
+  <rect x="10" y="52" width="76" height="40" rx="12" fill="#8FA8F0"/>
+  <rect x="62" y="30" width="44" height="62" rx="10" fill="#7C93E6"/>
+  <rect x="70" y="40" width="28" height="20" rx="6" fill="#F6C96B"/>
+  <path d="M50 70l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1z" fill="#F6C96B"/>
+  <rect x="4" y="88" width="108" height="8" rx="4" fill="#5F74C9"/>
+  <circle cx="30" cy="100" r="11" fill="#1E1A4D"/><circle cx="30" cy="100" r="4" fill="#B9B2F0"/>
+  <circle cx="84" cy="100" r="11" fill="#1E1A4D"/><circle cx="84" cy="100" r="4" fill="#B9B2F0"/>
+</g>
+</svg>
+</div>
+
+<section class="band wrap" id="svetovi">
+  <h2>Izberi svet, ki ga bo otrok imel rad</h2>
+  <p class="sub">Vsak svet ima svoje junake, ki se vračajo iz večera v večer. Svet lahko kadarkoli zamenjaš.</p>
+  <div class="worlds">
+    <article class="world w1">
+  <svg viewBox="0 0 130 124" aria-hidden="true" class="wfig"><circle cx="65" cy="64" r="58" fill="#FFF4E0" opacity=".9"/><g transform="translate(5 4) scale(1)">
+  <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35"/>
+  <path d="M82 96q34 6 30 -26q-2 20 -24 14z" fill="#F08A4B"/><path d="M108 76q4 -6 4 -6q-2 10 -8 12z" fill="#FFF4E0"/>
+  <path d="M34 112q-4 -40 26 -42q30 2 26 42z" fill="#F08A4B"/>
+  <path d="M46 112q0 -26 14 -28q14 2 14 28z" fill="#FFF4E0"/>
+  <path d="M28 42L38 8L56 34Z M64 34L82 8L92 42Z" fill="#F08A4B"/><path d="M34 34L39 16L48 31Z M72 31L81 16L86 34Z" fill="#FFD9B8"/>
+  <path d="M18 50Q60 20 102 50Q102 90 60 100Q18 90 18 50Z" fill="#F08A4B"/>
+  <path d="M22 60Q40 68 60 100Q30 94 22 60Z M98 60Q80 68 60 100Q90 94 98 60Z" fill="#FFF4E0"/>
+  <path d="M38 58q6 6 12 0 M70 58q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="60" cy="78" rx="6" ry="4.5" fill="#1E1A4D"/>
+  <circle cx="34" cy="70" r="5" fill="#FF9E8A" opacity=".7"/><circle cx="86" cy="70" r="5" fill="#FF9E8A" opacity=".7"/>
+</g></svg>
+  <h3>Šepetajoči gozd</h3>
+  <p>Lisička Zvezdana in prijatelji pod staro bukvijo.</p>
+  <a class="pill small" href="https://wa.me/386XXXXXXXX?text=Za%C4%8Dni%3A%20%C5%A0epetajo%C4%8Di%20gozd">Začni v tem svetu</a>
+</article>
+    <article class="world w2">
+  <svg viewBox="0 0 130 124" aria-hidden="true" class="wfig"><circle cx="65" cy="64" r="58" fill="#FFF4E0" opacity=".9"/><g transform="translate(5 2) scale(1)">
+  <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35"/>
+  <path d="M90 92q26 4 22 -18q8 18 -6 28q-10 4 -20 -2z" fill="#6CC79A"/>
+  <path d="M92 52q26 -22 26 8q-12 -8 -24 6z" fill="#4FAF82"/>
+  <path d="M42 30L46 12L56 28Z M66 28L74 12L80 30Z" fill="#F6C96B"/>
+  <circle cx="60" cy="68" r="42" fill="#7FD1A8"/>
+  <ellipse cx="60" cy="88" rx="24" ry="20" fill="#DDF6E8"/>
+  <path d="M60 26q4 -6 8 0 M50 28q4 -6 8 0" stroke="#4FAF82" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M38 60q6 6 12 0 M70 60q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <circle cx="55" cy="74" r="2.2" fill="#1E1A4D"/><circle cx="65" cy="74" r="2.2" fill="#1E1A4D"/>
+  <circle cx="32" cy="72" r="5" fill="#FF9E8A" opacity=".7"/><circle cx="88" cy="72" r="5" fill="#FF9E8A" opacity=".7"/>
+  <ellipse cx="44" cy="108" rx="10" ry="6" fill="#6CC79A"/><ellipse cx="76" cy="108" rx="10" ry="6" fill="#6CC79A"/>
+</g></svg>
+  <h3>Zmajev dol</h3>
+  <p>Mali zmaj Iskra se uči leteti, počasi in pogumno.</p>
+  <a class="pill small" href="https://wa.me/386XXXXXXXX?text=Za%C4%8Dni%3A%20Zmajev%20dol">Začni v tem svetu</a>
+</article>
+    <article class="world w3">
+  <svg viewBox="0 0 130 124" aria-hidden="true" class="wfig"><circle cx="65" cy="64" r="58" fill="#FFF4E0" opacity=".9"/><g transform="translate(5 6) scale(1)">
+  <ellipse cx="62" cy="112" rx="52" ry="7" fill="#120F33" opacity=".35"/>
+  <circle cx="22" cy="22" r="8" fill="#FFF4E0" opacity=".75"/><circle cx="12" cy="8" r="5" fill="#FFF4E0" opacity=".55"/>
+  <rect x="24" y="34" width="14" height="22" rx="4" fill="#5F74C9"/>
+  <rect x="10" y="52" width="76" height="40" rx="12" fill="#8FA8F0"/>
+  <rect x="62" y="30" width="44" height="62" rx="10" fill="#7C93E6"/>
+  <rect x="70" y="40" width="28" height="20" rx="6" fill="#F6C96B"/>
+  <path d="M50 70l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1z" fill="#F6C96B"/>
+  <rect x="4" y="88" width="108" height="8" rx="4" fill="#5F74C9"/>
+  <circle cx="30" cy="100" r="11" fill="#1E1A4D"/><circle cx="30" cy="100" r="4" fill="#B9B2F0"/>
+  <circle cx="84" cy="100" r="11" fill="#1E1A4D"/><circle cx="84" cy="100" r="4" fill="#B9B2F0"/>
+</g></svg>
+  <h3>Zvezdni vlakec</h3>
+  <p>Nočni vlakec, ki potuje med zvezdami in planeti.</p>
+  <a class="pill small" href="https://wa.me/386XXXXXXXX?text=Za%C4%8Dni%3A%20Zvezdni%20vlakec">Začni v tem svetu</a>
+</article>
+  </div>
+</section>
+
+<section class="band bandlight" id="kako">
+  <div class="wrap">
+    <h2>Tako preprosto je</h2>
+    <div class="steps">
+      <div class="step"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="10" y="26" width="76" height="34" rx="17" fill="#F6C96B"/><path d="M30 43h36" stroke="#1E1A4D" stroke-width="5" stroke-linecap="round"/><path d="M58 52v-6a5 5 0 0 1 10 0v4a5 5 0 0 1 10 0v12q0 18 -16 18h-6q-10 0 -16 -10l-8 -12a5 5 0 0 1 8 -6l8 8v-14" fill="#FFF4E0" stroke="#1E1A4D" stroke-width="3" stroke-linejoin="round"/></svg><div><h3>Tapni gumb</h3><p>Odpre se WhatsApp. Pošlji pozdrav in potrdi z enim tapom.</p></div></div>
+      <div class="step"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="24" y="8" width="48" height="80" rx="10" fill="#B9B2F0"/><rect x="29" y="16" width="38" height="62" rx="5" fill="#1E1A4D"/><rect x="33" y="24" width="28" height="18" rx="6" fill="#FFF4E0"/><rect x="33" y="46" width="28" height="9" rx="4.5" fill="#F6C96B"/><path d="M66 60l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1z" fill="#F6C96B"/></svg><div><h3>Prva pravljica takoj</h3><p>Ne čakaš do večera. Poslušata jo lahko še danes.</p></div></div>
+      <div class="step"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="46" cy="52" r="32" fill="#FFF4E0"/><circle cx="46" cy="52" r="26" fill="none" stroke="#B9B2F0" stroke-width="3"/><path d="M46 52V34M46 52l12 10" stroke="#1E1A4D" stroke-width="5" stroke-linecap="round"/><circle cx="46" cy="52" r="4" fill="#1E1A4D"/><path d="M80.0 9.0Q82.9 15.1 89.0 18.0Q82.9 20.9 80.0 27.0Q77.1 20.9 71.0 18.0Q77.1 15.1 80.0 9.0Z" fill="#FFF4E0" opacity="1.00"/><path d="M14.0 16.0Q15.9 20.1 20.0 22.0Q15.9 23.9 14.0 28.0Q12.1 23.9 8.0 22.0Q12.1 20.1 14.0 16.0Z" fill="#FFF4E0" opacity="0.80"/></svg><div><h3>Vsak večer nova</h3><p>Ob 19:30 pride naslednja zgodba z istimi junaki.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band wrap evening">
+  <div>
+    <h2>Takole izgleda večer</h2>
+    <ul class="ticks">
+      <li>Pritisneš Poslušaj in pravljica se predvaja v temnem načinu, ki ne sveti v sobi.</li>
+      <li>Raje v WhatsAppu? Tapni Pošlji kot zvok.</li>
+      <li>Druga tema ali druga ura je en tap stran.</li>
+      <li>Ustaviš kadarkoli z besedo STOP.</li>
+    </ul>
+  </div>
+  <div class="phone" aria-label="Primer večernega sporočila v WhatsAppu">
+  <div class="ptop"><span class="pav"><svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#F6C96B"/></svg></span><b>Abrakadabrica</b></div>
+  <div class="pchat">
+    <div class="ptime">danes ob 19:30</div>
+    <div class="pmsg">Lahko noč, malček! 🌙 Nocojšnja pravljica se imenuje »Lisička Zvezdana in izgubljena lučka«. Zvezdana opazi, da je kresnička Mila pozabila, kako se sveti.</div>
+    <div class="pbtn">Poslušaj pravljico</div>
+    <div class="pbtn">Pošlji kot zvok</div>
+    <div class="pbtn">Druga tema</div>
+  </div>
+</div>
+</section>
+
+<section class="band bandlight" id="zasebnost">
+  <div class="wrap">
+    <h2>Za mirno glavo</h2>
+    <div class="care">
+      <div><h3>Posnamemo jih sami</h3><p>Vsako pravljico preberemo, uredimo in posnamemo z umirjenim glasom za večer.</p></div>
+      <div><h3>Skoraj nič podatkov</h3><p>Shranimo samo tvojo številko, svet in uro. Ime otroka dodaš le, če želiš.</p></div>
+      <div><h3>Brez zaslona za otroka</h3><p>Otrok samo posluša. Ni oglasov, ni povezav, ni samodejnega naslednjega videa.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band wrap" id="vprasanja">
+  <h2>Vprašanja staršev</h2>
+  <div class="faq">
+    <details open><summary>Koliko stane?</summary><p>V času bete je brezplačno. Ceno bomo objavili pred koncem bete in te prej obvestili.</p></details>
+    <details><summary>Kako zamenjam svet ali uro?</summary><p>V vsakem večernem sporočilu je gumb Druga tema. Za uro in ostalo napiši MENI.</p></details>
+    <details><summary>Ali lahko dodam več otrok?</summary><p>Da, do tri. V MENIju izberi Dodaj otroka.</p></details>
+    <details><summary>Kako ustavim pravljice?</summary><p>Napiši STOP. Za nekaj dni premora napiši PAVZA.</p></details>
+  </div>
+</section>
+
+<section class="final band">
+  <svg viewBox="0 0 1280 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><path d="M1177.0 278.0Q1179.3 282.8 1184.0 285.0Q1179.3 287.2 1177.0 292.0Q1174.8 287.2 1170.0 285.0Q1174.8 282.8 1177.0 278.0Z" fill="#FFF4E0" opacity="0.40"/><circle cx="756.3" cy="131.7" r="1.2" fill="#FFF4E0" opacity="0.66"/><circle cx="346.0" cy="12.1" r="1.0" fill="#FFF4E0" opacity="0.35"/><path d="M1248.3 150.3Q1249.4 152.5 1251.5 153.5Q1249.4 154.5 1248.3 156.7Q1247.3 154.5 1245.1 153.5Q1247.3 152.5 1248.3 150.3Z" fill="#FFF4E0" opacity="0.57"/><circle cx="80.7" cy="236.7" r="1.2" fill="#FFF4E0" opacity="0.61"/><circle cx="1235.0" cy="113.9" r="1.5" fill="#FFF4E0" opacity="0.78"/><path d="M363.5 289.4Q364.6 291.6 366.7 292.6Q364.6 293.6 363.5 295.8Q362.5 293.6 360.3 292.6Q362.5 291.6 363.5 289.4Z" fill="#FFF4E0" opacity="0.46"/><circle cx="618.6" cy="239.1" r="1.2" fill="#FFF4E0" opacity="0.39"/><circle cx="233.7" cy="102.4" r="1.2" fill="#FFF4E0" opacity="0.59"/><path d="M112.1 127.9Q113.5 131.0 116.6 132.4Q113.5 133.9 112.1 136.9Q110.6 133.9 107.6 132.4Q110.6 131.0 112.1 127.9Z" fill="#FFF4E0" opacity="0.52"/><path d="M753.7 32.8Q756.0 37.6 760.7 39.8Q756.0 42.1 753.7 46.8Q751.5 42.1 746.7 39.8Q751.5 37.6 753.7 32.8Z" fill="#FFF4E0" opacity="0.68"/><circle cx="1138.7" cy="140.8" r="1.2" fill="#FFF4E0" opacity="0.35"/><circle cx="998.7" cy="214.5" r="1.2" fill="#FFF4E0" opacity="0.46"/><path d="M188.1 222.4Q189.1 224.6 191.3 225.6Q189.1 226.7 188.1 228.8Q187.0 226.7 184.9 225.6Q187.0 224.6 188.1 222.4Z" fill="#FFF4E0" opacity="0.45"/><circle cx="1240.4" cy="24.3" r="1.0" fill="#FFF4E0" opacity="0.38"/><circle cx="293.2" cy="11.7" r="1.0" fill="#FFF4E0" opacity="0.57"/><path d="M1257.1 223.5Q1258.1 225.7 1260.3 226.7Q1258.1 227.7 1257.1 229.9Q1256.1 227.7 1253.9 226.7Q1256.1 225.7 1257.1 223.5Z" fill="#FFF4E0" opacity="0.64"/><path d="M54.8 82.0Q55.8 84.2 58.0 85.2Q55.8 86.2 54.8 88.4Q53.7 86.2 51.6 85.2Q53.7 84.2 54.8 82.0Z" fill="#FFF4E0" opacity="0.92"/><circle cx="281.0" cy="38.2" r="1.2" fill="#FFF4E0" opacity="0.65"/><circle cx="713.3" cy="77.7" r="1.2" fill="#FFF4E0" opacity="0.75"/><path d="M570.1 101.1Q572.3 105.9 577.1 108.1Q572.3 110.3 570.1 115.1Q567.9 110.3 563.1 108.1Q567.9 105.9 570.1 101.1Z" fill="#FFF4E0" opacity="0.84"/><circle cx="1139.5" cy="208.8" r="1.2" fill="#FFF4E0" opacity="0.57"/><path d="M545.3 88.3Q547.6 93.0 552.3 95.3Q547.6 97.5 545.3 102.3Q543.1 97.5 538.3 95.3Q543.1 93.0 545.3 88.3Z" fill="#FFF4E0" opacity="0.72"/><circle cx="73.1" cy="91.2" r="1.2" fill="#FFF4E0" opacity="0.47"/><circle cx="715.0" cy="251.9" r="1.0" fill="#FFF4E0" opacity="0.47"/><path d="M878.3 34.2Q880.6 38.9 885.3 41.2Q880.6 43.4 878.3 48.2Q876.1 43.4 871.3 41.2Q876.1 38.9 878.3 34.2Z" fill="#FFF4E0" opacity="0.92"/><circle cx="1018.6" cy="296.6" r="1.5" fill="#FFF4E0" opacity="0.49"/><path d="M1001.0 42.4Q1003.2 47.2 1008.0 49.4Q1003.2 51.7 1001.0 56.4Q998.8 51.7 994.0 49.4Q998.8 47.2 1001.0 42.4Z" fill="#FFF4E0" opacity="0.47"/><path d="M868.9 55.4Q870.0 57.5 872.1 58.6Q870.0 59.6 868.9 61.8Q867.9 59.6 865.7 58.6Q867.9 57.5 868.9 55.4Z" fill="#FFF4E0" opacity="0.92"/><path d="M538.8 84.5Q540.3 87.5 543.3 89.0Q540.3 90.4 538.8 93.5Q537.4 90.4 534.3 89.0Q537.4 87.5 538.8 84.5Z" fill="#FFF4E0" opacity="0.78"/><circle cx="232.5" cy="163.5" r="1.0" fill="#FFF4E0" opacity="0.41"/><circle cx="86.6" cy="267.9" r="1.0" fill="#FFF4E0" opacity="0.64"/><circle cx="772.8" cy="93.2" r="1.5" fill="#FFF4E0" opacity="0.70"/><circle cx="353.9" cy="279.6" r="1.0" fill="#FFF4E0" opacity="0.51"/><circle cx="1040.0" cy="147.5" r="1.5" fill="#FFF4E0" opacity="0.57"/><path d="M881.5 113.1Q883.7 117.9 888.5 120.1Q883.7 122.4 881.5 127.1Q879.2 122.4 874.5 120.1Q879.2 117.9 881.5 113.1Z" fill="#FFF4E0" opacity="0.94"/><circle cx="192.9" cy="116.3" r="1.0" fill="#FFF4E0" opacity="0.44"/><circle cx="980.9" cy="10.2" r="1.0" fill="#FFF4E0" opacity="0.42"/><circle cx="1250.0" cy="193.2" r="1.0" fill="#FFF4E0" opacity="0.44"/><circle cx="465.9" cy="50.8" r="1.0" fill="#FFF4E0" opacity="0.39"/><circle cx="651.5" cy="186.4" r="1.0" fill="#FFF4E0" opacity="0.61"/><circle cx="888.3" cy="184.7" r="1.0" fill="#FFF4E0" opacity="0.76"/><circle cx="238.8" cy="13.6" r="1.2" fill="#FFF4E0" opacity="0.77"/><circle cx="380.3" cy="269.8" r="1.0" fill="#FFF4E0" opacity="0.71"/><circle cx="770.1" cy="180.7" r="1.2" fill="#FFF4E0" opacity="0.48"/><path d="M210.3 63.6Q212.5 68.3 217.3 70.6Q212.5 72.8 210.3 77.6Q208.0 72.8 203.3 70.6Q208.0 68.3 210.3 63.6Z" fill="#FFF4E0" opacity="0.95"/><path d="M965.5 69.8Q966.5 71.9 968.7 73.0Q966.5 74.0 965.5 76.2Q964.5 74.0 962.3 73.0Q964.5 71.9 965.5 69.8Z" fill="#FFF4E0" opacity="0.75"/><circle cx="680.0" cy="72.1" r="1.5" fill="#FFF4E0" opacity="0.53"/><circle cx="841.9" cy="287.1" r="1.5" fill="#FFF4E0" opacity="0.49"/><path d="M986.3 247.5Q987.3 249.6 989.5 250.7Q987.3 251.7 986.3 253.9Q985.3 251.7 983.1 250.7Q985.3 249.6 986.3 247.5Z" fill="#FFF4E0" opacity="0.56"/><circle cx="273.9" cy="198.0" r="1.5" fill="#FFF4E0" opacity="0.50"/><circle cx="82.0" cy="100.2" r="1.2" fill="#FFF4E0" opacity="0.59"/><circle cx="531.8" cy="79.8" r="1.5" fill="#FFF4E0" opacity="0.52"/><circle cx="226.8" cy="247.9" r="1.0" fill="#FFF4E0" opacity="0.57"/><path d="M795.6 129.7Q796.6 131.8 798.8 132.9Q796.6 133.9 795.6 136.1Q794.5 133.9 792.4 132.9Q794.5 131.8 795.6 129.7Z" fill="#FFF4E0" opacity="0.94"/><circle cx="843.4" cy="133.6" r="1.0" fill="#FFF4E0" opacity="0.50"/><path d="M491.4 21.5Q492.4 23.7 494.6 24.7Q492.4 25.7 491.4 27.9Q490.4 25.7 488.2 24.7Q490.4 23.7 491.4 21.5Z" fill="#FFF4E0" opacity="0.56"/><path d="M1200.0 197.1Q1202.2 201.9 1207.0 204.1Q1202.2 206.4 1200.0 211.1Q1197.7 206.4 1193.0 204.1Q1197.7 201.9 1200.0 197.1Z" fill="#FFF4E0" opacity="0.87"/><path d="M917.1 42.9Q919.3 47.7 924.1 49.9Q919.3 52.2 917.1 56.9Q914.8 52.2 910.1 49.9Q914.8 47.7 917.1 42.9Z" fill="#FFF4E0" opacity="0.80"/><circle cx="1033.9" cy="143.5" r="1.0" fill="#FFF4E0" opacity="0.51"/></svg>
+  <div class="wrap">
+    <div>
+      <h2>Nocoj je lahko<br>prvi večer</h2>
+      <a class="pill" href="https://wa.me/386XXXXXXXX?text=%C5%BDivjo%20Abrakadabrica"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 18.5V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8.5z" fill="#1E1A4D"/><path d="M12 7.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="#F6C96B"/></svg>Začni v WhatsAppu</a>
+    </div>
+    <svg class="fm" viewBox="-100 -100 200 200" aria-hidden="true"><g transform="translate(0 0) scale(1.1666666666666667)">
+  <mask id="mfin"><rect x="-80" y="-80" width="160" height="160" fill="#fff"/><circle cx="30" cy="-20" r="52" fill="#000"/></mask>
+  <circle r="86" fill="#F6C96B" opacity=".08"/><circle r="70" fill="#F6C96B" opacity=".08"/>
+  <circle r="60" fill="#F6C96B" mask="url(#mfin)"/>
+  <path d="M-49 -6q6 6 12 0" stroke="#1E1A4D" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <circle cx="-45" cy="10" r="6" fill="#FF9E8A" opacity=".75"/>
+  <path d="M-38 20q4 4 9 1" stroke="#1E1A4D" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g></svg>
+  </div>
+</section>
+
+<footer class="foot wrap">
+  <div>© 2026 Abrakadabrica · pomoc@abrakadabrica.si</div>
+  <div style="display:flex;gap:18px"><a href="#">Zasebnost</a><a href="#">Pogoji uporabe</a></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
