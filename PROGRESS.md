@@ -8,8 +8,8 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 
 | Ključ | Stanje | Posledica |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | manjka | AI osnutki uporabljajo `FakeLlmClient` (vzorčno besedilo prave dolžine in strukture). V adminu je oznaka „testni AI / prepis“. |
-| `OPENAI_API_KEY` | manjka | Narek in zvočni komentarji uporabljajo `FakeTranscriber` (stalen testni prepis). |
+| `ANTHROPIC_API_KEY` | ✅ na Vercelu (Production) | pravi osnutki: planer/checker `claude-haiku-5-5`, pisec `claude-opus-5-5` z effort medium |
+| `OPENAI_API_KEY` | ✅ na Vercelu (Production) | narek in zvočni komentarji z `whisper-1` (s pravim mikrofonom še nepreizkušeno) |
 | `SUPABASE_SERVICE_ROLE_KEY` | ni potreben do faze 6 | Admin dela s svojo sejo, RLS dovoli samo e-mailom v `admin_users` (DECISIONS #5). |
 | `NARRATORS` | ni podan | Pripovedovalce vpišeš v Nastavitvah. |
 
@@ -32,6 +32,15 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
    - **R** = snemaj (najprej 2 s tišine za šum ozadja, nato 3-2-1), **preslednica** = pavza/nadaljuj, **→** = naslednji odsek (snemanje teče naprej), **Backspace** = ponovi odsek, **Home** = na začetek, **Esc** = stop in poslušanje;
    - teleprompter: velikost 28–36 px, hitrost v besedah na minuto, samodejni pomik se med pavzo ustavi.
 6. **Poslušanje in objava:** poslušaj odseke, izberi najboljši posnetek za vsak odsek, po potrebi **Ponovi odsek**, **Predogled celote**, izberi pripovedovalca in **Objavi v knjižnico**. Posnetek poslušaj na telefonu v otroški sobi (PLAN: mejnik po fazi 4).
+
+## Meritev stroška AI (produkcija, 30. 11.)
+
+| Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |
+| --- | --- | --- | --- | --- | --- |
+| Mila spet zasveti (Šepetajoči gozd) | high | 562 | 4/4/4/4 | 0,144 € | ~82 s |
+| Iskrin prvi polet nad regratom (Zmajev dol) | medium | 527 | 4/4/4/4 | 0,084 € | ~57 s |
+
+STOP prag je 0,15 € na osnutek; z effort medium je rezerve za ~1 popravek z AI. Golden skripta (5 osnutkov) še ni pognana.
 
 ## Faza 0 — Ogrodje ✅
 
