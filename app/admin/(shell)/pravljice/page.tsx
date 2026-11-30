@@ -92,7 +92,7 @@ export default async function Pravljice({
             ) : null}
             {eps.map((e) => (
               <tr key={e.id}>
-                <td>{e.number ?? (e.kind === "special" ? "P" : "—")}</td>
+                <td>{e.number ?? (e.kind === "special" ? "posebna" : "—")}</td>
                 <td>
                   <Link href={`/admin/pravljice/${e.id}`}>{e.title || "Brez naslova"}</Link>
                 </td>

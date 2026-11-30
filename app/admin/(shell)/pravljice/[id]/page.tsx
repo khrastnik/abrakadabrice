@@ -29,13 +29,15 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
     <>
       <PageHead
         title={ep.title || "Brez naslova"}
-        sub={`${world?.name ?? ""} · ${EPISODE_KIND_LABEL[ep.kind]}${ep.number ? ` · epizoda ${ep.number}` : ""}`}
+        sub={`${world?.name ?? ""} · ${EPISODE_KIND_LABEL[ep.kind]}${ep.number ? ` · epizoda ${ep.number}` : ""}${ep.narrator ? ` · pripoveduje ${ep.narrator}` : ""}${ep.durationS ? ` · ${Math.floor(ep.durationS / 60)}:${String(Math.round(ep.durationS % 60)).padStart(2, "0")}` : ""}`}
       >
         <StatusChip status={ep.status} />
         <Link className="btn" href="/admin/pravljice">
           Vse pravljice
         </Link>
-        {ep.status === "published" ? <ArchiveButton id={ep.id} /> : null}
+        {ep.status !== "archived" ? (
+          <ArchiveButton id={ep.id} published={ep.status === "published"} />
+        ) : null}
         {locked ? (
           <Link className="btnp" href={`/admin/studio/${ep.id}`}>
             Odpri studio

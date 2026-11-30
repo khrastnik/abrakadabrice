@@ -8,6 +8,7 @@ export function useMediaRecorder(maxSeconds = 120) {
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
   const rec = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const timer = useRef<number | null>(null);
@@ -27,8 +28,10 @@ export function useMediaRecorder(maxSeconds = 120) {
 
   const start = useCallback(async () => {
     setError(null);
+    setWaiting(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setWaiting(false);
       const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
         ? "audio/webm;codecs=opus"
         : "";
@@ -64,8 +67,9 @@ export function useMediaRecorder(maxSeconds = 120) {
         raf.current = requestAnimationFrame(tick);
       };
       tick();
-    } catch {
-      setError("Mikrofon ni dosegljiv. Dovoli dostop v brskalniku.");
+    } catch (e) {
+      setWaiting(false);
+      setError(micErrorMessage(e));
     }
   }, [cleanup, maxSeconds]);
 
@@ -78,8 +82,24 @@ export function useMediaRecorder(maxSeconds = 120) {
     [],
   );
 
-  return { recording, seconds, level, error, start, stop };
+  return { recording, seconds, level, error, waiting, start, stop };
 }
 
 export const fmtTime = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+export const MIC_WAITING_HINT =
+  "Čakam na dovoljenje za mikrofon: v brskalniku klikni »Dovoli« ob naslovni vrstici.";
+
+export function micErrorMessage(e: unknown): string {
+  const name = (e as { name?: string })?.name;
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return "Dostop do mikrofona je zavrnjen. Klikni ključavnico ob naslovu strani → Mikrofon → Dovoli in osveži stran.";
+  }
+  if (name === "NotFoundError" || name === "OverconstrainedError") {
+    return "Mikrofon ni najden. Priklopi mikrofon ali izberi drugega.";
+  }
+  if (name === "NotReadableError")
+    return "Mikrofon uporablja druga aplikacija. Zapri jo in poskusi znova.";
+  return "Mikrofon ni dosegljiv.";
+}

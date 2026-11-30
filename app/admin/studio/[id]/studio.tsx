@@ -9,7 +9,7 @@ import { normalizeTo } from "@/modules/audio/assemble";
 import { peakDb, rmsDb } from "@/modules/audio/loudness";
 import { RecorderEngine, listMicrophones, type Level } from "@/ui/studio/recorder-engine";
 import { listPending, removePending, savePending, uploadTake } from "@/ui/studio/pending-takes";
-import { fmtTime } from "@/ui/use-media-recorder";
+import { fmtTime, MIC_WAITING_HINT, micErrorMessage } from "@/ui/use-media-recorder";
 import { resetSessionAction } from "./actions";
 
 type TakeInfo = { id: string; sectionKey: string; isCurrent: boolean; isStale: boolean };
@@ -79,6 +79,7 @@ export function Studio(props: {
   /* ---------- mikrofon ---------- */
   const initMic = useCallback(async (deviceId?: string) => {
     setPhase("init");
+    const hint = window.setTimeout(() => setMessage(MIC_WAITING_HINT), 1500);
     try {
       const e = engine.current ?? new RecorderEngine();
       engine.current = e;
@@ -96,11 +97,14 @@ export function Studio(props: {
         }
       };
       await e.init(deviceId);
+      window.clearTimeout(hint);
+      setMessage(null);
       setMics(await listMicrophones());
       setPhase("idle");
-    } catch {
+    } catch (err) {
+      window.clearTimeout(hint);
       setPhase("error");
-      setMessage("Mikrofon ni dosegljiv. Dovoli dostop v brskalniku in osveži stran.");
+      setMessage(micErrorMessage(err));
     }
   }, []);
 
@@ -428,7 +432,7 @@ export function Studio(props: {
               key={s.key}
               type="button"
               className={`sec-item ${i === idx ? "current" : ""}`}
-              disabled={phase !== "idle"}
+              disabled={!["idle", "init", "error"].includes(phase)}
               onClick={() => {
                 setIdx(i);
                 setWordPos(0);

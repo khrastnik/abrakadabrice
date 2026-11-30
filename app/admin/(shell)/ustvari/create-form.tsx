@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import type { World } from "@/modules/worlds/types";
 import { EPISODE_KIND_LABEL, WPM } from "@/modules/episodes/types";
-import { fmtTime, useMediaRecorder } from "@/ui/use-media-recorder";
+import { fmtTime, MIC_WAITING_HINT, useMediaRecorder } from "@/ui/use-media-recorder";
 import { createEpisodeAction, type CreateState } from "./actions";
 
 type Props = {
@@ -180,6 +180,11 @@ export function CreateForm({ worlds, initialWorldId }: Props) {
             </div>
           ) : null}
           {transcribing ? <div className="hint">Prepisujem …</div> : null}
+          {mic.waiting ? (
+            <div className="hint" role="status">
+              {MIC_WAITING_HINT}
+            </div>
+          ) : null}
           {mic.error || dictErr ? <div className="err">{mic.error ?? dictErr}</div> : null}
         </div>
         <div className="field">

@@ -153,5 +153,17 @@ describe("studio", () => {
     const archived = await archiveEpisode(deps(), id);
     expect(archived.status).toBe("archived");
     expect(archived.audioPath).not.toBeNull();
+    await expect(archiveEpisode(deps(), id)).rejects.toThrow(/že umaknjena/);
+  });
+
+  it("zavržen pilot sprosti številko 1", async () => {
+    const draft = await approvedEpisode("pilot");
+    expect((await archiveEpisode(deps(), draft)).status).toBe("archived");
+    const pilot = await approvedEpisode("pilot");
+    await recordAll(pilot);
+    expect(
+      (await publishEpisode(deps(), pilot, { audio: mp3(), narrator: "Maja", durationS: 1 }))
+        .number,
+    ).toBe(1);
   });
 });

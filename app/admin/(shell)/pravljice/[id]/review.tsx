@@ -6,7 +6,8 @@ import type { EpisodeBundle } from "@/modules/episodes/service";
 import type { World } from "@/modules/worlds/types";
 import { WPM, type Section, type SectionKey } from "@/modules/episodes/types";
 import { countWords } from "@/modules/episodes/checks";
-import { fmtTime, useMediaRecorder } from "@/ui/use-media-recorder";
+import { wordDiff } from "@/modules/episodes/diff";
+import { fmtTime, MIC_WAITING_HINT, useMediaRecorder } from "@/ui/use-media-recorder";
 import {
   addTextCommentAction,
   applyCommentsAction,
@@ -139,12 +140,17 @@ export function Review({ bundle, world, commentAudio }: Props) {
               <li key={v.id} style={{ marginBottom: 4 }}>
                 <button
                   type="button"
-                  className="chip"
-                  style={{ border: 0, cursor: "pointer" }}
+                  className={diffVersion === v.version ? "chip chip-pri" : "chip"}
+                  style={{ border: 0, cursor: v.version > 1 ? "pointer" : "default" }}
+                  disabled={v.version === 1}
+                  aria-pressed={diffVersion === v.version}
                   onClick={() => setDiffVersion(diffVersion === v.version ? null : v.version)}
-                  title="Pokaži razliko s prejšnjo verzijo"
+                  title={v.instruction ?? "Pokaži razliko s prejšnjo verzijo"}
                 >
-                  v{v.version} · {SOURCE_LABEL[v.source]}
+                  v{v.version} ·{" "}
+                  {v.instruction?.startsWith("Prepiši odsek")
+                    ? "prepis odseka"
+                    : SOURCE_LABEL[v.source]}
                 </button>
               </li>
             ))}
@@ -200,16 +206,31 @@ export function Review({ bundle, world, commentAudio }: Props) {
             {diff.map(({ s, old }) => (
               <div key={s.key} style={{ marginBottom: 10, fontSize: 13 }}>
                 <strong>{s.label}</strong>
-                <p
-                  style={{
-                    margin: "4px 0",
-                    textDecoration: "line-through",
-                    color: "var(--adm-err)",
-                  }}
-                >
-                  {old}
+                <p style={{ margin: "4px 0", lineHeight: 1.6 }}>
+                  {wordDiff(old, s.text).map((p, i) =>
+                    p.type === "same" ? (
+                      <span key={i}>{p.text}</span>
+                    ) : p.type === "del" ? (
+                      <del
+                        key={i}
+                        style={{ color: "var(--adm-err)", background: "var(--adm-err-soft)" }}
+                      >
+                        {p.text}
+                      </del>
+                    ) : (
+                      <ins
+                        key={i}
+                        style={{
+                          color: "var(--adm-ok)",
+                          background: "var(--adm-ok-soft)",
+                          textDecoration: "none",
+                        }}
+                      >
+                        {p.text}
+                      </ins>
+                    ),
+                  )}
                 </p>
-                <p style={{ margin: 0, color: "var(--adm-ok)" }}>{s.text}</p>
               </div>
             ))}
           </div>
@@ -237,7 +258,14 @@ export function Review({ bundle, world, commentAudio }: Props) {
               <textarea
                 aria-label={`Besedilo: ${s.label}`}
                 className="ta"
-                style={{ minHeight: 150, marginTop: 8, fontSize: 15 }}
+                style={
+                  {
+                    minHeight: 150,
+                    marginTop: 8,
+                    fontSize: 15,
+                    fieldSizing: "content",
+                  } as React.CSSProperties
+                }
                 value={s.text}
                 readOnly={readOnly}
                 onChange={(e) =>
@@ -426,6 +454,11 @@ export function Review({ bundle, world, commentAudio }: Props) {
         {busyLabel ? (
           <div className="card card-pad hint" role="status">
             {busyLabel}
+          </div>
+        ) : null}
+        {mic.waiting || mic.error ? (
+          <div className="card card-pad hint" role="status">
+            {mic.error ?? MIC_WAITING_HINT}
           </div>
         ) : null}
         {error ? (

@@ -145,10 +145,10 @@ export async function publishEpisode(
   return published;
 }
 
-/** Umik objavljene epizode (brez brisanja zvoka ali podatkov). */
+/** Umik objavljene epizode ali zavrženje osnutka (brez brisanja zvoka ali podatkov; številka se sprosti, če epizoda ni bila objavljena). */
 export async function archiveEpisode(deps: StudioDeps, episodeId: string): Promise<Episode> {
   const ep = await mustEpisode(deps.repo, episodeId);
-  if (ep.status !== "published") throw new Error("Umakniti je mogoče samo objavljeno epizodo");
+  if (ep.status === "archived") throw new Error("Epizoda je že umaknjena");
   const archived = await deps.repo.episodes.update(episodeId, { status: "archived" });
   await deps.repo.audit.log({
     adminId: deps.actor,
