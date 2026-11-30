@@ -6,6 +6,7 @@ import { EPISODE_KIND_LABEL, EPISODE_STATUS_LABEL } from "@/modules/episodes/typ
 import { PageHead } from "@/ui/page-head";
 import { StatusChip } from "@/ui/status-chip";
 import { Review } from "./review";
+import { ArchiveButton } from "./archive-button";
 
 export const maxDuration = 120;
 
@@ -34,9 +35,10 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
         <Link className="btn" href="/admin/pravljice">
           Vse pravljice
         </Link>
-        {locked || ep.status === "published" ? (
+        {ep.status === "published" ? <ArchiveButton id={ep.id} /> : null}
+        {locked ? (
           <Link className="btnp" href={`/admin/studio/${ep.id}`}>
-            {ep.status === "published" ? "Posnetek" : "Odpri studio"}
+            Odpri studio
           </Link>
         ) : null}
       </PageHead>

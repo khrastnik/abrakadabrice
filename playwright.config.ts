@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
@@ -5,6 +6,7 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 120_000,
+  expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
@@ -20,7 +22,12 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         permissions: ["microphone"],
         launchOptions: {
-          args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+          args: [
+            "--use-fake-device-for-media-stream",
+            "--use-fake-ui-for-media-stream",
+            // Govoru podoben signal (roza šum z zlogovnim ritmom) namesto piskov.
+            `--use-file-for-fake-audio-capture=${path.resolve("tests/fixtures/voice-like.wav")}`,
+          ],
         },
       },
     },

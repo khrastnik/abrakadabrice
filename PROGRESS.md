@@ -1,15 +1,80 @@
 # Napredek
 
-Zapis, kje je agent ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
+Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
+
+**Stanje 2026-11-30:** faze 0–4 so zelene (lint, typecheck, 33 unit testov, 8 e2e) in na `main`. Razvoj je **ustavljen po fazi 4** po navodilu lastnika: najprej preizkus studia in pilotne epizode, nato faza 5.
 
 ## Fake adapterji (manjkajoči ključi)
 
-| Ključ                       | Stanje                | Posledica                                                         |
-| --------------------------- | --------------------- | ----------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`         | manjka                | AI osnutki uporabljajo `FakeLlmClient` (deterministično besedilo) |
-| `OPENAI_API_KEY`            | manjka                | narek in zvočni komentarji uporabljajo `FakeTranscriptionClient`  |
-| `SUPABASE_SERVICE_ROLE_KEY` | ni potreben do faze 6 | admin dela s svojo sejo (glej DECISIONS #5)                       |
+| Ključ | Stanje | Posledica |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | manjka | AI osnutki uporabljajo `FakeLlmClient` (vzorčno besedilo prave dolžine in strukture). V adminu je oznaka „testni AI / prepis“. |
+| `OPENAI_API_KEY` | manjka | Narek in zvočni komentarji uporabljajo `FakeTranscriber` (stalen testni prepis). |
+| `SUPABASE_SERVICE_ROLE_KEY` | ni potreben do faze 6 | Admin dela s svojo sejo, RLS dovoli samo e-mailom v `admin_users` (DECISIONS #5). |
+| `NARRATORS` | ni podan | Pripovedovalce vpišeš v Nastavitvah. |
 
-## Faza 0 — Ogrodje
+## Kaj moraš narediti ti (pred prvim preizkusom)
 
-V teku.
+1. **Supabase → Authentication → URL Configuration:** Site URL `https://abrakadabrice.vercel.app`, med Redirect URLs dodaj `https://abrakadabrice.vercel.app/auth/callback` in `http://localhost:3000/auth/callback`. Brez tega povezava iz e-maila vodi na `localhost`.
+2. **Vercel → abrakadabrice → Environment Variables:** dodaj `ANTHROPIC_API_KEY` in `OPENAI_API_KEY` (z mesečnim limitom porabe), nato Redeploy. Do takrat so osnutki in prepisi testni.
+3. V adminu → Nastavitve vpiši pripovedovalce (npr. „Maja, Luka“).
+
+Že nastavljeno: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable), `ADMIN_EMAILS`, `NEXT_PUBLIC_SITE_URL` na Vercelu; tvoj e-mail je v tabeli `admin_users`.
+
+## Kako preizkusiš (pilotna epizoda)
+
+1. Odpri `https://abrakadabrice.vercel.app/admin` (Vercel zahteva prijavo v tvoj Vercel račun, ker je vklopljena zaščita deploymentov).
+2. Vpiši e-mail → odpri povezavo iz e-pošte → admin.
+3. **Ustvari pravljico:** izberi svet (npr. Šepetajoči gozd) in vrsto „pilot (epizoda 1)“, dodaj ključne besede, okvirno zgodbo napiši ali tapni **Narekuj** → **Ustvari osnutek**.
+4. **Pregled osnutka:** uredi odseke, dodaj komentarje (besedilne ali 🎙 zvočne), **AI: upoštevaj komentarje** ali **Prepiši odsek**; ob strani so varnostni pregled, verzije (klik = razlika) in strošek. Ko je dobro: **Odobri za snemanje**.
+5. **Studio** (gumb „Odpri studio“, najbolje na računalniku z USB mikrofonom in slušalkami):
+   - izberi mikrofon, klikni **Preizkus mikrofona** (10 s, predvaja obdelano na −16 LUFS);
+   - **R** = snemaj (najprej 2 s tišine za šum ozadja, nato 3-2-1), **preslednica** = pavza/nadaljuj, **→** = naslednji odsek (snemanje teče naprej), **Backspace** = ponovi odsek, **Home** = na začetek, **Esc** = stop in poslušanje;
+   - teleprompter: velikost 28–36 px, hitrost v besedah na minuto, samodejni pomik se med pavzo ustavi.
+6. **Poslušanje in objava:** poslušaj odseke, izberi najboljši posnetek za vsak odsek, po potrebi **Ponovi odsek**, **Predogled celote**, izberi pripovedovalca in **Objavi v knjižnico**. Posnetek poslušaj na telefonu v otroški sobi (PLAN: mejnik po fazi 4).
+
+## Faza 0 — Ogrodje ✅
+
+- Next.js 15 App Router, TypeScript strict, pnpm, ESLint + Prettier, Vitest, Playwright; struktura po PRD v1 6.3 (`app/`, `src/modules`, `src/infrastructure`, `supabase/`).
+- `src/config/env.ts` (zod): manjkajoči ključi samodejno vklopijo fake adapterje.
+- CI: `.github/workflows/ci.yml` (lint, typecheck, test, e2e s ffmpeg). Vercel: `vercel.json` (regija `dub1`), deploy ob pushu na `main`.
+- Izhod: `/api/health` na produkciji vrne 200.
+
+## Faza 1 — Podatkovni model in varnost ✅
+
+- Migracije `supabase/migrations/2026113012*.sql`: vse tabele PRD v2.1 + v1 (DECISIONS #7), enumi, indeksi, unikatni ključi (`parents.phone_e164`, `message_events.provider_message_id`, `jobs.idempotency_key`, `stories (child_id, delivery_date)`), `updated_at` triggerji.
+- RLS na vseh tabelah (FORCE); dostop samo za `private.is_admin()`. Bucketa `episode-audio`, `takes` (+ `covers`), zasebna. `consent_texts` (wa-v2.3), `app_settings`, seed 3 svetov (migracija), izmišljene družine v `supabase/seed.sql` (samo lokalno).
+- Uveljavljeno na `jnnmwfyebtfktqvwpron`; Supabase security advisors: 0 opozoril; anon prek REST prebere 0 vrstic in 0 datotek.
+- Testi: `tests/unit/migrations.test.ts` (sveža baza na PGlite: tabele, RLS, anon/ne-admin brez dostopa, admin vidi vse, unikatni ključi, omejitve dolžin).
+
+## Faza 2 — Admin osnova in Svetovi ✅
+
+- Prijava z magic linkom (Supabase Auth), samo `ADMIN_EMAILS`; middleware varuje `/admin` in `/api/admin`; seja 12 h.
+- Lupina po designu: Pregled · Ustvari pravljico · Pravljice · Studio · Družine (kmalu) · Dostava (kmalu) · Svetovi · Nastavitve.
+- Svetovi: ime (≤ 24) in opis (≤ 72) s števcem, pravila za AI, okolje, ritual, junak, liki (dodaj/odstrani), kraji, prepovedano, pripovedovalci, naslovnica, stanje.
+- Nastavitve: pripovedovalci, privzeta ura (18:00–21:30), hitrost teleprompterja, beta zastavice.
+- E2E: prijava, zavrnitev tujega e-maila, urejanje sveta, predolgo ime, nastavitve.
+
+## Faza 3 — Ustvarjanje pravljic ✅
+
+- `LlmClient` (Anthropic, `claude-opus-5-5` pisec / `claude-haiku-5-5` planer in checker) + `FakeLlmClient`; `TranscriptionClient` (OpenAI `whisper-1`, `sl`) + fake. Prompti v `prompts/*.v1.md`.
+- Cevovod: planer → pisec (6 odsekov) → deterministični pregledi (dolžina ±30 %, števke, znaki, angleške in prepovedane besede, naslov ≤ 40, napoved ≤ 120) → checker (viden, ne blokira). AI dobi povzetke zadnjih 5 objavljenih epizod sveta.
+- Ustvari pravljico: svet, vrsta, ključne besede (čipi + predlogi iz sveta), okvirna zgodba z narekom (vstavi na mesto kazalca; zvok se ne shrani), opomba za AI, dolžina.
+- Pregled osnutka: urejanje po odsekih (besede, čas branja), besedilni in zvočni komentarji (do 60 s, s prepisom), „AI: upoštevaj komentarje“ (samo komentirani odseki, komentarji razrešeni z verzijo), „Prepiši odsek“, „Ustvari znova …“, verzije z razliko, strošek AI in opozorilo nad 0,15 €, „Odobri za snemanje“ (zaklene); urejanje po odobritvi vrne v pregled in označi posnetke spremenjenih odsekov kot neaktualne.
+- Testi: unit (pregledi, osnutek 6 odsekov in 450–650 besed, komentarji spremenijo samo komentirane odseke, prepis odseka, urejanje po odobritvi); e2e (narek z lažnim mikrofonom, zvočni komentar, verzija 2, odobritev, verzija 3 nazaj v pregled).
+- `scripts/golden-drafts.ts`: 5 osnutkov s pravim ključem (≤ 15 klicev). **Še ni pognano** – čaka `ANTHROPIC_API_KEY`.
+
+## Faza 4 — Studio in knjižnica ✅
+
+- Studio (`/admin/studio/[id]`): getUserMedia + AudioWorklet (`public/worklets/recorder.js`), izbira mikrofona, merilnik, opozorilo pri prerezanem (vrh ≥ 0,99) ali pretihem signalu (> 3 s pod −45 dBFS), 2 s šuma ozadja, preizkus mikrofona (10 s, obdelano), teleprompter 28–36 px s samodejnim pomikom (110 besed/min, ustavi se med pavzo), odštevanje 3-2-1, bližnjice R / preslednica / → / Backspace / Home (s potrditvijo) / Esc.
+- Vsak odsek: MP3 v brskalniku (lamejs, 128 kbps), takoj v IndexedDB, nato naložen v `takes`; ob ponovnem odprtju se nenaloženi odseki naložijo znova.
+- Poslušanje in objava (`/objava`): izbira posnetka na odsek, ponovitev odseka, pripovedovalec, predogled; objava zlepi odseke (0,6 s / 1,2 s pred ritualom / 2 s na koncu), normalizira na −16 LUFS (BS.1770, z meritvijo po kodiranju), MP3 mono 64 kbps; številka epizode (pilot 1, navadne od 2, posebne brez).
+- Knjižnica Pravljice: filtri po stanju in svetu, zaloga po svetovih (opozorilo pod 7), umik objavljene epizode (brez brisanja), predogled z `<audio>`.
+- Testi: unit (LUFS, lepljenje, normalizacija, MP3, posnetki, stanja, številke, umik); e2e (6 odsekov z lažno napravo, pavza, zaprt zavihek ohrani odseke, ponovitev odseka, objava, predvajljiv MP3, ffmpeg: −16 ± 1 LUFS, mono, 64 kbps).
+
+## Odprto in nepreverjeno
+
+- **Supabase način ni pokrit z e2e** (e2e teče v memory načinu). Sheme, RLS in bucketi so preverjeni na pravi bazi, poti v `supabase-repo.ts` pa prvič tečejo ob tvoji prijavi. Če kaj ne dela, je napaka najverjetneje tam.
+- Ročni sprejemni kriteriji (R): klik ali vrzel pri pavzi, narek 30 s v < 10 s, zaprt zavihek na pravi napravi, poslušanje na telefonu.
+- Brisanje zvočnih komentarjev po 30 dneh: job pride s fazo 6 (runner). Zaloga trenutno = objavljene epizode (otrok še ni).
+- Faze 5–9 še niso začete.

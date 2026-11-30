@@ -1,0 +1,530 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Section, SectionKey } from "@/modules/episodes/types";
+import { encodeMp3 } from "@/modules/audio/mp3";
+import { normalizeTo } from "@/modules/audio/assemble";
+import { peakDb, rmsDb } from "@/modules/audio/loudness";
+import { RecorderEngine, listMicrophones, type Level } from "@/ui/studio/recorder-engine";
+import { listPending, removePending, savePending, uploadTake } from "@/ui/studio/pending-takes";
+import { fmtTime } from "@/ui/use-media-recorder";
+import { resetSessionAction } from "./actions";
+
+type TakeInfo = { id: string; sectionKey: string; isCurrent: boolean; isStale: boolean };
+type Phase = "init" | "idle" | "noise" | "countdown" | "recording" | "paused" | "error";
+
+const PHASE_LABEL: Record<Phase, string> = {
+  init: "pripravljam mikrofon",
+  idle: "pripravljen",
+  noise: "šum ozadja",
+  countdown: "odštevanje",
+  recording: "snemanje",
+  paused: "pavza",
+  error: "napaka",
+};
+
+const plural = (n: number) =>
+  n === 0
+    ? "ni posnetka"
+    : `${n} ${n % 100 === 1 ? "posnetek" : n % 100 === 2 ? "posnetka" : n % 100 === 3 || n % 100 === 4 ? "posnetki" : "posnetkov"}`;
+
+export function Studio(props: {
+  episode: { id: string; title: string; version: number };
+  sections: Section[];
+  takes: TakeInfo[];
+  wpm: number;
+  targetSeconds: number;
+  startKey: SectionKey | null;
+}) {
+  const { episode, sections } = props;
+  const router = useRouter();
+  const engine = useRef<RecorderEngine | null>(null);
+  const [phase, setPhase] = useState<Phase>("init");
+  const [idx, setIdx] = useState(() =>
+    Math.max(0, props.startKey ? sections.findIndex((s) => s.key === props.startKey) : 0),
+  );
+  const [countdown, setCountdown] = useState(0);
+  const [level, setLevel] = useState<Level>({ peak: 0, rms: 0 });
+  const [clipped, setClipped] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const [noiseDb, setNoiseDb] = useState<number | null>(null);
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
+  const [micId, setMicId] = useState<string>("");
+  const [fontSize, setFontSize] = useState(32);
+  const [wpm, setWpm] = useState(props.wpm);
+  const [autoScroll, setAutoScroll] = useState(true);
+  const [wordPos, setWordPos] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [takes, setTakes] = useState<TakeInfo[]>(props.takes);
+  const [uploading, setUploading] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
+  const [micTest, setMicTest] = useState<"idle" | "recording" | "playing">("idle");
+  const sessionTakeIds = useRef<string[]>([]);
+  const uploads = useRef<Set<Promise<void>>>(new Set());
+  const phaseRef = useRef<Phase>("init");
+  const idxRef = useRef(idx);
+  const quietSince = useRef<number | null>(null);
+  const noiseMeasured = useRef(false);
+
+  phaseRef.current = phase;
+  idxRef.current = idx;
+
+  const words = useMemo(() => sections.map((s) => s.text.split(/\s+/).filter(Boolean)), [sections]);
+  const takeCount = (key: string) => takes.filter((t) => t.sectionKey === key).length;
+  const hasCurrent = (key: string) =>
+    takes.some((t) => t.sectionKey === key && t.isCurrent && !t.isStale);
+
+  /* ---------- mikrofon ---------- */
+  const initMic = useCallback(async (deviceId?: string) => {
+    setPhase("init");
+    try {
+      const e = engine.current ?? new RecorderEngine();
+      engine.current = e;
+      e.onLevel = (l) => {
+        setLevel(l);
+        if (l.peak >= 0.99) setClipped(true);
+        const rec = phaseRef.current === "recording";
+        const db = l.rms > 0 ? 20 * Math.log10(l.rms) : -100;
+        if (rec && db < -45) {
+          quietSince.current ??= performance.now();
+          if (performance.now() - quietSince.current > 3000) setQuiet(true);
+        } else {
+          quietSince.current = null;
+          if (db >= -45) setQuiet(false);
+        }
+      };
+      await e.init(deviceId);
+      setMics(await listMicrophones());
+      setPhase("idle");
+    } catch {
+      setPhase("error");
+      setMessage("Mikrofon ni dosegljiv. Dovoli dostop v brskalniku in osveži stran.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void initMic();
+    return () => {
+      void engine.current?.close();
+    };
+  }, [initMic]);
+
+  /* ---------- nalaganje (IndexedDB → strežnik) ---------- */
+  const flushPending = useCallback(async () => {
+    for (const [key, t] of await listPending(episode.id)) {
+      setUploading((n) => n + 1);
+      try {
+        const take = await uploadTake(t);
+        if (take) {
+          await removePending(key);
+          sessionTakeIds.current.push(take.id);
+          setTakes((ts) => [
+            ...ts.map((x) => (x.sectionKey === t.sectionKey ? { ...x, isCurrent: false } : x)),
+            { id: take.id, sectionKey: t.sectionKey, isCurrent: true, isStale: false },
+          ]);
+        } else {
+          setMessage(
+            "Nalaganje posnetka ni uspelo; ostane shranjen v brskalniku in se naloži znova.",
+          );
+        }
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+  }, [episode.id]);
+
+  useEffect(() => {
+    void flushPending();
+  }, [flushPending]);
+
+  const finishTake = useCallback(
+    (sectionKey: string) => {
+      const e = engine.current!;
+      const samples = e.stop();
+      if (samples.length < e.sampleRate * 0.3) return;
+      const sr = e.sampleRate;
+      const job = (async () => {
+        const mp3 = encodeMp3(samples, sr, 128);
+        await savePending({
+          episodeId: episode.id,
+          sectionKey,
+          durationS: samples.length / sr,
+          peakDb: peakDb(samples),
+          blob: new Blob([mp3 as BlobPart], { type: "audio/mpeg" }),
+          createdAt: Date.now(),
+        });
+        await flushPending();
+      })();
+      uploads.current.add(job);
+      void job.finally(() => uploads.current.delete(job));
+    },
+    [episode.id, flushPending],
+  );
+
+  /* ---------- snemanje ---------- */
+  const beginRecording = useCallback(async () => {
+    const e = engine.current;
+    if (!e?.ready) return;
+    setMessage(null);
+    if (!noiseMeasured.current) {
+      setPhase("noise");
+      const silence = await e.measure(2);
+      setNoiseDb(Math.round(rmsDb(silence)));
+      noiseMeasured.current = true;
+    }
+    setPhase("countdown");
+    for (let n = 3; n >= 1; n--) {
+      setCountdown(n);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    setCountdown(0);
+    setWordPos(0);
+    setClipped(false);
+    e.start();
+    setPhase("recording");
+  }, []);
+
+  const next = useCallback(() => {
+    const p = phaseRef.current;
+    const i = idxRef.current;
+    if (p === "recording" || p === "paused") {
+      finishTake(sections[i].key);
+      if (i < sections.length - 1) {
+        setIdx(i + 1);
+        setWordPos(0);
+        engine.current!.start();
+        setPhase("recording");
+      } else {
+        setPhase("idle");
+      }
+    } else if (p === "idle" && i < sections.length - 1) {
+      setIdx(i + 1);
+      setWordPos(0);
+    }
+  }, [finishTake, sections]);
+
+  const retake = useCallback(() => {
+    const p = phaseRef.current;
+    if (p === "recording" || p === "paused") engine.current!.discard();
+    if (["recording", "paused", "idle"].includes(p)) void beginRecording();
+  }, [beginRecording]);
+
+  const togglePause = useCallback(() => {
+    const p = phaseRef.current;
+    if (p === "recording") {
+      engine.current!.pause();
+      setPhase("paused");
+    } else if (p === "paused") {
+      engine.current!.resume();
+      setPhase("recording");
+    }
+  }, []);
+
+  const toStart = useCallback(async () => {
+    if (!window.confirm("Zavržem posnetke te seje in začnem pri 1. odseku?")) return;
+    engine.current?.discard();
+    setPhase("idle");
+    await Promise.all([...uploads.current]);
+    const ids = [...sessionTakeIds.current];
+    if (ids.length) {
+      const r = await resetSessionAction(episode.id, ids);
+      if (!r.ok) setMessage(r.error ?? "Napaka");
+      setTakes((ts) => ts.map((t) => (ids.includes(t.id) ? { ...t, isCurrent: false } : t)));
+      sessionTakeIds.current = [];
+    }
+    setIdx(0);
+    setWordPos(0);
+  }, [episode.id]);
+
+  const stop = useCallback(async () => {
+    const p = phaseRef.current;
+    if (p === "recording" || p === "paused") finishTake(sections[idxRef.current].key);
+    setPhase("idle");
+    setMessage("Shranjujem posnetke …");
+    while (uploads.current.size) await Promise.all([...uploads.current]);
+    router.push(`/admin/studio/${episode.id}/objava`);
+  }, [episode.id, finishTake, router, sections]);
+
+  /* ---------- bližnjice ---------- */
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      const t = ev.target as HTMLElement;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
+      const map: Record<string, () => void> = {
+        r: () => phaseRef.current === "idle" && void beginRecording(),
+        R: () => phaseRef.current === "idle" && void beginRecording(),
+        " ": togglePause,
+        ArrowRight: next,
+        Backspace: retake,
+        Home: () => void toStart(),
+        Escape: () => void stop(),
+      };
+      const fn = map[ev.key];
+      if (fn) {
+        ev.preventDefault();
+        fn();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [beginRecording, next, retake, stop, toStart, togglePause]);
+
+  /* ---------- teleprompter in čas ---------- */
+  useEffect(() => {
+    if (phase !== "recording") return;
+    const t = window.setInterval(() => {
+      setElapsed((e) => e + 0.1);
+      if (autoScroll) setWordPos((w) => Math.min(words[idxRef.current].length, w + wpm / 600));
+    }, 100);
+    return () => window.clearInterval(t);
+  }, [phase, autoScroll, wpm, words]);
+
+  const currentWordRef = useRef<HTMLSpanElement>(null);
+  const currentSecRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    (currentWordRef.current ?? currentSecRef.current)?.scrollIntoView({
+      block: "center",
+      behavior: "smooth",
+    });
+  }, [idx, Math.floor(wordPos / 6)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ---------- preizkus mikrofona ---------- */
+  const testMic = async () => {
+    const e = engine.current;
+    if (!e?.ready || phase !== "idle") return;
+    setMicTest("recording");
+    const raw = await e.measure(10);
+    setMicTest("playing");
+    await e.play(normalizeTo(raw, e.sampleRate, -16));
+    setMicTest("idle");
+  };
+
+  const busy = phase === "noise" || phase === "countdown";
+  const recordedSeconds = elapsed;
+  const levelPct = Math.min(
+    100,
+    Math.max(0, ((20 * Math.log10(level.peak || 1e-5) + 60) / 60) * 100),
+  );
+
+  return (
+    <div className="studio">
+      <div className="studio-top">
+        <Link href={`/admin/pravljice/${episode.id}`}>← Nazaj</Link>
+        <strong style={{ fontSize: 16 }}>{episode.title}</strong>
+        <span
+          className="chip"
+          data-testid="rec-state"
+          style={{ background: phase === "recording" ? "#c0392b" : "#2c2953", color: "#fff" }}
+        >
+          {PHASE_LABEL[phase]}
+        </span>
+        <span>
+          Odsek {idx + 1} / {sections.length}
+        </span>
+        <span title="Čas posnetka proti ciljnemu">
+          {fmtTime(recordedSeconds)} / {fmtTime(props.targetSeconds)}
+        </span>
+        <label style={{ display: "flex", gap: 6, alignItems: "center", marginLeft: "auto" }}>
+          Mikrofon
+          <select
+            aria-label="Mikrofon"
+            value={micId}
+            disabled={phase !== "idle"}
+            onChange={(e) => {
+              setMicId(e.target.value);
+              void initMic(e.target.value || undefined);
+            }}
+            style={{
+              background: "#221f45",
+              color: "#f2efe6",
+              border: "1px solid #3b3870",
+              borderRadius: 6,
+              height: 30,
+            }}
+          >
+            <option value="">privzeti</option>
+            {mics.map((m) => (
+              <option key={m.deviceId} value={m.deviceId}>
+                {m.label || "mikrofon"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="meter" aria-label="Merilnik glasnosti">
+          <div style={{ width: `${levelPct}%` }} />
+        </div>
+        <button
+          type="button"
+          className="sbtn"
+          onClick={testMic}
+          disabled={phase !== "idle" || micTest !== "idle"}
+        >
+          {micTest === "recording"
+            ? "Snemam 10 s …"
+            : micTest === "playing"
+              ? "Predvajam …"
+              : "Preizkus mikrofona"}
+        </button>
+      </div>
+      {clipped || quiet || noiseDb != null || message ? (
+        <div
+          style={{ padding: "6px 20px", fontSize: 13, display: "flex", gap: 16, flexWrap: "wrap" }}
+        >
+          {noiseDb != null ? (
+            <span>
+              Šum ozadja: {noiseDb} dBFS{" "}
+              {noiseDb > -50 ? "· glasno ozadje, poišči tišji prostor" : "· v redu"}
+            </span>
+          ) : null}
+          {clipped ? (
+            <span style={{ color: "#ff8a80" }}>Signal je prerezan: odmakni se od mikrofona.</span>
+          ) : null}
+          {quiet ? (
+            <span style={{ color: "#f6c96b" }}>Pretiho: približaj se mikrofonu.</span>
+          ) : null}
+          {message ? <span>{message}</span> : null}
+          {uploading ? <span>Nalagam posnetek …</span> : null}
+        </div>
+      ) : phase === "noise" ? null : null}
+      {phase === "noise" ? (
+        <div style={{ padding: "6px 20px", fontSize: 13 }}>Šum ozadja: bodi tiho 2 sekundi …</div>
+      ) : null}
+
+      <div className="studio-body">
+        <div className="prompter" style={{ fontSize }}>
+          {sections.map((s, i) => (
+            <div
+              key={s.key}
+              ref={i === idx ? currentSecRef : undefined}
+              className={`sec ${i === idx ? "current" : i < idx ? "done" : ""}`}
+            >
+              <div className="sec-label">
+                {i + 1}. {s.label}
+              </div>
+              {i === idx
+                ? words[i].map((w, j) => (
+                    <span
+                      key={j}
+                      ref={j === Math.floor(wordPos) ? currentWordRef : undefined}
+                      className={j < Math.floor(wordPos) ? "w-read" : undefined}
+                    >
+                      {w}{" "}
+                    </span>
+                  ))
+                : s.text}
+            </div>
+          ))}
+        </div>
+        <aside className="studio-side">
+          <div
+            style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 1, color: "#b9b2f0" }}
+          >
+            Odseki
+          </div>
+          {sections.map((s, i) => (
+            <button
+              key={s.key}
+              type="button"
+              className={`sec-item ${i === idx ? "current" : ""}`}
+              disabled={phase !== "idle"}
+              onClick={() => {
+                setIdx(i);
+                setWordPos(0);
+              }}
+            >
+              <div>
+                {i + 1}. {s.label}
+              </div>
+              <div
+                data-testid={`sec-status-${s.key}`}
+                style={{ fontSize: 12, color: hasCurrent(s.key) ? "#7fd8a4" : "#8d89b8" }}
+              >
+                {plural(takeCount(s.key))}
+                {takes.some((t) => t.sectionKey === s.key && t.isCurrent && t.isStale)
+                  ? " · ni aktualen"
+                  : ""}
+              </div>
+            </button>
+          ))}
+          <label style={{ fontSize: 13, marginTop: 12 }}>
+            Velikost besedila: {fontSize} px
+            <input
+              type="range"
+              min={28}
+              max={36}
+              value={fontSize}
+              onChange={(e) => setFontSize(Number(e.target.value))}
+              style={{ width: "100%" }}
+            />
+          </label>
+          <label style={{ fontSize: 13 }}>
+            Hitrost: {wpm} besed/min
+            <input
+              type="range"
+              min={80}
+              max={150}
+              value={wpm}
+              onChange={(e) => setWpm(Number(e.target.value))}
+              style={{ width: "100%" }}
+            />
+          </label>
+          <label style={{ fontSize: 13, display: "flex", gap: 6 }}>
+            <input
+              type="checkbox"
+              checked={autoScroll}
+              onChange={(e) => setAutoScroll(e.target.checked)}
+            />
+            Samodejni pomik
+          </label>
+        </aside>
+      </div>
+
+      <div className="studio-btns">
+        <button
+          type="button"
+          className="sbtn rec"
+          onClick={() => void beginRecording()}
+          disabled={phase !== "idle"}
+        >
+          ● Snemaj <kbd>R</kbd>
+        </button>
+        <button
+          type="button"
+          className="sbtn"
+          onClick={togglePause}
+          disabled={phase !== "recording" && phase !== "paused"}
+        >
+          {phase === "paused" ? "Nadaljuj" : "Pavza"} <kbd>preslednica</kbd>
+        </button>
+        <button
+          type="button"
+          className="sbtn"
+          onClick={next}
+          disabled={busy || (idx >= sections.length - 1 && phase === "idle")}
+        >
+          Naslednji odsek <kbd>→</kbd>
+        </button>
+        <button
+          type="button"
+          className="sbtn"
+          onClick={retake}
+          disabled={busy || phase === "init" || phase === "error"}
+        >
+          Ponovi odsek <kbd>⌫</kbd>
+        </button>
+        <button type="button" className="sbtn" onClick={() => void toStart()} disabled={busy}>
+          Na začetek <kbd>Home</kbd>
+        </button>
+        <button type="button" className="sbtn" onClick={() => void stop()} disabled={busy}>
+          ■ Stop <kbd>Esc</kbd>
+        </button>
+        <span style={{ marginLeft: "auto", fontSize: 13, color: "#b9b2f0" }}>
+          Vsak odsek se shrani takoj; zaprt zavihek ne izgubi posnetih odsekov.
+        </span>
+      </div>
+      {countdown ? <div className="countdown">{countdown}</div> : null}
+    </div>
+  );
+}
