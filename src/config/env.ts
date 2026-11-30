@@ -25,6 +25,10 @@ const schema = z.object({
   ANTHROPIC_API_KEY: optionalString,
   ANTHROPIC_MODEL_WRITER: optionalString,
   ANTHROPIC_MODEL_FAST: optionalString,
+  ANTHROPIC_WRITER_EFFORT: z
+    .enum(["low", "medium", "high"])
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   OPENAI_API_KEY: optionalString,
   OPENAI_TRANSCRIBE_MODEL: optionalString,
   ABK_DEV_AUTH_SECRET: optionalString,
@@ -41,7 +45,7 @@ export type AppEnv = {
   narrators: string[];
   llm: "anthropic" | "fake";
   anthropicApiKey?: string;
-  models: { writer: string; fast: string };
+  models: { writer: string; fast: string; writerEffort: "low" | "medium" | "high" };
   transcription: "openai" | "fake";
   openaiApiKey?: string;
   transcribeModel: string;
@@ -75,6 +79,7 @@ export function parseEnv(source: Record<string, string | undefined>): AppEnv {
     models: {
       writer: e.ANTHROPIC_MODEL_WRITER ?? "claude-opus-5-5",
       fast: e.ANTHROPIC_MODEL_FAST ?? "claude-haiku-5-5",
+      writerEffort: e.ANTHROPIC_WRITER_EFFORT ?? "medium",
     },
     transcription: e.OPENAI_API_KEY ? "openai" : "fake",
     openaiApiKey: e.OPENAI_API_KEY,

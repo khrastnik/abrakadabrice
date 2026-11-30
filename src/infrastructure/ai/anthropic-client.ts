@@ -20,7 +20,7 @@ export class AnthropicLlmClient implements LlmClient {
 
   constructor(
     apiKey: string,
-    private models: { writer: string; fast: string },
+    private models: { writer: string; fast: string; writerEffort: "low" | "medium" | "high" },
   ) {
     this.client = new Anthropic({ apiKey });
   }
@@ -33,7 +33,8 @@ export class AnthropicLlmClient implements LlmClient {
       max_tokens: req.maxTokens,
       system: req.system,
       messages: [{ role: "user", content: req.prompt }],
-      output_config: { effort: req.tier === "strong" ? "high" : "low" },
+      // Merjeno 30. 11.: effort "high" = ~7k izhodnih žetonov (večina razmišljanje), 0,14 € na osnutek.
+      output_config: { effort: req.tier === "strong" ? this.models.writerEffort : "low" },
       ...(model.startsWith("claude-opus") || model.startsWith("claude-fable")
         ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
         : {}),
