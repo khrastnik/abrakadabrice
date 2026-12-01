@@ -68,5 +68,8 @@ describe("kakovost posnetka", () => {
       rateTake({ peakDb: -30, noiseDb: -70, speechDb: -38, snrDb: 32 }).notes.join(" "),
     ).toMatch(/pretih/i);
     expect(rateTake({ peakDb: -8, noiseDb: -58, speechDb: -22, snrDb: 36 }).level).toBe("ok");
+    expect(rateTake({ peakDb: -120, noiseDb: -200, speechDb: -200, snrDb: 0 }).notes).toEqual([
+      "Posnetek je tišina: mikrofon je bil utišan ali izklopljen.",
+    ]);
   });
 });

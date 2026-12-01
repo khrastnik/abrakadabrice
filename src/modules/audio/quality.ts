@@ -54,6 +54,9 @@ export function analyzeTake(samples: Float32Array, sampleRate: number): TakeMetr
 
 export function rateTake(m: TakeMetrics): TakeRating {
   const t = QUALITY_TARGETS;
+  if (m.peakDb < -100) {
+    return { level: "poor", notes: ["Posnetek je tišina: mikrofon je bil utišan ali izklopljen."] };
+  }
   const notes: string[] = [];
   let score = 2;
   if (m.peakDb > t.peakMax) {
