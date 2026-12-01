@@ -9,7 +9,13 @@ import { normalizeTo } from "@/modules/audio/assemble";
 import { peakDb, rmsDb } from "@/modules/audio/loudness";
 import { RecorderEngine, listMicrophones, type Level } from "@/ui/studio/recorder-engine";
 import { listPending, removePending, savePending, uploadTake } from "@/ui/studio/pending-takes";
-import { fmtTime, MIC_WAITING_HINT, micErrorMessage } from "@/ui/use-media-recorder";
+import {
+  DEAD_MIC_HINT,
+  fmtTime,
+  MIC_WAITING_HINT,
+  micErrorMessage,
+  SILENT_PEAK_DB,
+} from "@/ui/use-media-recorder";
 import { resetSessionAction } from "./actions";
 
 type TakeInfo = { id: string; sectionKey: string; isCurrent: boolean; isStale: boolean };
@@ -50,6 +56,8 @@ export function Studio(props: {
   const [clipped, setClipped] = useState(false);
   const [quiet, setQuiet] = useState(false);
   const [noiseDb, setNoiseDb] = useState<number | null>(null);
+  const [deadMic, setDeadMic] = useState(false);
+  const silentSince = useRef<number | null>(null);
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
   const [micId, setMicId] = useState<string>("");
   const [fontSize, setFontSize] = useState(32);
@@ -86,6 +94,15 @@ export function Studio(props: {
       e.onLevel = (l) => {
         setLevel(l);
         if (l.peak >= 0.99) setClipped(true);
+        // Digitalna tišina več kot 2 s = mikrofon je utišan na ravni sistema.
+        const peakDbNow = l.peak > 0 ? 20 * Math.log10(l.peak) : -300;
+        if (peakDbNow < SILENT_PEAK_DB) {
+          silentSince.current ??= performance.now();
+          if (performance.now() - silentSince.current > 2000) setDeadMic(true);
+        } else {
+          silentSince.current = null;
+          setDeadMic(false);
+        }
         const rec = phaseRef.current === "recording";
         const db = l.rms > 0 ? 20 * Math.log10(l.rms) : -100;
         if (rec && db < -45) {
@@ -96,7 +113,9 @@ export function Studio(props: {
           if (db >= -45) setQuiet(false);
         }
       };
+      e.onMuteChange = (m) => setDeadMic(m);
       await e.init(deviceId);
+      setDeadMic(e.trackMuted);
       window.clearTimeout(hint);
       setMessage(null);
       setMics(await listMicrophones());
@@ -148,6 +167,11 @@ export function Studio(props: {
       const e = engine.current!;
       const samples = e.stop();
       if (samples.length < e.sampleRate * 0.3) return;
+      if (peakDb(samples) < SILENT_PEAK_DB) {
+        setDeadMic(true);
+        setMessage("Posnetek je bil tišina, zato ni shranjen.");
+        return;
+      }
       const sr = e.sampleRate;
       const job = (async () => {
         const mp3 = encodeMp3(samples, sr, 128);
@@ -172,9 +196,18 @@ export function Studio(props: {
     const e = engine.current;
     if (!e?.ready) return;
     setMessage(null);
+    if (e.trackMuted) {
+      setDeadMic(true);
+      return;
+    }
     if (!noiseMeasured.current) {
       setPhase("noise");
       const silence = await e.measure(2);
+      if (peakDb(silence) < SILENT_PEAK_DB) {
+        setDeadMic(true);
+        setPhase("idle");
+        return;
+      }
       setNoiseDb(Math.round(rmsDb(silence)));
       noiseMeasured.current = true;
     }
@@ -372,6 +405,14 @@ export function Studio(props: {
               : "Preizkus mikrofona"}
         </button>
       </div>
+      {deadMic ? (
+        <div
+          role="alert"
+          style={{ padding: "10px 20px", background: "#7a1f1a", color: "#fff", fontSize: 14 }}
+        >
+          {DEAD_MIC_HINT}
+        </div>
+      ) : null}
       {clipped || quiet || noiseDb != null || message ? (
         <div
           style={{ padding: "6px 20px", fontSize: 13, display: "flex", gap: 16, flexWrap: "wrap" }}

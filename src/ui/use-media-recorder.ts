@@ -32,6 +32,11 @@ export function useMediaRecorder(maxSeconds = 120) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       setWaiting(false);
+      if (stream.getAudioTracks()[0]?.muted) {
+        stream.getTracks().forEach((t) => t.stop());
+        setError(DEAD_MIC_HINT);
+        return;
+      }
       const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
         ? "audio/webm;codecs=opus"
         : "";
@@ -103,3 +108,9 @@ export function micErrorMessage(e: unknown): string {
     return "Mikrofon uporablja druga aplikacija. Zapri jo in poskusi znova.";
   return "Mikrofon ni dosegljiv.";
 }
+
+/** Pod tem pragom je signal digitalna tišina (izklopljen ali utišan mikrofon). */
+export const SILENT_PEAK_DB = -100;
+
+export const DEAD_MIC_HINT =
+  "Mikrofon ne pošilja zvoka – Windows ali prenosnik ga je utišal. Preveri: 1) tipko za izklop mikrofona na prenosniku (ikona mikrofona, pogosto F4 ali F8), 2) Nastavitve Windows → Zasebnost in varnost → Mikrofon: vklopljen dostop, tudi za namizne aplikacije, 3) Nastavitve → Sistem → Zvok → Vhod: izbran pravi mikrofon, glasnost ni 0. Nato osveži stran.";

@@ -16,6 +16,13 @@ export class RecorderEngine {
     return this.ctx?.sampleRate ?? 48000;
   }
 
+  /** Windows/strojna oprema lahko sled „utiša“ (muted): brskalnik dobi samo ničle. */
+  get trackMuted(): boolean {
+    return this.stream?.getAudioTracks()[0]?.muted ?? false;
+  }
+
+  onMuteChange: (muted: boolean) => void = () => {};
+
   get ready() {
     return this.ctx !== null;
   }
@@ -31,6 +38,11 @@ export class RecorderEngine {
         autoGainControl: false,
       },
     });
+    const track = this.stream.getAudioTracks()[0];
+    if (track) {
+      track.onmute = () => this.onMuteChange(true);
+      track.onunmute = () => this.onMuteChange(false);
+    }
     this.ctx = new AudioContext({ latencyHint: "interactive" });
     await this.ctx.audioWorklet.addModule("/worklets/recorder.js");
     const src = this.ctx.createMediaStreamSource(this.stream);
