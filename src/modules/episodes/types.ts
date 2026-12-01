@@ -114,6 +114,9 @@ export type RecordingTake = {
   audioPath: string;
   durationS: number;
   peakDb: number | null;
+  noiseDb: number | null;
+  speechDb: number | null;
+  snrDb: number | null;
   isCurrent: boolean;
   isStale: boolean;
   createdAt: string;

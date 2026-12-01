@@ -14,7 +14,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const audio = form.get("audio");
   const sectionKey = String(form.get("sectionKey") ?? "") as SectionKey;
   const durationS = Number(form.get("durationS"));
-  const peakRaw = form.get("peakDb");
+  const num = (k: string) => {
+    const v = form.get(k);
+    return v == null || v === "" ? null : Number(v);
+  };
   if (!(audio instanceof Blob) || audio.size === 0) {
     return NextResponse.json({ error: "Ni posnetka" }, { status: 400 });
   }
@@ -29,7 +32,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         sectionKey,
         audio: await audio.arrayBuffer(),
         durationS,
-        peakDb: peakRaw == null ? null : Number(peakRaw),
+        peakDb: num("peakDb"),
+        noiseDb: num("noiseDb"),
+        speechDb: num("speechDb"),
+        snrDb: num("snrDb"),
       },
     );
     return NextResponse.json({ take });

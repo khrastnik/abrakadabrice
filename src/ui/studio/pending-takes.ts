@@ -11,6 +11,9 @@ export type PendingTake = {
   sectionKey: string;
   durationS: number;
   peakDb: number | null;
+  noiseDb?: number | null;
+  speechDb?: number | null;
+  snrDb?: number | null;
   blob: Blob;
   createdAt: number;
 };
@@ -35,14 +38,21 @@ export async function listPending(episodeId: string): Promise<[string, PendingTa
     .sort((a, b) => a[1].createdAt - b[1].createdAt);
 }
 
-export async function uploadTake(t: PendingTake): Promise<{ id: string } | null> {
+export async function uploadTake(
+  t: PendingTake,
+): Promise<{ id: string; noiseDb: number | null; snrDb: number | null } | null> {
   const fd = new FormData();
   fd.append("audio", t.blob, `${t.sectionKey}.mp3`);
   fd.append("sectionKey", t.sectionKey);
   fd.append("durationS", String(t.durationS));
-  if (t.peakDb != null) fd.append("peakDb", String(t.peakDb));
+  for (const k of ["peakDb", "noiseDb", "speechDb", "snrDb"] as const) {
+    const v = t[k];
+    if (v != null && Number.isFinite(v)) fd.append(k, String(v));
+  }
   const res = await fetch(`/api/admin/episodes/${t.episodeId}/takes`, { method: "POST", body: fd });
   if (!res.ok) return null;
-  const json = (await res.json()) as { take: { id: string } };
+  const json = (await res.json()) as {
+    take: { id: string; noiseDb: number | null; snrDb: number | null };
+  };
   return json.take;
 }

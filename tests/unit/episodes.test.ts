@@ -154,6 +154,9 @@ describe("cevovod osnutka", () => {
       audioPath: "takes/x.mp3",
       durationS: 30,
       peakDb: -3,
+      noiseDb: null,
+      speechDb: null,
+      snrDb: null,
       isCurrent: true,
       isStale: false,
     });

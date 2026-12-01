@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Section, SectionKey } from "@/modules/episodes/types";
 import { encodeMp3 } from "@/modules/audio/mp3";
 import { normalizeTo } from "@/modules/audio/assemble";
+import { highPass } from "@/modules/audio/filters";
+import { analyzeTake, rateTake, type TakeRating } from "@/modules/audio/quality";
 import { peakDb, rmsDb } from "@/modules/audio/loudness";
 import { RecorderEngine, listMicrophones, type Level } from "@/ui/studio/recorder-engine";
 import { listPending, removePending, savePending, uploadTake } from "@/ui/studio/pending-takes";
@@ -57,6 +59,11 @@ export function Studio(props: {
   const [quiet, setQuiet] = useState(false);
   const [noiseDb, setNoiseDb] = useState<number | null>(null);
   const [deadMic, setDeadMic] = useState(false);
+  const [lastQuality, setLastQuality] = useState<{
+    label: string;
+    rating: TakeRating;
+    text: string;
+  } | null>(null);
   const silentSince = useRef<number | null>(null);
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
   const [micId, setMicId] = useState<string>("");
@@ -173,13 +180,23 @@ export function Studio(props: {
         return;
       }
       const sr = e.sampleRate;
+      const metrics = analyzeTake(samples, sr);
+      const label = sections.find((x) => x.key === sectionKey)?.label ?? sectionKey;
+      setLastQuality({
+        label,
+        rating: rateTake(metrics),
+        text: `šum ${metrics.noiseDb} dB · govor/šum ${metrics.snrDb} dB · vrh ${metrics.peakDb} dB`,
+      });
       const job = (async () => {
         const mp3 = encodeMp3(samples, sr, 128);
         await savePending({
           episodeId: episode.id,
           sectionKey,
           durationS: samples.length / sr,
-          peakDb: peakDb(samples),
+          peakDb: metrics.peakDb,
+          noiseDb: metrics.noiseDb,
+          speechDb: metrics.speechDb,
+          snrDb: metrics.snrDb,
           blob: new Blob([mp3 as BlobPart], { type: "audio/mpeg" }),
           createdAt: Date.now(),
         });
@@ -188,7 +205,7 @@ export function Studio(props: {
       uploads.current.add(job);
       void job.finally(() => uploads.current.delete(job));
     },
-    [episode.id, flushPending],
+    [episode.id, flushPending, sections],
   );
 
   /* ---------- snemanje ---------- */
@@ -333,8 +350,14 @@ export function Studio(props: {
     if (!e?.ready || phase !== "idle") return;
     setMicTest("recording");
     const raw = await e.measure(10);
+    const m = analyzeTake(raw, e.sampleRate);
+    setLastQuality({
+      label: "Preizkus mikrofona",
+      rating: rateTake(m),
+      text: `šum ${m.noiseDb} dB · govor/šum ${m.snrDb} dB · vrh ${m.peakDb} dB`,
+    });
     setMicTest("playing");
-    await e.play(normalizeTo(raw, e.sampleRate, -16));
+    await e.play(normalizeTo(highPass(raw, e.sampleRate, 80), e.sampleRate, -16));
     setMicTest("idle");
   };
 
@@ -411,6 +434,33 @@ export function Studio(props: {
           style={{ padding: "10px 20px", background: "#7a1f1a", color: "#fff", fontSize: 14 }}
         >
           {DEAD_MIC_HINT}
+        </div>
+      ) : null}
+      {lastQuality ? (
+        <div
+          role="status"
+          data-testid="take-quality"
+          style={{
+            padding: "8px 20px",
+            fontSize: 13,
+            background:
+              lastQuality.rating.level === "good"
+                ? "#173d2a"
+                : lastQuality.rating.level === "ok"
+                  ? "#4a3a12"
+                  : "#5a1d18",
+          }}
+        >
+          <strong>
+            {lastQuality.label}:{" "}
+            {lastQuality.rating.level === "good"
+              ? "čist posnetek ✓"
+              : lastQuality.rating.level === "ok"
+                ? "sprejemljivo"
+                : "slaba kakovost"}
+          </strong>{" "}
+          · {lastQuality.text}
+          {lastQuality.rating.notes.length ? <> · {lastQuality.rating.notes.join(" ")}</> : null}
         </div>
       ) : null}
       {clipped || quiet || noiseDb != null || message ? (

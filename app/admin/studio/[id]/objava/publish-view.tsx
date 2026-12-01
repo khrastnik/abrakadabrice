@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { RecordingTake } from "@/modules/episodes/types";
 import { assembleEpisode, normalizeTo, TARGET_LUFS } from "@/modules/audio/assemble";
 import { integratedLoudness } from "@/modules/audio/loudness";
+import { highPass } from "@/modules/audio/filters";
+import { analyzeTake, rateTake, type TakeMetrics } from "@/modules/audio/quality";
 import { encodeMp3 } from "@/modules/audio/mp3";
 import { decodeToMono } from "@/ui/studio/recorder-engine";
 import { fmtTime } from "@/ui/use-media-recorder";
@@ -31,6 +33,27 @@ export function PublishView(props: {
     null,
   );
 
+  // Starejši posnetki nimajo shranjenih meritev: izmerimo jih v brskalniku.
+  const [measured, setMeasured] = useState<Record<string, TakeMetrics>>({});
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      for (const t of takes) {
+        if (t.noiseDb != null || cancelled) continue;
+        try {
+          const data = await (await fetch(t.url)).arrayBuffer();
+          const m = analyzeTake(await decodeToMono(data, SR), SR);
+          if (!cancelled) setMeasured((x) => ({ ...x, [t.id]: m }));
+        } catch {
+          // meritev ni nujna
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [takes]);
+
   const current = (key: string) => takes.find((t) => t.sectionKey === key && t.isCurrent);
   const missing = sections.filter((s) => {
     const c = current(s.key);
@@ -44,7 +67,8 @@ export function PublishView(props: {
     for (const s of sections) {
       const t = current(s.key)!;
       const data = await (await fetch(t.url)).arrayBuffer();
-      parts.push({ key: s.key, samples: await decodeToMono(data, SR) });
+      // 80 Hz visokoprepustni filter odstrani ropot (ventilator, miza) pred lepljenjem.
+      parts.push({ key: s.key, samples: highPass(await decodeToMono(data, SR), SR, 80) });
     }
     setStatus("Lepim in normaliziram …");
     await new Promise((r) => setTimeout(r, 0));
@@ -169,9 +193,7 @@ export function PublishView(props: {
                     Posnetek {t.takeNo} · {fmtTime(t.durationS)}
                   </label>
                   <audio controls preload="none" src={t.url} style={{ height: 32, flex: 1 }} />
-                  {t.peakDb != null && t.peakDb > -0.5 ? (
-                    <span className="chip chip-err">prerezan</span>
-                  ) : null}
+                  <QualityChip take={t} measured={measured[t.id]} />
                   {t.isStale ? <span className="chip chip-warn">ni aktualen</span> : null}
                 </div>
               ))}
@@ -224,8 +246,8 @@ export function PublishView(props: {
             Objavi v knjižnico
           </button>
           <div className="hint" style={{ flexBasis: "100%" }}>
-            Premori 0,6 s med odseki, 1,2 s pred ritualom in 2 s na koncu · normalizacija na −16
-            LUFS · MP3 mono 64 kbps.
+            Premori 0,6 s med odseki, 1,2 s pred ritualom in 2 s na koncu · filter 80 Hz ·
+            normalizacija na −16 LUFS · MP3 mono 64 kbps.
             {missing.length ? ` Manjka: ${missing.map((m) => m.label).join(", ")}.` : ""}
           </div>
           {preview ? (
@@ -249,5 +271,31 @@ export function PublishView(props: {
         </div>
       </main>
     </div>
+  );
+}
+
+function QualityChip({ take, measured }: { take: Take; measured?: TakeMetrics }) {
+  const m: TakeMetrics | undefined =
+    take.noiseDb != null && take.snrDb != null && take.speechDb != null && take.peakDb != null
+      ? { peakDb: take.peakDb, noiseDb: take.noiseDb, speechDb: take.speechDb, snrDb: take.snrDb }
+      : measured;
+  if (!m) return <span className="chip">merim …</span>;
+  const r = rateTake(m);
+  const cls =
+    r.level === "good" ? "chip chip-ok" : r.level === "ok" ? "chip chip-warn" : "chip chip-err";
+  const label = r.level === "good" ? "čist" : r.level === "ok" ? "sprejemljiv" : "slab";
+  return (
+    <span
+      className={cls}
+      title={[
+        `šum ${m.noiseDb} dB`,
+        `govor/šum ${m.snrDb} dB`,
+        `vrh ${m.peakDb} dB`,
+        ...r.notes,
+      ].join("\n")}
+      data-testid={`quality-${take.sectionKey}-${take.takeNo}`}
+    >
+      {label} · šum {m.noiseDb} dB · S/Š {m.snrDb} dB
+    </span>
   );
 }

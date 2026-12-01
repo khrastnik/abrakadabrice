@@ -28,7 +28,15 @@ async function refreshRecordedStatus(deps: StudioDeps, ep: Episode) {
 export async function recordTake(
   deps: StudioDeps,
   episodeId: string,
-  t: { sectionKey: SectionKey; audio: ArrayBuffer; durationS: number; peakDb: number | null },
+  t: {
+    sectionKey: SectionKey;
+    audio: ArrayBuffer;
+    durationS: number;
+    peakDb: number | null;
+    noiseDb?: number | null;
+    speechDb?: number | null;
+    snrDb?: number | null;
+  },
 ): Promise<RecordingTake> {
   const ep = await mustEpisode(deps.repo, episodeId);
   if (
@@ -57,6 +65,11 @@ export async function recordTake(
     audioPath: path,
     durationS: Math.round(t.durationS * 100) / 100,
     peakDb: t.peakDb != null && Number.isFinite(t.peakDb) ? Math.round(t.peakDb * 100) / 100 : null,
+    noiseDb:
+      t.noiseDb != null && Number.isFinite(t.noiseDb) ? Math.round(t.noiseDb * 100) / 100 : null,
+    speechDb:
+      t.speechDb != null && Number.isFinite(t.speechDb) ? Math.round(t.speechDb * 100) / 100 : null,
+    snrDb: t.snrDb != null && Number.isFinite(t.snrDb) ? Math.round(t.snrDb * 100) / 100 : null,
     isCurrent: true,
     isStale: false,
   });

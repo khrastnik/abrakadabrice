@@ -46,6 +46,7 @@ test("studio: 6 odsekov, ponovitev, zaprt zavihek, objava in glasnost", async ({
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("Odsek 2 / 6")).toBeVisible();
   await expect(status(page, "uvod")).toHaveText(/1 posnetek/, { timeout: 20000 });
+  await expect(page.getByTestId("take-quality")).toContainText(/Uvod: .*šum -?[0-9]/);
   await page.waitForTimeout(1200);
   await page.keyboard.press("ArrowRight");
   await expect(status(page, "tezava")).toHaveText(/1 posnetek/, { timeout: 20000 });
@@ -78,6 +79,7 @@ test("studio: 6 odsekov, ponovitev, zaprt zavihek, objava in glasnost", async ({
   await page2.keyboard.press("Escape");
   await expect(page2).toHaveURL(new RegExp(`/admin/studio/${id}/objava`), { timeout: 20000 });
   await expect(page2.getByTestId("take-ritual-1")).toBeVisible({ timeout: 20000 });
+  await expect(page2.getByTestId("quality-ritual-1")).toContainText(/šum -?[0-9]/);
 
   // Ponovi en odsek (Težava) iz poslušanja
   await page2.getByRole("link", { name: "Ponovi odsek Težava" }).click();
