@@ -38,8 +38,8 @@ export function step4(time: string, worldName: string): string {
   return `Pravljice bodo prihajale vsak večer ob ${time} v svetu »${worldName}«. Želiš drugo temo ali uro? Tapni spodaj. Vse ostalo, tudi ime otroka za večerni pozdrav, najdeš v MENIju.`;
 }
 
-export const NO_STORY_YET = (time: string) =>
-  `Prva pravljica še nastaja. Pošljem ti jo nocoj ob ${time}.`;
+export const NO_STORY_YET = (time: string, tomorrow = false) =>
+  `Prva pravljica še nastaja. Pošljem ti jo ${tomorrow ? "jutri" : "nocoj"} ob ${time}.`;
 
 export function chooseTheme(current: string | null): string {
   return current ? `Zdaj: »${current}«. Izberi drug svet pravljic:` : "Izberi svet pravljic:";

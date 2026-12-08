@@ -45,10 +45,10 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 - **Admin Družine** — seznam (zamaskirana številka, status, otroci, poslušanje), detajl (otroci s svetom in uro, dostave, privolitve, celoten pogovor, »Prikaži številko« v revizijsko sled, Ustavi). **Admin Dostava** — nocoj po urah, Dodeli, Pošlji zapadle, Simuliraj večer, **Simuliraj naslednji večer**.
 - Testi: 16 unit (onboarding v 1 tapu, ≤ 4 sporočila, omejitve WhatsAppa, »Začni: {svet}«, Druga tema zamenja nocojšnjo, Druga ura < 4 h od jutri, PRESKOČI/PAVZA/NADALJUJ, ZVOK, Dodaj otroka, IZBRIŠI, ponovni ZAČNI, cel dan s 3 otroki in STOP 1 min prej, dvojni zagon brez podvajanja, ponovitev, DST); e2e: landing → klepet → prva pravljica → predvajalnik → Druga tema → MENI/ime → simuliran večer → Pošlji kot zvok → STOP; tuja številka v drugem brskalniku zavrnjena.
 
-**Kaj moraš narediti ti, da dela na produkciji:**
-1. Vercel → Environment Variables → `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → secret / service_role) → Redeploy. Brez njega `/chat` pokaže napako 503.
-2. Admin → Nastavitve → »Najmanjša zaloga sveta za izbiro« na **1** (do bete ni 14 epizod).
-3. Objavi vsaj eno epizodo v svetu (pilot = številka 1), sicer prva pravljica pride »nocoj«.
+**Produkcija (8. 12., preverjeno v Chromu):** `SUPABASE_SERVICE_ROLE_KEY` nastavljen ✅, najmanjša zaloga = 1 ✅. Landing → /chat → privolitev → »Prva pravljica še nastaja« → Druga ura (20:00) → MENI → IZBRIŠI deluje; testna družina izbrisana. Popravek: po izbrani uri oz. po 21:45 besedila rečejo »jutri« namesto »nocoj« (test dodan).
+
+**Še odprto za lastnika:**
+1. Objavi vsaj eno epizodo v svetu (pilot = številka 1), sicer prva pravljica pride »nocoj«.
 
 **Odprto:** cron vsako minuto (Vercel Hobby dovoli le enkrat na dan, zunanji klic blokira zaščita deploymentov; do takrat gumbi v Dostavi), preverjanje številke s kodo (2FA), prava integracija z Meto (faza 9).
 

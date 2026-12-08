@@ -12,7 +12,9 @@ import {
   formatSlDate,
   LATEST_CHOICE,
   EARLIEST,
+  LATEST_SEND,
   localDate,
+  localTime,
   minutesOf,
   parseTime,
   TZ,
@@ -251,12 +253,19 @@ async function consent(ctx: Ctx, worldId: string | null, opts: { restart?: boole
   return sendStep4(ctx, child);
 }
 
+/** Je ura hhmm danes že mimo (ali je prepozno za pošiljanje)? Potem besedila rečejo »jutri«. */
+function isPastToday(ctx: Ctx, hhmm: string): boolean {
+  const nowMin = minutesOf(localTime(ctx.now()));
+  return nowMin >= minutesOf(hhmm) || nowMin > minutesOf(LATEST_SEND);
+}
+
 async function sendFirstStory(ctx: Ctx, child: Child) {
   const sched = await ctx.families.schedules.getByChild(child.id);
   const time = sched?.localTime ?? "19:30";
-  if (!child.currentWorldId) return send(ctx, { kind: "text", body: C.NO_STORY_YET(time) });
+  if (!child.currentWorldId)
+    return send(ctx, { kind: "text", body: C.NO_STORY_YET(time, isPastToday(ctx, time)) });
   const next = await nextEpisodeFor(ctx.repo, ctx.families, child.id, child.currentWorldId);
-  if (!next) return send(ctx, { kind: "text", body: C.NO_STORY_YET(time) });
+  if (!next) return send(ctx, { kind: "text", body: C.NO_STORY_YET(time, isPastToday(ctx, time)) });
   const today = localDate(ctx.now());
   const existing = await ctx.families.stories.getByChildDate(child.id, today);
   const story =
@@ -650,7 +659,7 @@ async function changeTime(ctx: Ctx, child: Child, hhmm: string) {
     const msToOld = new Date(tonight.scheduledFor).getTime() - ctx.now().getTime();
     if (msToOld < 4 * 3600e3) fromTomorrow = true;
     else await ctx.families.stories.update(tonight.id, { scheduledFor: zonedToUtc(today, hhmm) });
-  } else if (tonight) {
+  } else if (tonight || isPastToday(ctx, hhmm)) {
     fromTomorrow = true;
   }
   return send(ctx, { kind: "text", body: C.TIME_CHANGED(hhmm, fromTomorrow) });

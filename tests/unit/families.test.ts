@@ -224,6 +224,17 @@ describe("MENI in ukazi", () => {
     expect(bodyOf(await last(parent.id))).toContain("Zvezdni vlakec");
   });
 
+  it("po izbrani uri (pozno zvečer) besedila rečejo »jutri«, ne »nocoj«", async () => {
+    clock = new Date("2026-12-08T22:13:00Z"); // 23:13 v Ljubljani
+    const { parent } = await registerFromLanding(deps, { phone: "040 222 399" });
+    await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
+    const all = (await out(parent.id)).map((m) => bodyOf(m.payload)).join(" ");
+    expect(all).toContain("Pošljem ti jo jutri ob 19:30");
+    await handleInbound(deps, parent.id, { text: "URA" });
+    await handleInbound(deps, parent.id, { replyId: "time:20:00", title: "20:00" });
+    expect(bodyOf(await last(parent.id))).toContain("Od jutri");
+  });
+
   it("Druga ura: manj kot 4 ure do dostave velja od jutri", async () => {
     const parent = await activeParent("040 222 335");
     clock = new Date("2026-12-09T15:00:00Z"); // 16:00, dostava 19:30
