@@ -1,0 +1,112 @@
+import type { EngineDeps } from "./engine";
+import { deliverStory, isDelivering } from "./engine";
+import { defaultWorld, nextEpisodeFor } from "./library";
+import type { Story } from "./types";
+import { LATEST_SEND, localDate, localTime, minutesOf, zonedToUtc } from "./time";
+
+export type AssignResult = { date: string; assigned: number; skipped: { childId: string; reason: string }[] };
+
+/**
+ * Dnevna dodelitev (PRD: ob 15:30): vsak aktiven otrok dobi naslednjo objavljeno epizodo
+ * svojega sveta. Idempotentno: (child_id, delivery_date) je unikaten.
+ */
+export async function assignForDate(deps: EngineDeps, date: string): Promise<AssignResult> {
+  const settings = await deps.repo.settings.get();
+  const result: AssignResult = { date, assigned: 0, skipped: [] };
+  const fallbackWorld = await defaultWorld(deps.repo, settings.minWorldStock);
+  for (const child of await deps.families.children.listActive()) {
+    const skip = (reason: string) => result.skipped.push({ childId: child.id, reason });
+    const parent = await deps.families.parents.get(child.parentId);
+    if (!parent || !isDelivering(parent)) {
+      skip(`starš: ${parent?.status ?? "ne obstaja"}`);
+      continue;
+    }
+    if (await deps.families.stories.getByChildDate(child.id, date)) continue;
+    const sched = await deps.families.schedules.getByChild(child.id);
+    if (!sched || !sched.isActive) {
+      skip("brez urnika");
+      continue;
+    }
+    const scheduledFor = zonedToUtc(date, sched.localTime, sched.timezone);
+    if (sched.pausedUntil && sched.pausedUntil > scheduledFor) {
+      skip("premor");
+      continue;
+    }
+    const worldId = child.currentWorldId ?? fallbackWorld?.id;
+    if (!worldId) {
+      skip("ni sveta");
+      continue;
+    }
+    const next = await nextEpisodeFor(deps.repo, deps.families, child.id, worldId);
+    if (!next) {
+      skip("ni objavljenih epizod");
+      continue;
+    }
+    try {
+      await deps.families.stories.create({
+        parentId: parent.id,
+        childId: child.id,
+        episodeId: next.episode.id,
+        deliveryDate: date,
+        scheduledFor,
+        kind: next.episode.kind === "pilot" ? "pilot" : "regular",
+        isRepeat: next.isRepeat,
+        status: "assigned",
+      });
+      result.assigned++;
+    } catch (e) {
+      // Vzporeden zagon je že dodelil (unikaten ključ) – ni napaka.
+      if (!/duplicate key/.test((e as Error).message)) throw e;
+    }
+  }
+  return result;
+}
+
+export type SendResult = { sent: number; skipped: number; failed: number };
+
+/**
+ * Pošiljanje ob uri dostave. Pavza, STOP in status se preverijo tik pred pošiljanjem (PRD).
+ * `force` pošlje vse nocojšnje dodeljene takoj (admin: »Simuliraj večer«).
+ */
+export async function sendDue(deps: EngineDeps, opts: { force?: boolean } = {}): Promise<SendResult> {
+  const now = deps.now();
+  const today = localDate(now);
+  const result: SendResult = { sent: 0, skipped: 0, failed: 0 };
+  const due: Story[] = (await deps.families.stories.list({ date: today, status: "assigned" })).filter(
+    (s) => opts.force || s.scheduledFor <= now.toISOString(),
+  );
+  const tooLate = minutesOf(localTime(now)) > minutesOf(LATEST_SEND);
+  for (const story of due) {
+    const parent = await deps.families.parents.get(story.parentId);
+    const sched = await deps.families.schedules.getByChild(story.childId);
+    const paused = sched?.pausedUntil && sched.pausedUntil > now.toISOString();
+    if (!parent || !isDelivering(parent) || paused) {
+      await deps.families.stories.update(story.id, { status: paused ? "skipped" : "cancelled" });
+      result.skipped++;
+      continue;
+    }
+    if (tooLate && !opts.force) {
+      // Po 21:45 ne pošiljamo več; pravljica ostane v predvajalniku.
+      await deps.families.stories.update(story.id, { status: "failed" });
+      result.failed++;
+      continue;
+    }
+    try {
+      await deliverStory({ ...deps, parent }, story, "evening");
+      result.sent++;
+    } catch {
+      await deps.families.stories.update(story.id, { status: "failed" });
+      result.failed++;
+    }
+  }
+  return result;
+}
+
+/** Runner (cron vsako minuto): po 15:30 dodeli današnje, nato pošlje zapadle. */
+export async function runScheduler(deps: EngineDeps) {
+  const now = deps.now();
+  const today = localDate(now);
+  const assign = minutesOf(localTime(now)) >= minutesOf("15:30") ? await assignForDate(deps, today) : null;
+  const send = await sendDue(deps);
+  return { today, assign, send };
+}

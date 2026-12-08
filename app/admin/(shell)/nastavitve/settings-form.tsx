@@ -47,6 +47,23 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
         />
       </div>
       <div className="field">
+        <label className="lbl" htmlFor="minWorldStock">
+          Najmanjša zaloga sveta za izbiro
+        </label>
+        <input
+          id="minWorldStock"
+          name="minWorldStock"
+          type="number"
+          className="in"
+          style={{ width: 120 }}
+          defaultValue={settings.minWorldStock}
+        />
+        <div className="hint">
+          Svet je privzet ali v seznamu »Druga tema« šele pri toliko objavljenih epizodah (PRD: 14). Za
+          preizkus nastavi 1.
+        </div>
+      </div>
+      <div className="field">
         <label className="row" style={{ gap: 8 }}>
           <input type="checkbox" name="betaMode" defaultChecked={settings.betaMode} /> Beta način
           (brez plačila)

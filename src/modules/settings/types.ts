@@ -4,6 +4,8 @@ export type AppSettings = {
   betaMode: boolean;
   betaIgnoreTrial: boolean;
   teleprompterWpm: number;
+  /** Najmanjša zaloga objavljenih epizod, da je svet privzet ali v seznamu Druga tema (PRD: 14). */
+  minWorldStock: number;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -12,4 +14,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   betaMode: true,
   betaIgnoreTrial: true,
   teleprompterWpm: 110,
+  minWorldStock: 14,
 };

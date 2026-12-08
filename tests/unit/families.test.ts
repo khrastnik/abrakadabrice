@@ -1,0 +1,283 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { createMemoryRepo, createMemoryState } from "@/infrastructure/memory/memory-repo";
+import { createMemoryFamilyRepo } from "@/infrastructure/memory/family-repo";
+import { FakeWhatsAppClient, validatePayload } from "@/modules/whatsapp/client";
+import * as C from "@/modules/whatsapp/copy";
+import { handleInbound, norm, registerFromLanding, type EngineDeps } from "@/modules/families/engine";
+import { assignForDate, sendDue } from "@/modules/families/delivery";
+import { localDate, zonedToUtc, parseTime } from "@/modules/families/time";
+import { normalizePhone } from "@/modules/families/phone";
+import type { Repo } from "@/modules/repo";
+import type { FamilyRepo } from "@/modules/families/repo";
+import type { Message, WaPayload } from "@/modules/families/types";
+
+let repo: Repo;
+let families: FamilyRepo;
+let clock: Date;
+let deps: EngineDeps;
+
+async function publish(worldSlug: string, numbers: number[]) {
+  const world = (await repo.worlds.list()).find((w) => w.slug === worldSlug)!;
+  for (const n of numbers) {
+    const ep = await repo.episodes.create({
+      worldId: world.id,
+      kind: n === 1 ? "pilot" : "regular",
+      title: `${world.name} ${n}`,
+      teaser: `Napoved ${n}.`,
+      createdBy: "test",
+    });
+    await repo.episodes.update(ep.id, { status: "published", number: n, audioPath: `${world.id}/${ep.id}.mp3` });
+  }
+  return world;
+}
+
+const out = async (parentId: string): Promise<Message[]> =>
+  (await families.messages.list(parentId)).filter((m) => m.direction === "out");
+const last = async (parentId: string) => (await out(parentId)).at(-1)!.payload;
+const bodyOf = (p: WaPayload) => ("body" in p ? p.body : "");
+
+beforeEach(async () => {
+  const state = createMemoryState({ narrators: ["Maja"] });
+  repo = createMemoryRepo(state);
+  families = createMemoryFamilyRepo(state);
+  clock = new Date("2026-12-08T10:00:00Z"); // 11:00 v Ljubljani
+  deps = {
+    repo,
+    families,
+    wa: new FakeWhatsAppClient(families),
+    now: () => clock,
+    siteUrl: "https://test.local",
+    phonePepper: "pepper",
+  };
+  await repo.settings.update({ minWorldStock: 1 });
+});
+
+describe("čas in številke", () => {
+  it("Ljubljana: zimski in poletni čas", () => {
+    expect(zonedToUtc("2026-12-08", "19:30")).toBe("2026-12-08T18:30:00.000Z");
+    expect(zonedToUtc("2026-07-08", "19:30")).toBe("2026-07-08T17:30:00.000Z");
+    expect(zonedToUtc("2026-03-29", "19:30")).toBe("2026-03-29T17:30:00.000Z"); // dan prehoda
+    expect(zonedToUtc("2026-10-25", "19:30")).toBe("2026-10-25T18:30:00.000Z");
+    expect(localDate(new Date("2026-12-08T23:30:00Z"))).toBe("2026-12-09");
+    expect(parseTime("19.40")).toBe("19:40");
+    expect(parseTime("25:00")).toBeNull();
+  });
+  it("normalizira slovenske številke", () => {
+    expect(normalizePhone("040 123 456")).toBe("+38640123456");
+    expect(normalizePhone("+386 (40) 123-456")).toBe("+38640123456");
+    expect(normalizePhone("0043 664 1234567")).toBe("+436641234567");
+    expect(normalizePhone("123")).toBeNull();
+  });
+  it("ukazi so neobčutljivi na šumnike", () => {
+    expect(norm("preskoči!")).toBe("PRESKOCI");
+  });
+});
+
+describe("omejitve WhatsAppa (sprejemni kriterij)", () => {
+  it("vsi gumbi, vrstice, opisi in noge so znotraj omejitev", () => {
+    const payloads: WaPayload[] = [
+      { kind: "buttons", body: "x", footer: C.FOOTER_STOP, buttons: Object.values(C.BTN) as never },
+      { kind: "list", body: C.MENU_BODY, button: "Odpri meni", rows: C.MENU_ROWS("19:30") },
+      { kind: "list", body: "x", button: "Izberi uro", rows: [...C.TIMES.map((t) => ({ id: t, title: t })), { id: "o", title: "Druga ura (napišeš)" }] },
+      { kind: "buttons", body: "x", footer: C.FOOTER_EVENING, buttons: [C.BTN.sendAudio, C.BTN.otherTheme] },
+    ];
+    for (const p of payloads) {
+      const errs = validatePayload({ ...p, buttons: "buttons" in p ? p.buttons.slice(0, 3) : undefined } as WaPayload);
+      expect(errs).toEqual([]);
+    }
+    for (const b of Object.values(C.BTN)) expect([...b.title].length).toBeLessThanOrEqual(20);
+    expect(validatePayload({ kind: "buttons", body: "x", buttons: [{ id: "a", title: "x".repeat(21) }] })).not.toEqual([]);
+  });
+});
+
+describe("onboarding v enem tapu", () => {
+  it("od pozdrava do prve pravljice je en tap; največ 4 odhodna sporočila", async () => {
+    await publish("sepetajoci-gozd", [1, 2, 3]);
+    const { parent } = await registerFromLanding(deps, { phone: "040 111 222" });
+    const greet = await last(parent.id);
+    expect(greet.kind).toBe("buttons");
+    expect(bodyOf(greet)).toContain("19:30");
+    expect(bodyOf(greet)).not.toMatch(/\bAI\b/);
+    await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: C.BTN.consentYes.title });
+    const msgs = await out(parent.id);
+    expect(msgs.length).toBeLessThanOrEqual(4);
+    expect(msgs[1].payload.kind).toBe("cta");
+    expect(bodyOf(msgs[1].payload)).toContain("Tvoja prva pravljica: »Šepetajoči gozd 1«");
+    expect(msgs[2].payload.kind).toBe("buttons");
+    const consents = await families.consents.list(parent.id);
+    expect(consents[0]).toMatchObject({ granted: true, consentVersion: C.CONSENT_VERSION });
+    expect(consents[0].consentText).toContain("Živjo!");
+    expect((await families.parents.get(parent.id))!.status).toBe("beta");
+    const [child] = await families.children.list(parent.id);
+    expect(child.nickname).toBeNull();
+    expect((await families.progress.get(child.id, child.currentWorldId!))!.nextNumber).toBe(2);
+    // Nobeno sporočilo ne sprašuje za ime
+    for (const m of msgs) expect(bodyOf(m.payload)).not.toMatch(/Kako je ime/);
+  });
+
+  it("»Začni: {svet}« izbere svet in ga omeni v pozdravu; neznan svet uporabi privzetega", async () => {
+    await publish("zmajev-dol", [1]);
+    await publish("sepetajoci-gozd", [1, 2]);
+    const { parent } = await registerFromLanding(deps, { phone: "040 111 223", worldSlug: "zmajev-dol" });
+    expect(bodyOf(await last(parent.id))).toContain("iz sveta »Zmajev dol«");
+    await handleInbound(deps, parent.id, { text: "da" });
+    const [child] = await families.children.list(parent.id);
+    expect((await repo.worlds.get(child.currentWorldId!))!.slug).toBe("zmajev-dol");
+
+    const other = await registerFromLanding(deps, { phone: "040 111 224" });
+    await handleInbound(deps, other.parent.id, { text: "Začni: Neobstoječi svet" });
+    expect(bodyOf(await last(other.parent.id))).not.toContain("iz sveta");
+  });
+
+  it("brez objavljene epizode pove, da pravljica pride nocoj", async () => {
+    const { parent } = await registerFromLanding(deps, { phone: "040 111 225" });
+    await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
+    expect((await out(parent.id)).map((m) => bodyOf(m.payload)).join(" ")).toContain("Prva pravljica še nastaja");
+  });
+
+  it("STOP pred privolitvijo takoj odjavi", async () => {
+    const { parent } = await registerFromLanding(deps, { phone: "040 111 226" });
+    await handleInbound(deps, parent.id, { text: "stop" });
+    expect((await families.parents.get(parent.id))!.status).toBe("stopped");
+    expect(bodyOf(await last(parent.id))).toBe(C.STOPPED);
+  });
+});
+
+describe("MENI in ukazi", () => {
+  async function activeParent(phone = "040 222 333") {
+    await publish("sepetajoci-gozd", [1, 2, 3]);
+    await publish("zvezdni-vlakec", [1, 2]);
+    const { parent } = await registerFromLanding(deps, { phone });
+    await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
+    return parent;
+  }
+
+  it("ime samo prek MENIja; brez imena večerno sporočilo uporabi »malček«", async () => {
+    const parent = await activeParent();
+    clock = new Date("2026-12-09T14:00:00Z"); // naslednji dan 15:00
+    await assignForDate(deps, "2026-12-09");
+    clock = new Date("2026-12-09T18:31:00Z");
+    await sendDue(deps);
+    expect(bodyOf(await last(parent.id))).toMatch(/^Lahko noč, malček!/);
+    await handleInbound(deps, parent.id, { text: "MENI" });
+    expect((await last(parent.id)).kind).toBe("list");
+    await handleInbound(deps, parent.id, { replyId: "menu:name", title: "Ime otroka" });
+    await handleInbound(deps, parent.id, { text: "Zala" });
+    expect(bodyOf(await last(parent.id))).toContain("Lahko noč, Zala!");
+    await handleInbound(deps, parent.id, { replyId: "menu:name", title: "Ime otroka" });
+    await handleInbound(deps, parent.id, { text: "www.spam.si" });
+    expect(bodyOf(await last(parent.id))).toBe(C.NAME_INVALID);
+  });
+
+  it("Druga tema iz večernega sporočila zamenja še neposlano nocojšnjo epizodo", async () => {
+    const parent = await activeParent("040 222 334");
+    clock = new Date("2026-12-09T14:40:00Z"); // 15:40
+    await assignForDate(deps, "2026-12-09");
+    const [child] = await families.children.list(parent.id);
+    const before = await families.stories.getByChildDate(child.id, "2026-12-09");
+    const vlak = (await repo.worlds.list()).find((w) => w.slug === "zvezdni-vlakec")!;
+    await handleInbound(deps, parent.id, { replyId: C.BTN.otherTheme.id, title: "Druga tema" });
+    expect((await last(parent.id)).kind).toBe("list");
+    await handleInbound(deps, parent.id, { replyId: `theme:${vlak.id}`, title: vlak.name });
+    const after = await families.stories.getByChildDate(child.id, "2026-12-09");
+    expect(after!.episodeId).not.toBe(before!.episodeId);
+    expect((await repo.episodes.get(after!.episodeId))!.worldId).toBe(vlak.id);
+    expect(bodyOf(await last(parent.id))).toContain("Zvezdni vlakec");
+  });
+
+  it("Druga ura: manj kot 4 ure do dostave velja od jutri", async () => {
+    const parent = await activeParent("040 222 335");
+    clock = new Date("2026-12-09T15:00:00Z"); // 16:00, dostava 19:30
+    await assignForDate(deps, "2026-12-09");
+    await handleInbound(deps, parent.id, { text: "URA" });
+    await handleInbound(deps, parent.id, { replyId: "time:20:30", title: "20:30" });
+    expect(bodyOf(await last(parent.id))).toContain("Od jutri");
+    const [child] = await families.children.list(parent.id);
+    expect((await families.schedules.getByChild(child.id))!.localTime).toBe("20:30");
+  });
+
+  it("PRESKOČI, PAVZA in NADALJUJ", async () => {
+    const parent = await activeParent("040 222 336");
+    clock = new Date("2026-12-09T14:40:00Z");
+    await assignForDate(deps, "2026-12-09");
+    await handleInbound(deps, parent.id, { text: "preskoči" });
+    const [child] = await families.children.list(parent.id);
+    expect((await families.stories.getByChildDate(child.id, "2026-12-09"))!.status).toBe("skipped");
+    await handleInbound(deps, parent.id, { text: "pavza" });
+    await handleInbound(deps, parent.id, { replyId: "pause:3", title: "3 dni" });
+    expect((await families.schedules.getByChild(child.id))!.pausedUntil).toBe(zonedToUtc("2026-12-12", "00:00"));
+    const r = await assignForDate(deps, "2026-12-10");
+    expect(r.skipped.map((s) => s.reason)).toContain("premor");
+    await handleInbound(deps, parent.id, { text: "nadaljuj" });
+    expect((await families.schedules.getByChild(child.id))!.pausedUntil).toBeNull();
+  });
+
+  it("ZVOK pošlje zvočno sporočilo; Dodaj otroka; IZBRIŠI izbriše profil", async () => {
+    const parent = await activeParent("040 222 337");
+    await handleInbound(deps, parent.id, { text: "zvok" });
+    const audio = await last(parent.id);
+    expect(audio.kind).toBe("audio");
+    await handleInbound(deps, parent.id, { replyId: "menu:addchild", title: "Dodaj otroka" });
+    expect(await families.children.list(parent.id)).toHaveLength(2);
+    await handleInbound(deps, parent.id, { text: "izbriši" });
+    await handleInbound(deps, parent.id, { replyId: C.BTN.deleteYes.id, title: "Da" });
+    expect(await families.parents.get(parent.id)).toBeNull();
+  });
+
+  it("ponovni ZAČNI po STOP zahteva novo privolitev", async () => {
+    const parent = await activeParent("040 222 338");
+    await handleInbound(deps, parent.id, { text: "STOP" });
+    await handleInbound(deps, parent.id, { text: "začni" });
+    expect((await last(parent.id)).kind).toBe("buttons");
+    await handleInbound(deps, parent.id, { replyId: C.BTN.restartYes.id, title: "Da, nadaljuj" });
+    expect((await families.parents.get(parent.id))!.status).toBe("beta");
+    expect((await families.consents.list(parent.id)).filter((c) => !c.revokedAt)).toHaveLength(1);
+  });
+});
+
+describe("dostava (celoten dan)", () => {
+  it("vsak veljaven otrok dobi natanko eno predlogo; STOP tik pred dostavo prepreči pošiljanje; dvojni zagon brez podvajanja", async () => {
+    await publish("sepetajoci-gozd", [1, 2, 3, 4]);
+    const ids: string[] = [];
+    for (const p of ["040 300 001", "040 300 002", "040 300 003"]) {
+      const { parent } = await registerFromLanding(deps, { phone: p });
+      await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
+      ids.push(parent.id);
+    }
+    await handleInbound(deps, ids[1], { text: "pavza" });
+    await handleInbound(deps, ids[1], { replyId: "pause:7", title: "7 dni" });
+    clock = new Date("2026-12-09T14:30:00Z");
+    const a1 = await assignForDate(deps, "2026-12-09");
+    const a2 = await assignForDate(deps, "2026-12-09");
+    expect(a1.assigned).toBe(2);
+    expect(a2.assigned).toBe(0);
+    clock = new Date("2026-12-09T18:29:00Z"); // 19:29
+    await handleInbound(deps, ids[2], { text: "STOP" });
+    clock = new Date("2026-12-09T18:30:30Z");
+    const s1 = await sendDue(deps);
+    const s2 = await sendDue(deps);
+    expect(s1.sent).toBe(1);
+    expect(s2.sent).toBe(0);
+    const evenings = (await out(ids[0])).filter((m) => m.payload.kind === "template");
+    expect(evenings).toHaveLength(1);
+    expect(bodyOf(evenings[0].payload)).toContain("»Šepetajoči gozd 2«");
+    expect((await out(ids[2])).filter((m) => m.payload.kind === "template")).toHaveLength(0);
+  });
+
+  it("otrok nikoli ne dobi iste epizode dvakrat; ob koncu zaloge ponovitev z oznako", async () => {
+    await publish("sepetajoci-gozd", [1, 2]);
+    const { parent } = await registerFromLanding(deps, { phone: "040 400 001" });
+    await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
+    const seen: string[] = [];
+    for (const day of ["2026-12-09", "2026-12-10", "2026-12-11"]) {
+      clock = new Date(`${day}T14:40:00Z`);
+      await assignForDate(deps, day);
+      clock = new Date(`${day}T18:31:00Z`);
+      await sendDue(deps);
+      const msg = (await out(parent.id)).filter((m) => m.payload.kind === "template").at(-1)!;
+      seen.push(bodyOf(msg.payload));
+    }
+    expect(seen[0]).toContain("»Šepetajoči gozd 2«");
+    expect(seen[1]).toContain("Ponovitev");
+  });
+});

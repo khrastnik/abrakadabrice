@@ -1,0 +1,79 @@
+import type {
+  Child,
+  Consent,
+  Conversation,
+  FeedbackInput,
+  ListenEvent,
+  Message,
+  Parent,
+  PlayerToken,
+  Progress,
+  Schedule,
+  Story,
+  StoryStatus,
+} from "./types";
+
+export type StoryFilter = {
+  date?: string;
+  parentId?: string;
+  childId?: string;
+  status?: StoryStatus;
+};
+
+/**
+ * Podatki družin in dostave. Strežniški dostop (service role) za javne poti
+ * (landing, klepet, predvajalnik, runner); admin uporablja isti vmesnik s svojo sejo.
+ */
+export interface FamilyRepo {
+  parents: {
+    list(): Promise<Parent[]>;
+    get(id: string): Promise<Parent | null>;
+    getByPhone(phoneE164: string): Promise<Parent | null>;
+    create(p: Omit<Parent, "id" | "createdAt">): Promise<Parent>;
+    update(id: string, patch: Partial<Omit<Parent, "id" | "createdAt">>): Promise<Parent>;
+    /** Izbris starša z vsemi podatki (kaskadno); privolitve ostanejo anonimne. */
+    remove(id: string): Promise<void>;
+  };
+  children: {
+    list(parentId: string): Promise<Child[]>;
+    listActive(): Promise<Child[]>;
+    get(id: string): Promise<Child | null>;
+    create(c: Omit<Child, "id" | "createdAt">): Promise<Child>;
+    update(id: string, patch: Partial<Omit<Child, "id" | "parentId" | "createdAt">>): Promise<Child>;
+  };
+  schedules: {
+    getByChild(childId: string): Promise<Schedule | null>;
+    upsert(s: Omit<Schedule, "id">): Promise<Schedule>;
+  };
+  conversations: {
+    get(parentId: string): Promise<Conversation | null>;
+    save(c: Omit<Conversation, "updatedAt">): Promise<Conversation>;
+  };
+  consents: {
+    create(c: Omit<Consent, "id" | "createdAt" | "revokedAt">): Promise<Consent>;
+    list(parentId: string): Promise<Consent[]>;
+    revokeAll(parentId: string): Promise<void>;
+  };
+  progress: {
+    get(childId: string, worldId: string): Promise<Progress | null>;
+    save(p: Progress): Promise<Progress>;
+  };
+  stories: {
+    get(id: string): Promise<Story | null>;
+    getByChildDate(childId: string, date: string): Promise<Story | null>;
+    list(filter: StoryFilter): Promise<Story[]>;
+    create(s: Omit<Story, "id" | "createdAt" | "updatedAt">): Promise<Story>;
+    update(id: string, patch: Partial<Pick<Story, "episodeId" | "scheduledFor" | "status" | "isRepeat" | "kind">>): Promise<Story>;
+  };
+  tokens: {
+    create(t: Omit<PlayerToken, "id" | "lastUsedAt">): Promise<PlayerToken>;
+    getByHash(hash: string): Promise<PlayerToken | null>;
+    touch(id: string): Promise<void>;
+  };
+  messages: {
+    create(m: Omit<Message, "id" | "createdAt">): Promise<Message>;
+    list(parentId: string, sinceIso?: string): Promise<Message[]>;
+  };
+  listen: { create(e: ListenEvent): Promise<void> };
+  feedback: { create(f: FeedbackInput): Promise<void> };
+}

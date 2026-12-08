@@ -1,0 +1,176 @@
+export type ParentStatus =
+  | "onboarding"
+  | "trial"
+  | "beta"
+  | "active"
+  | "past_due"
+  | "paused"
+  | "stopped"
+  | "unreachable"
+  | "deleted";
+
+export const PARENT_STATUS_LABEL: Record<ParentStatus, string> = {
+  onboarding: "onboarding",
+  trial: "preizkus",
+  beta: "beta",
+  active: "aktiven",
+  past_due: "neplačano",
+  paused: "premor",
+  stopped: "odjavljen",
+  unreachable: "nedosegljiv",
+  deleted: "izbrisan",
+};
+
+/** Statusi, pri katerih dostava teče (PRD: Življenjski cikel). */
+export const DELIVERING_STATUSES: ParentStatus[] = ["trial", "beta", "active", "past_due"];
+
+export type Parent = {
+  id: string;
+  phoneE164: string | null;
+  phoneHash: string | null;
+  displayName: string | null;
+  timezone: string;
+  status: ParentStatus;
+  source: string | null;
+  trialEndsAt: string | null;
+  stoppedAt: string | null;
+  createdAt: string;
+};
+
+export type Child = {
+  id: string;
+  parentId: string;
+  nickname: string | null;
+  position: number;
+  isActive: boolean;
+  currentWorldId: string | null;
+  createdAt: string;
+};
+
+export type Schedule = {
+  id: string;
+  parentId: string;
+  childId: string;
+  localTime: string; // HH:MM
+  timezone: string;
+  isActive: boolean;
+  pausedUntil: string | null;
+};
+
+export type Conversation = {
+  parentId: string;
+  state: string;
+  childId: string | null;
+  stepVersion: number;
+  errorCount: number;
+  context: Record<string, unknown>;
+  updatedAt: string;
+};
+
+export type Consent = {
+  id: string;
+  parentId: string | null;
+  phoneHash: string | null;
+  granted: boolean;
+  consentText: string;
+  consentVersion: string;
+  source: string | null;
+  wamid: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+};
+
+export type Progress = {
+  childId: string;
+  worldId: string;
+  nextNumber: number;
+  lastEpisodeId: string | null;
+};
+
+export type StoryStatus =
+  | "assigned"
+  | "sent"
+  | "delivered"
+  | "listened"
+  | "failed"
+  | "skipped"
+  | "cancelled";
+
+export type Story = {
+  id: string;
+  parentId: string;
+  childId: string;
+  episodeId: string;
+  deliveryDate: string; // YYYY-MM-DD (Europe/Ljubljana)
+  scheduledFor: string; // ISO UTC
+  kind: "pilot" | "regular" | "special";
+  isRepeat: boolean;
+  status: StoryStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PlayerToken = {
+  id: string;
+  tokenHash: string;
+  parentId: string | null;
+  storyId: string | null;
+  childId: string | null;
+  episodeId: string;
+  isTest: boolean;
+  expiresAt: string;
+  lastUsedAt: string | null;
+};
+
+export type WaButton = { id: string; title: string };
+export type WaListRow = { id: string; title: string; description?: string };
+
+/** Vsebina WhatsApp sporočila (enaka oblika za simulacijo in pravi API v fazi 9). */
+export type WaPayload =
+  | { kind: "text"; body: string }
+  | { kind: "buttons"; body: string; footer?: string; buttons: WaButton[] }
+  | { kind: "list"; body: string; button: string; rows: WaListRow[]; footer?: string }
+  | { kind: "cta"; body: string; label: string; url: string; footer?: string }
+  | {
+      kind: "template";
+      template: string;
+      body: string;
+      footer: string;
+      url: { label: string; url: string };
+      buttons: WaButton[];
+    }
+  | { kind: "audio"; url: string; title: string }
+  /** Dohodno: tap gumba ali izbira vrstice seznama. */
+  | { kind: "reply"; id: string; title: string };
+
+export type Message = {
+  id: string;
+  parentId: string;
+  direction: "in" | "out";
+  type: WaPayload["kind"];
+  templateName: string | null;
+  providerMessageId: string | null;
+  status: string | null;
+  body: string | null;
+  payload: WaPayload;
+  createdAt: string;
+};
+
+export type ListenEvent = {
+  storyId: string | null;
+  tokenId: string;
+  parentId: string | null;
+  event: string;
+  positionS: number | null;
+};
+
+export type FeedbackInput = {
+  parentId: string | null;
+  childId: string | null;
+  storyId: string | null;
+  episodeId: string | null;
+  source: "player" | "whatsapp";
+  rating: number | null;
+  reasons: string[];
+  text: string | null;
+};

@@ -1,0 +1,113 @@
+/**
+ * Besedila za starše (PRD: WhatsApp onboarding, Meni in ukazi, Dnevno sporočilo).
+ * Pravila: brez omembe AI, ton „ti“, največ en emoji v besedilu, omejitve dolžine WhatsAppa.
+ */
+export const CONSENT_VERSION = "wa-v2.3";
+
+export const BTN = {
+  consentYes: { id: "consent:v1:yes", title: "Da, začni ✨" },
+  howItWorks: { id: "consent:v1:how", title: "Kako deluje?" },
+  otherTheme: { id: "menu:theme", title: "Druga tema" },
+  otherTime: { id: "menu:time", title: "Druga ura" },
+  sendAudio: { id: "story:audio", title: "Pošlji kot zvok" },
+  restartYes: { id: "restart:v1:yes", title: "Da, nadaljuj" },
+  restartFresh: { id: "restart:v1:fresh", title: "Začniva znova" },
+  pause3: { id: "pause:3", title: "3 dni" },
+  pause7: { id: "pause:7", title: "7 dni" },
+  pauseUntil: { id: "pause:until", title: "Do preklica" },
+  deleteYes: { id: "delete:yes", title: "Da, izbriši vse" },
+  deleteNo: { id: "delete:no", title: "Prekliči" },
+} as const;
+
+export const FOOTER_STOP = "Ustaviš z besedo STOP";
+export const FOOTER_EVENING = "Ustavi: STOP · Nastavitve: MENI";
+
+export function greeting(time: string, worldName: string | null): string {
+  const world = worldName ? ` iz sveta »${worldName}«` : "";
+  return `Živjo! ✨ Sem Abrakadabrica. Vsak večer ob ${time} ti pošljem novo 5-minutno zvočno pravljico${world}, posneto z živim glasom. Temo in uro lahko kadarkoli spremeniš. Podatki: abrakadabrica.si/zasebnost.`;
+}
+
+export const HOW_IT_WORKS =
+  "Vsak večer dobiš povezavo do nove 5-minutne pravljice, ki jo posnamemo sami. Poslušaš jo v brskalniku ali kot zvok v WhatsAppu, brez aplikacije in gesla.";
+
+export function firstStory(title: string, teaser: string): string {
+  return `🌙 Tvoja prva pravljica: »${title}« ${teaser} Raje poslušaš v WhatsAppu? Napiši ZVOK.`;
+}
+
+export function step4(time: string, worldName: string): string {
+  return `Pravljice bodo prihajale vsak večer ob ${time} v svetu »${worldName}«. Želiš drugo temo ali uro? Tapni spodaj. Vse ostalo, tudi ime otroka za večerni pozdrav, najdeš v MENIju.`;
+}
+
+export const NO_STORY_YET = (time: string) =>
+  `Prva pravljica še nastaja. Pošljem ti jo nocoj ob ${time}.`;
+
+export function chooseTheme(current: string | null): string {
+  return current ? `Zdaj: »${current}«. Izberi drug svet pravljic:` : "Izberi svet pravljic:";
+}
+export const THEME_CHANGED = (time: string, world: string) =>
+  `Odlično ✓ Naslednja pravljica ob ${time} bo že iz sveta »${world}«.`;
+export const NO_OTHER_THEMES = "Drugi svetovi še nastajajo. Ko bodo pripravljeni, jih najdeš tukaj.";
+
+export const TIMES = ["18:30", "19:00", "19:15", "19:30", "19:45", "20:00", "20:15", "20:30", "21:00"];
+export const chooseTime = (current: string) => `Zdaj prihaja ob ${current}. Izberi novo uro.`;
+export const TIME_OTHER_PROMPT = "Napiši uro med 18:00 in 21:30, npr. 19.40.";
+export const TIME_CHANGED = (time: string, fromTomorrow: boolean) =>
+  fromTomorrow
+    ? `Velja ✓ Od jutri prihajajo pravljice ob ${time}.`
+    : `Velja ✓ Od nocoj prihajajo pravljice ob ${time}.`;
+export const TIME_INVALID = "Te ure ne razumem. Napiši uro med 18:00 in 21:30, npr. 19.40.";
+
+export function evening(name: string | null, title: string, teaser: string): string {
+  return `Lahko noč, ${name ?? "malček"}! 🌙 Nocošnja pravljica se imenuje »${title}«. ${teaser} Udobno se namestita in pritisnita spodnji gumb.`;
+}
+
+export const MENU_BODY = "Kaj želiš urediti?";
+export const MENU_ROWS = (time: string) => [
+  { id: "menu:skip", title: "Preskoči nocoč", description: "Nocoč ne pošljem pravljice" },
+  { id: "menu:pause", title: "Premor", description: "Ustavim pravljice za nekaj dni" },
+  { id: "menu:time", title: "Druga ura", description: `Zdaj: ${time}` },
+  { id: "menu:theme", title: "Druga tema", description: "Izberi drug svet pravljic" },
+  { id: "menu:name", title: "Ime otroka", description: "Za pozdrav v večernem sporočilu" },
+  { id: "menu:addchild", title: "Dodaj otroka", description: "Pravljice za še enega otroka" },
+  { id: "menu:feedback", title: "Kako nam gre?", description: "Povej, kaj ti je všeč in kaj ne" },
+  { id: "menu:help", title: "Pomoč in kontakt", description: "Pogosta vprašanja in e-pošta" },
+  { id: "menu:stop", title: "Odjava", description: "Ustavim vsa sporočila" },
+  { id: "menu:delete", title: "Izbriši podatke", description: "Trajno izbrišem profil in pravljice" },
+];
+
+export const SKIPPED = (time: string) => `Nocoč bo tiho. Jutri spet ob ${time}.`;
+export const NOTHING_TO_SKIP = "Nocoj ni načrtovane pravljice.";
+export const PAUSE_ASK = "Za koliko časa ustavim pravljice?";
+export const PAUSED = (until: string | null) =>
+  until
+    ? `Premor do ${until}. Potem pravljice spet prihajajo same.`
+    : "Premor do preklica. Ko želiš nadaljevati, napiši NADALJUJ.";
+export const RESUMED = (time: string) => `Lepo ✓ Pravljice spet prihajajo vsak večer ob ${time}.`;
+export const NAME_ASK = "Napiši ime ali vzdevek otroka.";
+export const NAME_SAVED = (name: string) => `Hvala! Zvečer: »Lahko noč, ${name}! 🌙 …«`;
+export const NAME_INVALID =
+  "To ime ne bo delovalo v pravljici. Poskusi z drugim ali napiši MENI za preklic.";
+export const CHILD_ADDED = "Dodala sem še enega otroka.";
+export const CHILD_LIMIT = "V beti lahko dodaš do 3 otroke.";
+export const FEEDBACK_ASK = "Povej, kaj ti je všeč in kaj ne. Preberemo vsako sporočilo.";
+export const FEEDBACK_THANKS = "Hvala za sporočilo! 🌙";
+export const HELP =
+  "Pravljice prihajajo vsak večer ob izbrani uri (čas v Ljubljani). MENI odpre nastavitve, ZVOK pošlje pravljico kot zvok, STOP ustavi sporočila. Pišeš nam lahko na pomoc@abrakadabrica.si.";
+export const STOPPED =
+  "Odjava je potrjena. Ne bom ti več pošiljala pravljic. Če si premisliš, napiši ZAČNI.";
+export const DELETE_ASK = "Res želiš trajno izbrisati profil in vse pravljice?";
+export const DELETED = "Podatki so izbrisani. Hvala, da sta poslušala. 🌙";
+export const DELETE_CANCELLED = "Nič nisem izbrisala.";
+export const RESTART_ASK = (name: string | null) =>
+  `Najdem tvoje prejšnje nastavitve${name ? ` za ${name}` : ""}. Ali želiš, da ti z njimi spet vsak večer pošiljam pravljice?`;
+export const NOT_UNDERSTOOD = "Tega nisem razumela 🙂 Prosim, izberi eno od možnosti.";
+export const ASK_HELP = "Napiši POMOČ, če se je kaj zataknilo.";
+export const FREE_TEXT_THANKS = "Hvala za sporočilo! 🌙 Za nastavitve napiši MENI.";
+export const NO_AUDIO = "Zaenkrat ti še nisem poslala pravljice.";
+export const PRICE =
+  "V beti so pravljice brezplačne. Pozneje bo naročnina 4,99 € na mesec, ki jo lahko kadarkoli prekličeš.";
+export const PRIVACY =
+  "Hranimo samo tvojo številko, nastavitve in po želji ime otroka. Podatki: abrakadabrica.si/zasebnost.";
+export const WHAT_IS =
+  "Abrakadabrica ti vsak večer pošlje novo 5-minutno zvočno pravljico za lahko noč. Posnamemo jih sami.";
+export const WHO_FOR = "Za koga?";

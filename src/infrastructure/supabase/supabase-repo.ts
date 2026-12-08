@@ -170,6 +170,7 @@ const SETTING_KEYS: Record<keyof AppSettings, string> = {
   betaMode: "beta_mode",
   betaIgnoreTrial: "beta_ignore_trial",
   teleprompterWpm: "teleprompter_wpm",
+  minWorldStock: "min_world_stock",
 };
 
 export function createSupabaseRepo(db: Db): Repo {

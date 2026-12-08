@@ -15,6 +15,7 @@ const schema = z.object({
   ),
   defaultDeliveryTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ura mora biti HH:MM"),
   teleprompterWpm: z.coerce.number().int().min(60, "Hitrost: 60–180").max(180, "Hitrost: 60–180"),
+  minWorldStock: z.coerce.number().int().min(1, "Zaloga: 1–100").max(100, "Zaloga: 1–100"),
   betaMode: z
     .string()
     .optional()
