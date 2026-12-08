@@ -26,7 +26,6 @@ type FamilyState = {
   feedback: unknown[];
 };
 
-const states = new WeakMap<object, FamilyState>();
 const now = () => new Date().toISOString();
 const clone = <T>(v: T): T => structuredClone(v);
 let lastMs = 0;
@@ -36,8 +35,10 @@ const stamp = () => {
   return new Date(lastMs).toISOString();
 };
 
+/** Stanje je shranjeno na objektu memory repozitorija (skupno vsem bundlom prek globalThis). */
 function stateFor(owner: object): FamilyState {
-  let s = states.get(owner);
+  const o = owner as { __families?: FamilyState };
+  let s = o.__families;
   if (!s) {
     s = {
       parents: new Map(),
@@ -52,7 +53,7 @@ function stateFor(owner: object): FamilyState {
       listen: [],
       feedback: [],
     };
-    states.set(owner, s);
+    o.__families = s;
   }
   return s;
 }
@@ -68,7 +69,9 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
   return {
     parents: {
       async list() {
-        return [...s.parents.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(clone);
+        return [...s.parents.values()]
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map(clone);
       },
       async get(id) {
         return clone(s.parents.get(id) ?? null);
@@ -147,7 +150,12 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
     },
     consents: {
       async create(c) {
-        const consent: Consent = { ...clone(c), id: randomUUID(), createdAt: now(), revokedAt: null };
+        const consent: Consent = {
+          ...clone(c),
+          id: randomUUID(),
+          createdAt: now(),
+          revokedAt: null,
+        };
         s.consents.set(consent.id, consent);
         return clone(consent);
       },
@@ -174,7 +182,10 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
         return clone(s.stories.get(id) ?? null);
       },
       async getByChildDate(childId, date) {
-        return clone([...s.stories.values()].find((x) => x.childId === childId && x.deliveryDate === date) ?? null);
+        return clone(
+          [...s.stories.values()].find((x) => x.childId === childId && x.deliveryDate === date) ??
+            null,
+        );
       },
       async list(f) {
         return [...s.stories.values()]
@@ -189,8 +200,14 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
           .map(clone);
       },
       async create(x) {
-        if ([...s.stories.values()].some((y) => y.childId === x.childId && y.deliveryDate === x.deliveryDate)) {
-          throw new Error("duplicate key value violates unique constraint stories_child_id_delivery_date_key");
+        if (
+          [...s.stories.values()].some(
+            (y) => y.childId === x.childId && y.deliveryDate === x.deliveryDate,
+          )
+        ) {
+          throw new Error(
+            "duplicate key value violates unique constraint stories_child_id_delivery_date_key",
+          );
         }
         const story: Story = { ...clone(x), id: randomUUID(), createdAt: now(), updatedAt: now() };
         s.stories.set(story.id, story);

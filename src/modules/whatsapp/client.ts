@@ -19,12 +19,14 @@ export function validatePayload(p: WaPayload): string[] {
   const len = (s: string) => [...s].length;
   const body = "body" in p ? p.body : "";
   if (len(body) > WA_LIMITS.body) errs.push(`besedilo ${len(body)} > ${WA_LIMITS.body}`);
-  if ("footer" in p && p.footer && len(p.footer) > WA_LIMITS.footer) errs.push(`noga „${p.footer}“`);
+  if ("footer" in p && p.footer && len(p.footer) > WA_LIMITS.footer)
+    errs.push(`noga „${p.footer}“`);
   if (p.kind === "buttons" || p.kind === "template") {
     if (p.buttons.length > WA_LIMITS.buttons) errs.push("več kot 3 gumbi");
     for (const b of p.buttons) if (len(b.title) > WA_LIMITS.button) errs.push(`gumb „${b.title}“`);
   }
-  if (p.kind === "template" && len(p.url.label) > WA_LIMITS.button) errs.push(`gumb „${p.url.label}“`);
+  if (p.kind === "template" && len(p.url.label) > WA_LIMITS.button)
+    errs.push(`gumb „${p.url.label}“`);
   if (p.kind === "cta" && len(p.label) > WA_LIMITS.button) errs.push(`gumb „${p.label}“`);
   if (p.kind === "list") {
     if (len(p.button) > WA_LIMITS.listButton) errs.push(`gumb seznama „${p.button}“`);

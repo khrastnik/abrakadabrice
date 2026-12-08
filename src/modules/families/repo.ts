@@ -39,7 +39,10 @@ export interface FamilyRepo {
     listActive(): Promise<Child[]>;
     get(id: string): Promise<Child | null>;
     create(c: Omit<Child, "id" | "createdAt">): Promise<Child>;
-    update(id: string, patch: Partial<Omit<Child, "id" | "parentId" | "createdAt">>): Promise<Child>;
+    update(
+      id: string,
+      patch: Partial<Omit<Child, "id" | "parentId" | "createdAt">>,
+    ): Promise<Child>;
   };
   schedules: {
     getByChild(childId: string): Promise<Schedule | null>;
@@ -63,7 +66,10 @@ export interface FamilyRepo {
     getByChildDate(childId: string, date: string): Promise<Story | null>;
     list(filter: StoryFilter): Promise<Story[]>;
     create(s: Omit<Story, "id" | "createdAt" | "updatedAt">): Promise<Story>;
-    update(id: string, patch: Partial<Pick<Story, "episodeId" | "scheduledFor" | "status" | "isRepeat" | "kind">>): Promise<Story>;
+    update(
+      id: string,
+      patch: Partial<Pick<Story, "episodeId" | "scheduledFor" | "status" | "isRepeat" | "kind">>,
+    ): Promise<Story>;
   };
   tokens: {
     create(t: Omit<PlayerToken, "id" | "lastUsedAt">): Promise<PlayerToken>;

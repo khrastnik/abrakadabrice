@@ -33,6 +33,10 @@ const schema = z.object({
   OPENAI_TRANSCRIBE_MODEL: optionalString,
   ABK_DEV_AUTH_SECRET: optionalString,
   NEXT_PUBLIC_SITE_URL: optionalString,
+  ABK_CHAT_SECRET: optionalString,
+  ABK_PHONE_PEPPER: optionalString,
+  CRON_SECRET: optionalString,
+  ABK_SEED_DEMO: optionalString,
 });
 
 export type AppEnv = {
@@ -51,6 +55,10 @@ export type AppEnv = {
   transcribeModel: string;
   devAuthSecret?: string;
   siteUrl?: string;
+  chatSecret?: string;
+  phonePepper: string;
+  cronSecret?: string;
+  seedDemo: boolean;
   /** Ključi zunanjih storitev, ki manjkajo in so zato zamenjani s fake adapterji. */
   missing: string[];
 };
@@ -86,6 +94,10 @@ export function parseEnv(source: Record<string, string | undefined>): AppEnv {
     transcribeModel: e.OPENAI_TRANSCRIBE_MODEL ?? "whisper-1",
     devAuthSecret: e.ABK_DEV_AUTH_SECRET,
     siteUrl: e.NEXT_PUBLIC_SITE_URL,
+    chatSecret: e.ABK_CHAT_SECRET ?? e.ABK_DEV_AUTH_SECRET,
+    phonePepper: e.ABK_PHONE_PEPPER ?? "abrakadabrica",
+    cronSecret: e.CRON_SECRET,
+    seedDemo: e.ABK_SEED_DEMO === "1",
     missing,
   };
 }

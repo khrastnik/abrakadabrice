@@ -7,7 +7,6 @@ import type {
   Message,
   Parent,
   PlayerToken,
-  Progress,
   Schedule,
   Story,
 } from "@/modules/families/types";
@@ -151,7 +150,9 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
   return {
     parents: {
       async list() {
-        return check(await db.from("parents").select("*").order("created_at", { ascending: false })).map(toParent);
+        return check(
+          await db.from("parents").select("*").order("created_at", { ascending: false }),
+        ).map(toParent);
       },
       async get(id) {
         const r = maybe(await db.from("parents").select("*").eq("id", id).maybeSingle());
@@ -165,7 +166,9 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
         return toParent(check(await db.from("parents").insert(parentRow(p)).select().single()));
       },
       async update(id, patch) {
-        return toParent(check(await db.from("parents").update(parentRow(patch)).eq("id", id).select().single()));
+        return toParent(
+          check(await db.from("parents").update(parentRow(patch)).eq("id", id).select().single()),
+        );
       },
       async remove(id) {
         check(await db.from("parents").delete().eq("id", id));
@@ -173,7 +176,9 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
     },
     children: {
       async list(parentId) {
-        return check(await db.from("children").select("*").eq("parent_id", parentId).order("position")).map(toChild);
+        return check(
+          await db.from("children").select("*").eq("parent_id", parentId).order("position"),
+        ).map(toChild);
       },
       async listActive() {
         return check(await db.from("children").select("*").eq("is_active", true)).map(toChild);
@@ -186,12 +191,16 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
         return toChild(check(await db.from("children").insert(childRow(c)).select().single()));
       },
       async update(id, patch) {
-        return toChild(check(await db.from("children").update(childRow(patch)).eq("id", id).select().single()));
+        return toChild(
+          check(await db.from("children").update(childRow(patch)).eq("id", id).select().single()),
+        );
       },
     },
     schedules: {
       async getByChild(childId) {
-        const r = maybe(await db.from("delivery_schedules").select("*").eq("child_id", childId).maybeSingle());
+        const r = maybe(
+          await db.from("delivery_schedules").select("*").eq("child_id", childId).maybeSingle(),
+        );
         return r ? toSchedule(r) : null;
       },
       async upsert(x) {
@@ -218,7 +227,9 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
     },
     conversations: {
       async get(parentId) {
-        const r = maybe(await db.from("conversation_state").select("*").eq("parent_id", parentId).maybeSingle());
+        const r = maybe(
+          await db.from("conversation_state").select("*").eq("parent_id", parentId).maybeSingle(),
+        );
         return r ? toConversation(r) : null;
       },
       async save(c) {
@@ -286,7 +297,12 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
             .maybeSingle(),
         );
         return r
-          ? { childId: r.child_id, worldId: r.world_template_id, nextNumber: r.next_number, lastEpisodeId: r.last_episode_id }
+          ? {
+              childId: r.child_id,
+              worldId: r.world_template_id,
+              nextNumber: r.next_number,
+              lastEpisodeId: r.last_episode_id,
+            }
           : null;
       },
       async save(p) {
@@ -308,7 +324,12 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
       },
       async getByChildDate(childId, date) {
         const r = maybe(
-          await db.from("stories").select("*").eq("child_id", childId).eq("delivery_date", date).maybeSingle(),
+          await db
+            .from("stories")
+            .select("*")
+            .eq("child_id", childId)
+            .eq("delivery_date", date)
+            .maybeSingle(),
         );
         return r ? toStory(r) : null;
       },
@@ -371,11 +392,18 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
         );
       },
       async getByHash(hash) {
-        const r = maybe(await db.from("player_tokens").select("*").eq("token_hash", hash).maybeSingle());
+        const r = maybe(
+          await db.from("player_tokens").select("*").eq("token_hash", hash).maybeSingle(),
+        );
         return r ? toToken(r) : null;
       },
       async touch(id) {
-        check(await db.from("player_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", id));
+        check(
+          await db
+            .from("player_tokens")
+            .update({ last_used_at: new Date().toISOString() })
+            .eq("id", id),
+        );
       },
     },
     messages: {

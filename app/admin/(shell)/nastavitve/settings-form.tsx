@@ -59,8 +59,8 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
           defaultValue={settings.minWorldStock}
         />
         <div className="hint">
-          Svet je privzet ali v seznamu »Druga tema« šele pri toliko objavljenih epizodah (PRD: 14). Za
-          preizkus nastavi 1.
+          Svet je privzet ali v seznamu »Druga tema« šele pri toliko objavljenih epizodah (PRD: 14).
+          Za preizkus nastavi 1.
         </div>
       </div>
       <div className="field">

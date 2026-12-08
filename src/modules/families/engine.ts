@@ -98,7 +98,11 @@ export async function registerFromLanding(
 }
 
 /** Obdelava dohodnega sporočila (webhook v fazi 9, simuliran klepet zdaj). */
-export async function handleInbound(deps: EngineDeps, parentId: string, input: Inbound): Promise<void> {
+export async function handleInbound(
+  deps: EngineDeps,
+  parentId: string,
+  input: Inbound,
+): Promise<void> {
   const parent = await deps.families.parents.get(parentId);
   if (!parent) throw new Error("Starš ne obstaja");
   await deps.families.messages.create({
@@ -109,7 +113,10 @@ export async function handleInbound(deps: EngineDeps, parentId: string, input: I
     providerMessageId: `in.${crypto.randomUUID()}`,
     status: "received",
     body: "text" in input ? input.text : input.title,
-    payload: "text" in input ? { kind: "text", body: input.text } : { kind: "reply", id: input.replyId, title: input.title },
+    payload:
+      "text" in input
+        ? { kind: "text", body: input.text }
+        : { kind: "reply", id: input.replyId, title: input.title },
   });
   const ctx: Ctx = { ...deps, parent };
   const text = "text" in input ? input.text : "";
@@ -162,7 +169,11 @@ async function worldFromStartText(ctx: Ctx, text: string) {
   const m = text.match(/^\s*za[cč]ni\s*:\s*(.+)$/i);
   if (!m) return null;
   const wanted = norm(m[1]);
-  return (await ctx.repo.worlds.list()).find((w) => w.status !== "archived" && norm(w.name) === wanted) ?? null;
+  return (
+    (await ctx.repo.worlds.list()).find(
+      (w) => w.status !== "archived" && norm(w.name) === wanted,
+    ) ?? null
+  );
 }
 
 async function greet(ctx: Ctx, worldId: string | null) {
@@ -187,7 +198,8 @@ function keywordAnswer(text: string): string | null {
 async function consent(ctx: Ctx, worldId: string | null, opts: { restart?: boolean } = {}) {
   const settings = await ctx.repo.settings.get();
   const world =
-    (worldId ? await ctx.repo.worlds.get(worldId) : null) ?? (await defaultWorld(ctx.repo, settings.minWorldStock));
+    (worldId ? await ctx.repo.worlds.get(worldId) : null) ??
+    (await defaultWorld(ctx.repo, settings.minWorldStock));
   await ctx.families.consents.create({
     parentId: ctx.parent.id,
     phoneHash: ctx.parent.phoneHash,
@@ -275,14 +287,23 @@ async function sendStep4(ctx: Ctx, child: Child) {
 /* ---------------- dostava pravljice ---------------- */
 
 /** Pošlje pravljico (pilot takoj ali večerna predloga) in premakne napredek otroka. */
-export async function deliverStory(ctx: EngineDeps & { parent: Parent }, story: Story, mode: "pilot" | "evening") {
+export async function deliverStory(
+  ctx: EngineDeps & { parent: Parent },
+  story: Story,
+  mode: "pilot" | "evening",
+) {
   const episode = await ctx.repo.episodes.get(story.episodeId);
   const child = await ctx.families.children.get(story.childId);
   if (!episode || !child || !ctx.parent.phoneE164) return;
   const url = await playerUrl(ctx, story, episode);
   const teaser = story.isRepeat ? `Ponovitev: ${episode.teaser}` : episode.teaser;
   if (mode === "pilot") {
-    await send(ctx, { kind: "cta", body: C.firstStory(episode.title, teaser), label: "Poslušaj", url });
+    await send(ctx, {
+      kind: "cta",
+      body: C.firstStory(episode.title, teaser),
+      label: "Poslušaj",
+      url,
+    });
   } else {
     await send(ctx, {
       kind: "template",
@@ -326,7 +347,12 @@ async function stopped(ctx: Ctx, text: string, reply: string | null) {
     if (reply === C.BTN.restartFresh.id) {
       for (const c of children) {
         if (c.currentWorldId) {
-          await ctx.families.progress.save({ childId: c.id, worldId: c.currentWorldId, nextNumber: 1, lastEpisodeId: null });
+          await ctx.families.progress.save({
+            childId: c.id,
+            worldId: c.currentWorldId,
+            nextNumber: 1,
+            lastEpisodeId: null,
+          });
         }
       }
     }
@@ -344,13 +370,22 @@ async function stopped(ctx: Ctx, text: string, reply: string | null) {
       buttons: [C.BTN.restartYes, C.BTN.restartFresh],
     });
   }
-  return send(ctx, { kind: "text", body: "Pošiljanje je ustavljeno. Če želiš spet prejemati pravljice, napiši ZAČNI." });
+  return send(ctx, {
+    kind: "text",
+    body: "Pošiljanje je ustavljeno. Če želiš spet prejemati pravljice, napiši ZAČNI.",
+  });
 }
 
 async function stop(ctx: Ctx) {
-  await ctx.families.parents.update(ctx.parent.id, { status: "stopped", stoppedAt: ctx.now().toISOString() });
+  await ctx.families.parents.update(ctx.parent.id, {
+    status: "stopped",
+    stoppedAt: ctx.now().toISOString(),
+  });
   await ctx.families.consents.revokeAll(ctx.parent.id);
-  for (const s of await ctx.families.stories.list({ parentId: ctx.parent.id, status: "assigned" })) {
+  for (const s of await ctx.families.stories.list({
+    parentId: ctx.parent.id,
+    status: "assigned",
+  })) {
     await ctx.families.stories.update(s.id, { status: "cancelled" });
   }
   return send(ctx, { kind: "text", body: C.STOPPED });
@@ -459,18 +494,30 @@ async function active(ctx: Ctx, text: string, reply: string | null) {
   return send(ctx, { kind: "text", body: C.FREE_TEXT_THANKS });
 }
 
-type SetState = (state: string, context?: Record<string, unknown>, childId?: string | null) => Promise<unknown>;
+type SetState = (
+  state: string,
+  context?: Record<string, unknown>,
+  childId?: string | null,
+) => Promise<unknown>;
 
 const childLabel = (c: Child, i: number) => c.nickname ?? `Otrok ${i + 1}`;
 
-async function menuAction(ctx: Ctx, children: Child[], id: string, childId: string | null, setState: SetState) {
+async function menuAction(
+  ctx: Ctx,
+  children: Child[],
+  id: string,
+  childId: string | null,
+  setState: SetState,
+) {
   const action = id.split(":")[1];
   const perChild = ["theme", "name", "time"].includes(action);
   if (perChild && children.length > 1 && !childId) {
     return send(ctx, {
       kind: "buttons",
       body: C.WHO_FOR,
-      buttons: children.slice(0, 3).map((c, i) => ({ id: `child:${c.id}:${action}`, title: childLabel(c, i).slice(0, 20) })),
+      buttons: children
+        .slice(0, 3)
+        .map((c, i) => ({ id: `child:${c.id}:${action}`, title: childLabel(c, i).slice(0, 20) })),
     });
   }
   const child = children.find((c) => c.id === childId) ?? children[0];
@@ -478,7 +525,11 @@ async function menuAction(ctx: Ctx, children: Child[], id: string, childId: stri
     case "skip":
       return skipTonight(ctx, children);
     case "pause":
-      return send(ctx, { kind: "buttons", body: C.PAUSE_ASK, buttons: [C.BTN.pause3, C.BTN.pause7, C.BTN.pauseUntil] });
+      return send(ctx, {
+        kind: "buttons",
+        body: C.PAUSE_ASK,
+        buttons: [C.BTN.pause3, C.BTN.pause7, C.BTN.pauseUntil],
+      });
     case "time": {
       const sched = await ctx.families.schedules.getByChild(child.id);
       await setState("active", {}, child.id);
@@ -506,7 +557,11 @@ async function menuAction(ctx: Ctx, children: Child[], id: string, childId: stri
     case "help":
       return send(ctx, { kind: "text", body: C.HELP });
     case "delete":
-      return send(ctx, { kind: "buttons", body: C.DELETE_ASK, buttons: [C.BTN.deleteYes, C.BTN.deleteNo] });
+      return send(ctx, {
+        kind: "buttons",
+        body: C.DELETE_ASK,
+        buttons: [C.BTN.deleteYes, C.BTN.deleteNo],
+      });
     default:
       return sendMenu(ctx, child);
   }
@@ -514,7 +569,12 @@ async function menuAction(ctx: Ctx, children: Child[], id: string, childId: stri
 
 async function sendMenu(ctx: Ctx, child: Child | undefined) {
   const sched = child ? await ctx.families.schedules.getByChild(child.id) : null;
-  return send(ctx, { kind: "list", body: C.MENU_BODY, button: "Odpri meni", rows: C.MENU_ROWS(sched?.localTime ?? "19:30") });
+  return send(ctx, {
+    kind: "list",
+    body: C.MENU_BODY,
+    button: "Odpri meni",
+    rows: C.MENU_ROWS(sched?.localTime ?? "19:30"),
+  });
 }
 
 async function sendThemes(ctx: Ctx, child: Child) {
@@ -526,7 +586,11 @@ async function sendThemes(ctx: Ctx, child: Child) {
     kind: "list",
     body: C.chooseTheme(current?.name ?? null),
     button: "Izberi temo",
-    rows: worlds.map((w) => ({ id: `theme:${w.id}`, title: w.name.slice(0, 24), description: w.description.slice(0, 72) })),
+    rows: worlds.map((w) => ({
+      id: `theme:${w.id}`,
+      title: w.name.slice(0, 24),
+      description: w.description.slice(0, 72),
+    })),
   });
 }
 
@@ -536,24 +600,38 @@ async function changeTheme(ctx: Ctx, child: Child, worldId: string) {
   if (!world) return sendThemes(ctx, child);
   await ctx.families.children.update(child.id, { currentWorldId: world.id });
   if (!(await ctx.families.progress.get(child.id, world.id))) {
-    await ctx.families.progress.save({ childId: child.id, worldId: world.id, nextNumber: 1, lastEpisodeId: null });
+    await ctx.families.progress.save({
+      childId: child.id,
+      worldId: world.id,
+      nextNumber: 1,
+      lastEpisodeId: null,
+    });
   }
   const tonight = await ctx.families.stories.getByChildDate(child.id, localDate(ctx.now()));
   if (tonight && tonight.status === "assigned") {
     const next = await nextEpisodeFor(ctx.repo, ctx.families, child.id, world.id);
     if (next) {
-      await ctx.families.stories.update(tonight.id, { episodeId: next.episode.id, isRepeat: next.isRepeat });
+      await ctx.families.stories.update(tonight.id, {
+        episodeId: next.episode.id,
+        isRepeat: next.isRepeat,
+      });
     } else {
       await ctx.families.stories.update(tonight.id, { status: "cancelled" });
     }
   }
   const sched = await ctx.families.schedules.getByChild(child.id);
-  return send(ctx, { kind: "text", body: C.THEME_CHANGED(sched?.localTime ?? "19:30", world.name) });
+  return send(ctx, {
+    kind: "text",
+    body: C.THEME_CHANGED(sched?.localTime ?? "19:30", world.name),
+  });
 }
 
 /** Druga ura: velja od jutri, če je do nocojšnje dostave manj kot 4 ure (PRD). */
 async function changeTime(ctx: Ctx, child: Child, hhmm: string) {
-  if (!C.TIMES.includes(hhmm) && (minutesOf(hhmm) < minutesOf(EARLIEST) || minutesOf(hhmm) > minutesOf(LATEST_CHOICE))) {
+  if (
+    !C.TIMES.includes(hhmm) &&
+    (minutesOf(hhmm) < minutesOf(EARLIEST) || minutesOf(hhmm) > minutesOf(LATEST_CHOICE))
+  ) {
     return send(ctx, { kind: "text", body: C.TIME_INVALID });
   }
   const sched = await ctx.families.schedules.getByChild(child.id);
@@ -589,12 +667,19 @@ async function skipTonight(ctx: Ctx, children: Child[]) {
     } else if (!s) {
       // Pravljica še ni dodeljena (pred 15:30): premor do polnoči.
       const sched = await ctx.families.schedules.getByChild(c.id);
-      if (sched) await ctx.families.schedules.upsert({ ...sched, pausedUntil: zonedToUtc(addDays(today, 1), "00:00") });
+      if (sched)
+        await ctx.families.schedules.upsert({
+          ...sched,
+          pausedUntil: zonedToUtc(addDays(today, 1), "00:00"),
+        });
       skipped = true;
     }
   }
   const sched = children[0] ? await ctx.families.schedules.getByChild(children[0].id) : null;
-  return send(ctx, { kind: "text", body: skipped ? C.SKIPPED(sched?.localTime ?? "19:30") : C.NOTHING_TO_SKIP });
+  return send(ctx, {
+    kind: "text",
+    body: skipped ? C.SKIPPED(sched?.localTime ?? "19:30") : C.NOTHING_TO_SKIP,
+  });
 }
 
 async function pause(ctx: Ctx, days: number | null) {
@@ -604,9 +689,13 @@ async function pause(ctx: Ctx, days: number | null) {
     const sched = await ctx.families.schedules.getByChild(c.id);
     if (sched) await ctx.families.schedules.upsert({ ...sched, pausedUntil: until });
     const s = await ctx.families.stories.getByChildDate(c.id, today);
-    if (s && s.status === "assigned") await ctx.families.stories.update(s.id, { status: "skipped" });
+    if (s && s.status === "assigned")
+      await ctx.families.stories.update(s.id, { status: "skipped" });
   }
-  return send(ctx, { kind: "text", body: C.PAUSED(days ? formatSlDate(addDays(today, days)) : null) });
+  return send(ctx, {
+    kind: "text",
+    body: C.PAUSED(days ? formatSlDate(addDays(today, days)) : null),
+  });
 }
 
 async function resume(ctx: Ctx) {
@@ -655,7 +744,11 @@ async function sendAudio(ctx: Ctx, child: Child | undefined) {
   const episode = await ctx.repo.episodes.get(sent.episodeId);
   if (!episode) return send(ctx, { kind: "text", body: C.NO_AUDIO });
   const url = await playerUrl(ctx, sent, episode);
-  return send(ctx, { kind: "audio", url: `${url.replace("/p/", "/api/player/")}/audio`, title: episode.title });
+  return send(ctx, {
+    kind: "audio",
+    url: `${url.replace("/p/", "/api/player/")}/audio`,
+    title: episode.title,
+  });
 }
 
 async function deleteAll(ctx: Ctx) {

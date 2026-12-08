@@ -88,13 +88,7 @@ export type Progress = {
 };
 
 export type StoryStatus =
-  | "assigned"
-  | "sent"
-  | "delivered"
-  | "listened"
-  | "failed"
-  | "skipped"
-  | "cancelled";
+  "assigned" | "sent" | "delivered" | "listened" | "failed" | "skipped" | "cancelled";
 
 export type Story = {
   id: string;

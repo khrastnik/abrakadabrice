@@ -30,8 +30,8 @@ const ITEMS = [
   { href: "/admin/ustvari", label: "Ustvari pravljico", icon: "ustvari" },
   { href: "/admin/pravljice", label: "Pravljice", icon: "pravljice", badge: "review" },
   { href: "/admin/studio", label: "Studio", icon: "studio" },
-  { href: "/admin/druzine", label: "Družine", icon: "druzine", soon: true },
-  { href: "/admin/dostava", label: "Dostava", icon: "dostava", soon: true },
+  { href: "/admin/druzine", label: "Družine", icon: "druzine" },
+  { href: "/admin/dostava", label: "Dostava", icon: "dostava" },
   { href: "/admin/svetovi", label: "Svetovi", icon: "svetovi" },
   { href: "/admin/nastavitve", label: "Nastavitve", icon: "nastavitve" },
 ] as const;

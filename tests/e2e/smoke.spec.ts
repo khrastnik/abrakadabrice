@@ -5,6 +5,9 @@ test("zdravje in javna stran", async ({ page, request }) => {
   expect(res.status()).toBe(200);
   expect(await res.json()).toMatchObject({ ok: true, backend: "memory", llm: "fake" });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Abrakadabrica" })).toBeVisible();
+  await expect(page).toHaveURL(/\/landing$/);
+  await expect(
+    page.getByRole("heading", { name: "Vsak večer nova pravljica za lahko noč" }),
+  ).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/\bAI\b/);
 });

@@ -2,9 +2,13 @@ import type { EngineDeps } from "./engine";
 import { deliverStory, isDelivering } from "./engine";
 import { defaultWorld, nextEpisodeFor } from "./library";
 import type { Story } from "./types";
-import { LATEST_SEND, localDate, localTime, minutesOf, zonedToUtc } from "./time";
+import { addDays, LATEST_SEND, localDate, localTime, minutesOf, zonedToUtc } from "./time";
 
-export type AssignResult = { date: string; assigned: number; skipped: { childId: string; reason: string }[] };
+export type AssignResult = {
+  date: string;
+  assigned: number;
+  skipped: { childId: string; reason: string }[];
+};
 
 /**
  * Dnevna dodelitev (PRD: ob 15:30): vsak aktiven otrok dobi naslednjo objavljeno epizodo
@@ -68,13 +72,16 @@ export type SendResult = { sent: number; skipped: number; failed: number };
  * Pošiljanje ob uri dostave. Pavza, STOP in status se preverijo tik pred pošiljanjem (PRD).
  * `force` pošlje vse nocojšnje dodeljene takoj (admin: »Simuliraj večer«).
  */
-export async function sendDue(deps: EngineDeps, opts: { force?: boolean } = {}): Promise<SendResult> {
+export async function sendDue(
+  deps: EngineDeps,
+  opts: { force?: boolean; date?: string } = {},
+): Promise<SendResult> {
   const now = deps.now();
-  const today = localDate(now);
+  const today = opts.date ?? localDate(now);
   const result: SendResult = { sent: 0, skipped: 0, failed: 0 };
-  const due: Story[] = (await deps.families.stories.list({ date: today, status: "assigned" })).filter(
-    (s) => opts.force || s.scheduledFor <= now.toISOString(),
-  );
+  const due: Story[] = (
+    await deps.families.stories.list({ date: today, status: "assigned" })
+  ).filter((s) => opts.force || s.scheduledFor <= now.toISOString());
   const tooLate = minutesOf(localTime(now)) > minutesOf(LATEST_SEND);
   for (const story of due) {
     const parent = await deps.families.parents.get(story.parentId);
@@ -102,11 +109,32 @@ export async function sendDue(deps: EngineDeps, opts: { force?: boolean } = {}):
   return result;
 }
 
+/**
+ * Simulacija (admin, simuliran WhatsApp): prvi naslednji dan brez dodeljenih pravljic se dodeli
+ * in takoj pošlje. Omogoča preizkus več večerov zapored brez čakanja.
+ */
+export async function simulateNextEvening(deps: EngineDeps) {
+  const today = localDate(deps.now());
+  for (let d = 1; d <= 60; d++) {
+    const date = addDays(today, d);
+    const assign = await assignForDate(deps, date);
+    if (assign.assigned > 0) {
+      const send = await sendDue(deps, { force: true, date });
+      return { date, assign, send };
+    }
+    if (assign.skipped.length && !assign.skipped.some((x) => x.reason === "premor")) {
+      return { date, assign, send: { sent: 0, skipped: 0, failed: 0 } };
+    }
+  }
+  return null;
+}
+
 /** Runner (cron vsako minuto): po 15:30 dodeli današnje, nato pošlje zapadle. */
 export async function runScheduler(deps: EngineDeps) {
   const now = deps.now();
   const today = localDate(now);
-  const assign = minutesOf(localTime(now)) >= minutesOf("15:30") ? await assignForDate(deps, today) : null;
+  const assign =
+    minutesOf(localTime(now)) >= minutesOf("15:30") ? await assignForDate(deps, today) : null;
   const send = await sendDue(deps);
   return { today, assign, send };
 }

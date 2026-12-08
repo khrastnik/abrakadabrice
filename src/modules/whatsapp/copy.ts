@@ -46,9 +46,20 @@ export function chooseTheme(current: string | null): string {
 }
 export const THEME_CHANGED = (time: string, world: string) =>
   `Odlično ✓ Naslednja pravljica ob ${time} bo že iz sveta »${world}«.`;
-export const NO_OTHER_THEMES = "Drugi svetovi še nastajajo. Ko bodo pripravljeni, jih najdeš tukaj.";
+export const NO_OTHER_THEMES =
+  "Drugi svetovi še nastajajo. Ko bodo pripravljeni, jih najdeš tukaj.";
 
-export const TIMES = ["18:30", "19:00", "19:15", "19:30", "19:45", "20:00", "20:15", "20:30", "21:00"];
+export const TIMES = [
+  "18:30",
+  "19:00",
+  "19:15",
+  "19:30",
+  "19:45",
+  "20:00",
+  "20:15",
+  "20:30",
+  "21:00",
+];
 export const chooseTime = (current: string) => `Zdaj prihaja ob ${current}. Izberi novo uro.`;
 export const TIME_OTHER_PROMPT = "Napiši uro med 18:00 in 21:30, npr. 19.40.";
 export const TIME_CHANGED = (time: string, fromTomorrow: boolean) =>
@@ -72,7 +83,11 @@ export const MENU_ROWS = (time: string) => [
   { id: "menu:feedback", title: "Kako nam gre?", description: "Povej, kaj ti je všeč in kaj ne" },
   { id: "menu:help", title: "Pomoč in kontakt", description: "Pogosta vprašanja in e-pošta" },
   { id: "menu:stop", title: "Odjava", description: "Ustavim vsa sporočila" },
-  { id: "menu:delete", title: "Izbriši podatke", description: "Trajno izbrišem profil in pravljice" },
+  {
+    id: "menu:delete",
+    title: "Izbriši podatke",
+    description: "Trajno izbrišem profil in pravljice",
+  },
 ];
 
 export const SKIPPED = (time: string) => `Nocoč bo tiho. Jutri spet ob ${time}.`;

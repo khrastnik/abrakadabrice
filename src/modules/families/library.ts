@@ -6,7 +6,9 @@ import type { FamilyRepo } from "./repo";
 /** Objavljene epizode sveta za dostavo (brez posebnih), po številki. */
 export async function publishedSeries(repo: Repo, worldId: string): Promise<Episode[]> {
   const eps = await repo.episodes.list({ worldId, status: "published" });
-  return eps.filter((e) => e.kind !== "special" && e.number != null).sort((a, b) => a.number! - b.number!);
+  return eps
+    .filter((e) => e.kind !== "special" && e.number != null)
+    .sort((a, b) => a.number! - b.number!);
 }
 
 export type WorldWithStock = { world: World; published: number };
@@ -15,7 +17,8 @@ export type WorldWithStock = { world: World; published: number };
 export async function worldsWithStock(repo: Repo): Promise<WorldWithStock[]> {
   const worlds = (await repo.worlds.list()).filter((w) => w.status !== "archived");
   const out: WorldWithStock[] = [];
-  for (const world of worlds) out.push({ world, published: (await publishedSeries(repo, world.id)).length });
+  for (const world of worlds)
+    out.push({ world, published: (await publishedSeries(repo, world.id)).length });
   return out;
 }
 

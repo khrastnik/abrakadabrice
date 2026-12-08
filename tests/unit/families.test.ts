@@ -3,7 +3,12 @@ import { createMemoryRepo, createMemoryState } from "@/infrastructure/memory/mem
 import { createMemoryFamilyRepo } from "@/infrastructure/memory/family-repo";
 import { FakeWhatsAppClient, validatePayload } from "@/modules/whatsapp/client";
 import * as C from "@/modules/whatsapp/copy";
-import { handleInbound, norm, registerFromLanding, type EngineDeps } from "@/modules/families/engine";
+import {
+  handleInbound,
+  norm,
+  registerFromLanding,
+  type EngineDeps,
+} from "@/modules/families/engine";
 import { assignForDate, sendDue } from "@/modules/families/delivery";
 import { localDate, zonedToUtc, parseTime } from "@/modules/families/time";
 import { normalizePhone } from "@/modules/families/phone";
@@ -26,7 +31,11 @@ async function publish(worldSlug: string, numbers: number[]) {
       teaser: `Napoved ${n}.`,
       createdBy: "test",
     });
-    await repo.episodes.update(ep.id, { status: "published", number: n, audioPath: `${world.id}/${ep.id}.mp3` });
+    await repo.episodes.update(ep.id, {
+      status: "published",
+      number: n,
+      audioPath: `${world.id}/${ep.id}.mp3`,
+    });
   }
   return world;
 }
@@ -78,15 +87,37 @@ describe("omejitve WhatsAppa (sprejemni kriterij)", () => {
     const payloads: WaPayload[] = [
       { kind: "buttons", body: "x", footer: C.FOOTER_STOP, buttons: Object.values(C.BTN) as never },
       { kind: "list", body: C.MENU_BODY, button: "Odpri meni", rows: C.MENU_ROWS("19:30") },
-      { kind: "list", body: "x", button: "Izberi uro", rows: [...C.TIMES.map((t) => ({ id: t, title: t })), { id: "o", title: "Druga ura (napišeš)" }] },
-      { kind: "buttons", body: "x", footer: C.FOOTER_EVENING, buttons: [C.BTN.sendAudio, C.BTN.otherTheme] },
+      {
+        kind: "list",
+        body: "x",
+        button: "Izberi uro",
+        rows: [
+          ...C.TIMES.map((t) => ({ id: t, title: t })),
+          { id: "o", title: "Druga ura (napišeš)" },
+        ],
+      },
+      {
+        kind: "buttons",
+        body: "x",
+        footer: C.FOOTER_EVENING,
+        buttons: [C.BTN.sendAudio, C.BTN.otherTheme],
+      },
     ];
     for (const p of payloads) {
-      const errs = validatePayload({ ...p, buttons: "buttons" in p ? p.buttons.slice(0, 3) : undefined } as WaPayload);
+      const errs = validatePayload({
+        ...p,
+        buttons: "buttons" in p ? p.buttons.slice(0, 3) : undefined,
+      } as WaPayload);
       expect(errs).toEqual([]);
     }
     for (const b of Object.values(C.BTN)) expect([...b.title].length).toBeLessThanOrEqual(20);
-    expect(validatePayload({ kind: "buttons", body: "x", buttons: [{ id: "a", title: "x".repeat(21) }] })).not.toEqual([]);
+    expect(
+      validatePayload({
+        kind: "buttons",
+        body: "x",
+        buttons: [{ id: "a", title: "x".repeat(21) }],
+      }),
+    ).not.toEqual([]);
   });
 });
 
@@ -98,7 +129,10 @@ describe("onboarding v enem tapu", () => {
     expect(greet.kind).toBe("buttons");
     expect(bodyOf(greet)).toContain("19:30");
     expect(bodyOf(greet)).not.toMatch(/\bAI\b/);
-    await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: C.BTN.consentYes.title });
+    await handleInbound(deps, parent.id, {
+      replyId: C.BTN.consentYes.id,
+      title: C.BTN.consentYes.title,
+    });
     const msgs = await out(parent.id);
     expect(msgs.length).toBeLessThanOrEqual(4);
     expect(msgs[1].payload.kind).toBe("cta");
@@ -118,7 +152,10 @@ describe("onboarding v enem tapu", () => {
   it("»Začni: {svet}« izbere svet in ga omeni v pozdravu; neznan svet uporabi privzetega", async () => {
     await publish("zmajev-dol", [1]);
     await publish("sepetajoci-gozd", [1, 2]);
-    const { parent } = await registerFromLanding(deps, { phone: "040 111 223", worldSlug: "zmajev-dol" });
+    const { parent } = await registerFromLanding(deps, {
+      phone: "040 111 223",
+      worldSlug: "zmajev-dol",
+    });
     expect(bodyOf(await last(parent.id))).toContain("iz sveta »Zmajev dol«");
     await handleInbound(deps, parent.id, { text: "da" });
     const [child] = await families.children.list(parent.id);
@@ -132,7 +169,9 @@ describe("onboarding v enem tapu", () => {
   it("brez objavljene epizode pove, da pravljica pride nocoj", async () => {
     const { parent } = await registerFromLanding(deps, { phone: "040 111 225" });
     await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
-    expect((await out(parent.id)).map((m) => bodyOf(m.payload)).join(" ")).toContain("Prva pravljica še nastaja");
+    expect((await out(parent.id)).map((m) => bodyOf(m.payload)).join(" ")).toContain(
+      "Prva pravljica še nastaja",
+    );
   });
 
   it("STOP pred privolitvijo takoj odjavi", async () => {
@@ -205,7 +244,9 @@ describe("MENI in ukazi", () => {
     expect((await families.stories.getByChildDate(child.id, "2026-12-09"))!.status).toBe("skipped");
     await handleInbound(deps, parent.id, { text: "pavza" });
     await handleInbound(deps, parent.id, { replyId: "pause:3", title: "3 dni" });
-    expect((await families.schedules.getByChild(child.id))!.pausedUntil).toBe(zonedToUtc("2026-12-12", "00:00"));
+    expect((await families.schedules.getByChild(child.id))!.pausedUntil).toBe(
+      zonedToUtc("2026-12-12", "00:00"),
+    );
     const r = await assignForDate(deps, "2026-12-10");
     expect(r.skipped.map((s) => s.reason)).toContain("premor");
     await handleInbound(deps, parent.id, { text: "nadaljuj" });

@@ -2,7 +2,7 @@
 
 Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 
-**Stanje 2026-11-30:** faze 0–4 so zelene (lint, typecheck, 33 unit testov, 8 e2e) in na `main`. Razvoj je **ustavljen po fazi 4** po navodilu lastnika: najprej preizkus studia in pilotne epizode, nato faza 5.
+**Stanje 2026-12-08:** faze 0–4 in simuliran WhatsApp (družine, dostava, predvajalnik, landing) so zeleni in na `main`. Naslednje: cron, 2FA, faza 8, faza 9 (Meta).
 
 ## Fake adapterji (manjkajoči ključi)
 
@@ -32,6 +32,25 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
    - **R** = snemaj (najprej 2 s tišine za šum ozadja, nato 3-2-1), **preslednica** = pavza/nadaljuj, **→** = naslednji odsek (snemanje teče naprej), **Backspace** = ponovi odsek, **Home** = na začetek, **Esc** = stop in poslušanje;
    - teleprompter: velikost 28–36 px, hitrost v besedah na minuto, samodejni pomik se med pavzo ustavi.
 6. **Poslušanje in objava:** poslušaj odseke, izberi najboljši posnetek za vsak odsek, po potrebi **Ponovi odsek**, **Predogled celote**, izberi pripovedovalca in **Objavi v knjižnico**. Posnetek poslušaj na telefonu v otroški sobi (PLAN: mejnik po fazi 4).
+
+## Faze 5–7 (del) — Družine, dostava, simuliran WhatsApp ✅ (2026-12-08)
+
+Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
+
+- **`/landing`** — spletna stran (najprej telefon): vpis številke ali »Začni v tem svetu« → odpre simuliran WhatsApp. Brez omembe AI.
+- **`/chat`** — klepet v videzu WhatsAppa: gumbi, seznami (spodnji list), povezava »Poslušaj«, zvočna sporočila. Osvežuje se na 2,5 s.
+- **Pogovorni avtomat** (`src/modules/families/engine.ts`) po PRD: pozdrav = privolitev (en tap), prva pravljica takoj (pilot), korak 4 (Druga tema / Druga ura); MENI z 10 vrsticami; ukazi STOP (vedno prednost), PAVZA, NADALJUJ, PRESKOČI, URA, MENI, ZVOK, POMOČ, ZAČNI, IZBRIŠI; »Začni: {svet}«; ime samo prek MENIja (brez imena »malček«); Dodaj otroka (do 3); ponovna privolitev po STOP; CENA, ZASEBNOST, KAJ JE TO.
+- **Predvajalnik `/p/[žeton]`** — nočni način, ±15 s, drsnik, zatemnitev po 10 s, Media Session, nadaljevanje od shranjenega položaja, dogodki (odprto, predvajanje, 25/50/75 %, konec), ocena »Všeč nama je / Ni bilo prav« z razlogi; potekel ali izmišljen žeton → »Ta povezava je potekla« brez podatkov.
+- **Motor dostave** (`src/modules/families/delivery.ts`) — dodelitev ob 15:30 (idempotentno), pošiljanje ob uri dostave z večerno predlogo (Poslušaj pravljico · Pošlji kot zvok · Druga tema), preverjanje pavze/STOP tik pred pošiljanjem, ne po 21:45, čas v Ljubljani (poletni/zimski čas preverjen). Runner `POST /api/internal/jobs/run` (Bearer `CRON_SECRET`).
+- **Admin Družine** — seznam (zamaskirana številka, status, otroci, poslušanje), detajl (otroci s svetom in uro, dostave, privolitve, celoten pogovor, »Prikaži številko« v revizijsko sled, Ustavi). **Admin Dostava** — nocoj po urah, Dodeli, Pošlji zapadle, Simuliraj večer, **Simuliraj naslednji večer**.
+- Testi: 16 unit (onboarding v 1 tapu, ≤ 4 sporočila, omejitve WhatsAppa, »Začni: {svet}«, Druga tema zamenja nocojšnjo, Druga ura < 4 h od jutri, PRESKOČI/PAVZA/NADALJUJ, ZVOK, Dodaj otroka, IZBRIŠI, ponovni ZAČNI, cel dan s 3 otroki in STOP 1 min prej, dvojni zagon brez podvajanja, ponovitev, DST); e2e: landing → klepet → prva pravljica → predvajalnik → Druga tema → MENI/ime → simuliran večer → Pošlji kot zvok → STOP; tuja številka v drugem brskalniku zavrnjena.
+
+**Kaj moraš narediti ti, da dela na produkciji:**
+1. Vercel → Environment Variables → `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → secret / service_role) → Redeploy. Brez njega `/chat` pokaže napako 503.
+2. Admin → Nastavitve → »Najmanjša zaloga sveta za izbiro« na **1** (do bete ni 14 epizod).
+3. Objavi vsaj eno epizodo v svetu (pilot = številka 1), sicer prva pravljica pride »nocoj«.
+
+**Odprto:** cron vsako minuto (Vercel Hobby dovoli le enkrat na dan, zunanji klic blokira zaščita deploymentov; do takrat gumbi v Dostavi), preverjanje številke s kodo (2FA), prava integracija z Meto (faza 9).
 
 ## Meritev stroška AI (produkcija, 30. 11.)
 
