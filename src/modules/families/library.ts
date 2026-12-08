@@ -2,6 +2,7 @@ import type { Repo } from "../repo";
 import type { Episode } from "../episodes/types";
 import type { World } from "../worlds/types";
 import type { FamilyRepo } from "./repo";
+import type { Child } from "./types";
 
 /** Objavljene epizode sveta za dostavo (brez posebnih), po številki. */
 export async function publishedSeries(repo: Repo, worldId: string): Promise<Episode[]> {
@@ -63,4 +64,26 @@ export async function nextEpisodeFor(
   if (fresh) return { episode: fresh, isRepeat: false };
   // Ocene epizod še ne zbiramo (predvajalnik jih šele začne beležiti): ponovitev = prva epizoda.
   return { episode: series[0], isRepeat: true };
+}
+
+/**
+ * Svet za dostavo (DECISIONS #29): trenutni, če ima objavljene epizode; sicer privzeti svet z
+ * zalogo – otrok preide vanj (npr. naročil se je, ko še ni bilo nobene epizode). Vrne null, ko
+ * nikjer ni zaloge. Posodobi tudi podani objekt `child`.
+ */
+export async function ensureStockedWorld(
+  repo: Repo,
+  families: FamilyRepo,
+  child: Child,
+  minStock: number,
+): Promise<string | null> {
+  if (child.currentWorldId && (await publishedSeries(repo, child.currentWorldId)).length)
+    return child.currentWorldId;
+  const fallback = await defaultWorld(repo, minStock);
+  if (!fallback || !(await publishedSeries(repo, fallback.id)).length) return null;
+  if (fallback.id !== child.currentWorldId) {
+    await families.children.update(child.id, { currentWorldId: fallback.id });
+    child.currentWorldId = fallback.id;
+  }
+  return fallback.id;
 }

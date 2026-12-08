@@ -316,6 +316,31 @@ describe("dostava (celoten dan)", () => {
     expect((await out(ids[2])).filter((m) => m.payload.kind === "template")).toHaveLength(0);
   });
 
+  it("otrok v svetu brez objavljenih epizod preide v svet z zalogo (dodelitev in prva pravljica)", async () => {
+    // Naročilo, ko še ni nobene epizode: otrok dobi privzeti svet brez zaloge.
+    const { parent } = await registerFromLanding(deps, { phone: "040 333 444" });
+    await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
+    const [child] = await families.children.list(parent.id);
+    const emptyWorld = child.currentWorldId;
+    // Kasneje je objavljena epizoda (št. 2, brez pilota) v drugem svetu.
+    const dragons = await publish("zmajev-dol", [2]);
+    expect(dragons.id).not.toBe(emptyWorld);
+    clock = new Date("2026-12-09T14:30:00Z"); // 15:30
+    const r = await assignForDate(deps, "2026-12-09");
+    expect(r.assigned).toBe(1);
+    expect((await families.children.get(child.id))!.currentWorldId).toBe(dragons.id);
+    clock = new Date("2026-12-09T18:31:00Z");
+    expect((await sendDue(deps)).sent).toBe(1);
+    // Nova družina po objavi takoj dobi prvo pravljico iz sveta z zalogo.
+    const other = await registerFromLanding(deps, {
+      phone: "040 333 445",
+      worldSlug: "sepetajoci-gozd",
+    });
+    await handleInbound(deps, other.parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
+    const msgs = (await out(other.parent.id)).map((m) => m.payload.kind);
+    expect(msgs).toContain("cta");
+  });
+
   it("otrok nikoli ne dobi iste epizode dvakrat; ob koncu zaloge ponovitev z oznako", async () => {
     await publish("sepetajoci-gozd", [1, 2]);
     const { parent } = await registerFromLanding(deps, { phone: "040 400 001" });

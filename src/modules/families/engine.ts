@@ -5,7 +5,7 @@ import * as C from "../whatsapp/copy";
 import type { FamilyRepo } from "./repo";
 import type { Child, Parent, Story, WaPayload } from "./types";
 import { DELIVERING_STATUSES } from "./types";
-import { defaultWorld, eligibleWorlds, nextEpisodeFor } from "./library";
+import { defaultWorld, eligibleWorlds, ensureStockedWorld, nextEpisodeFor } from "./library";
 import { hashPhone, hashToken, newPlayerToken, normalizePhone } from "./phone";
 import {
   addDays,
@@ -262,9 +262,11 @@ function isPastToday(ctx: Ctx, hhmm: string): boolean {
 async function sendFirstStory(ctx: Ctx, child: Child) {
   const sched = await ctx.families.schedules.getByChild(child.id);
   const time = sched?.localTime ?? "19:30";
-  if (!child.currentWorldId)
+  const settings = await ctx.repo.settings.get();
+  const worldId = await ensureStockedWorld(ctx.repo, ctx.families, child, settings.minWorldStock);
+  if (!worldId)
     return send(ctx, { kind: "text", body: C.NO_STORY_YET(time, isPastToday(ctx, time)) });
-  const next = await nextEpisodeFor(ctx.repo, ctx.families, child.id, child.currentWorldId);
+  const next = await nextEpisodeFor(ctx.repo, ctx.families, child.id, worldId);
   if (!next) return send(ctx, { kind: "text", body: C.NO_STORY_YET(time, isPastToday(ctx, time)) });
   const today = localDate(ctx.now());
   const existing = await ctx.families.stories.getByChildDate(child.id, today);

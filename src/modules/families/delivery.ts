@@ -1,6 +1,6 @@
 import type { EngineDeps } from "./engine";
 import { deliverStory, isDelivering } from "./engine";
-import { defaultWorld, nextEpisodeFor } from "./library";
+import { ensureStockedWorld, nextEpisodeFor } from "./library";
 import type { Story } from "./types";
 import { addDays, LATEST_SEND, localDate, localTime, minutesOf, zonedToUtc } from "./time";
 
@@ -17,7 +17,6 @@ export type AssignResult = {
 export async function assignForDate(deps: EngineDeps, date: string): Promise<AssignResult> {
   const settings = await deps.repo.settings.get();
   const result: AssignResult = { date, assigned: 0, skipped: [] };
-  const fallbackWorld = await defaultWorld(deps.repo, settings.minWorldStock);
   for (const child of await deps.families.children.listActive()) {
     const skip = (reason: string) => result.skipped.push({ childId: child.id, reason });
     const parent = await deps.families.parents.get(child.parentId);
@@ -36,9 +35,14 @@ export async function assignForDate(deps: EngineDeps, date: string): Promise<Ass
       skip("premor");
       continue;
     }
-    const worldId = child.currentWorldId ?? fallbackWorld?.id;
+    const worldId = await ensureStockedWorld(
+      deps.repo,
+      deps.families,
+      child,
+      settings.minWorldStock,
+    );
     if (!worldId) {
-      skip("ni sveta");
+      skip("ni objavljenih epizod");
       continue;
     }
     const next = await nextEpisodeFor(deps.repo, deps.families, child.id, worldId);
