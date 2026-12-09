@@ -52,6 +52,14 @@ describe("Pregled: kaj zdaj", () => {
     expect(acts.find((a) => a.key === "tonight")!.text).toContain("ob 19:30");
   });
 
+  it("odprta simulacija je opozorilo z gumbom do nastavitev", () => {
+    const acts = nextActions({ ...base, simOpen: true });
+    expect(acts.find((a) => a.key === "sim-open")).toMatchObject({
+      tone: "warn",
+      href: "/admin/nastavitve",
+    });
+  });
+
   it("brez družin pokaže pot do landinga", () => {
     const acts = nextActions({
       ...base,

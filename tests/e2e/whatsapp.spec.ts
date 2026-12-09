@@ -118,3 +118,30 @@ test("obstoječe številke drug brskalnik ne more odpreti", async ({ browser }) 
   await a.close();
   await b.close();
 });
+
+test("seznam testnih številk: neznana številka ne odpre simulacije", async ({ page, browser }) => {
+  await login(page);
+  await page.goto("/admin/nastavitve");
+  await page.getByLabel("Testne številke za simulacijo").fill("040 777 001");
+  await page.getByRole("button", { name: "Shrani nastavitve" }).click();
+  await expect(page.getByText("Shranjeno.")).toBeVisible();
+
+  const guest = await browser.newPage();
+  try {
+    await guest.goto("/landing");
+    await guest.getByLabel("Tvoja telefonska številka").fill("040 777 002");
+    await guest.getByRole("button", { name: "Začni v WhatsAppu" }).click();
+    await expect(guest.getByText(/zaprtem preizkusu/)).toBeVisible();
+    await expect(guest).toHaveURL(/\/landing/);
+
+    await guest.getByLabel("Tvoja telefonska številka").fill("040 777 001");
+    await guest.getByRole("button", { name: "Začni v WhatsAppu" }).click();
+    await expect(guest).toHaveURL(/\/chat$/);
+  } finally {
+    await guest.close();
+    // Seznam izprazni, da drugi testi ostanejo odprti.
+    await page.getByLabel("Testne številke za simulacijo").fill("");
+    await page.getByRole("button", { name: "Shrani nastavitve" }).click();
+    await expect(page.getByText("Shranjeno.")).toBeVisible();
+  }
+});

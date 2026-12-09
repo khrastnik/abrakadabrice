@@ -64,6 +64,25 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
         </div>
       </div>
       <div className="field">
+        <label className="lbl" htmlFor="simAllowedPhones">
+          Testne številke za simulacijo
+        </label>
+        <textarea
+          id="simAllowedPhones"
+          name="simAllowedPhones"
+          className="in"
+          rows={4}
+          style={{ width: 280, height: "auto", padding: 8 }}
+          placeholder={"040 123 456\n031 987 654"}
+          defaultValue={(settings.simAllowedPhones ?? []).join("\n")}
+        />
+        <div className="hint">
+          Ena številka na vrstico. Samo te številke lahko odprejo simuliran WhatsApp na /landing.
+          Prazno = vsakdo (ni priporočeno na produkciji). Prava integracija z WhatsAppom bo številko
+          preverila sama.
+        </div>
+      </div>
+      <div className="field">
         <label className="row" style={{ gap: 8 }}>
           <input type="checkbox" name="betaMode" defaultChecked={settings.betaMode} /> Beta način
           (brez plačila)

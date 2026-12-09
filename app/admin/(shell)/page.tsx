@@ -11,10 +11,11 @@ export const dynamic = "force-dynamic";
 export default async function Pregled() {
   const ctx = await getAdminCtx();
   const today = localDate(new Date());
-  const [stock, parents, stories] = await Promise.all([
+  const [stock, parents, stories, settings] = await Promise.all([
     stockByWorld(ctx.repo),
     ctx.families.parents.list(),
     ctx.families.stories.list({ date: today }),
+    ctx.repo.settings.get(),
   ]);
   const pending = stories
     .filter((s) => s.status === "assigned")
@@ -23,6 +24,7 @@ export default async function Pregled() {
   const actions = nextActions({
     stock,
     activeFamilies: parents.filter(isDelivering).length,
+    simOpen: ctx.env.backend !== "memory" && !(settings.simAllowedPhones ?? []).length,
     tonight: {
       total: stories.length,
       pending: pending.length,

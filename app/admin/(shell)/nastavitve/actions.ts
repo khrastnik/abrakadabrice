@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getAdminCtx } from "@/server/context";
+import { parseAllowlist } from "@/modules/families/allowlist";
 
 export type SettingsState = { ok?: boolean; error?: string };
 
@@ -16,6 +17,7 @@ const schema = z.object({
   defaultDeliveryTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ura mora biti HH:MM"),
   teleprompterWpm: z.coerce.number().int().min(60, "Hitrost: 60–180").max(180, "Hitrost: 60–180"),
   minWorldStock: z.coerce.number().int().min(1, "Zaloga: 1–100").max(100, "Zaloga: 1–100"),
+  simAllowedPhones: z.string().optional().default(""),
   betaMode: z
     .string()
     .optional()
@@ -35,7 +37,11 @@ export async function saveSettings(_: SettingsState, form: FormData): Promise<Se
   if (minutes < 18 * 60 || minutes > 21 * 60 + 30) {
     return { error: "Ura dostave mora biti med 18:00 in 21:30." };
   }
-  await ctx.repo.settings.update(parsed.data);
+  const allow = parseAllowlist(parsed.data.simAllowedPhones);
+  if (allow.invalid.length) {
+    return { error: `Neveljavne testne številke: ${allow.invalid.join(", ")}` };
+  }
+  await ctx.repo.settings.update({ ...parsed.data, simAllowedPhones: allow.phones });
   revalidatePath("/admin/nastavitve");
   return { ok: true };
 }

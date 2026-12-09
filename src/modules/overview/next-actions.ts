@@ -12,6 +12,8 @@ export type NextAction = {
 export type OverviewInput = {
   stock: WorldStock[];
   activeFamilies: number;
+  /** Simuliran WhatsApp je odprt za vse številke (prazen seznam testnih številk). */
+  simOpen?: boolean;
   tonight: {
     total: number;
     pending: number;
@@ -95,6 +97,15 @@ export function nextActions(i: OverviewInput): NextAction[] {
         .join(", ")}.`,
       href: `/admin/ustvari?svet=${low.sort((a, b) => a.published - b.published)[0].world.id}`,
       cta: "Ustvari",
+    });
+  }
+  if (i.simOpen) {
+    out.push({
+      key: "sim-open",
+      tone: "warn",
+      text: "Simulacija WhatsAppa je odprta za vse številke. Vpiši testne številke.",
+      href: "/admin/nastavitve",
+      cta: "Nastavitve",
     });
   }
   const actionable = out.length > 0;

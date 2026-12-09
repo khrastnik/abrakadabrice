@@ -4,6 +4,7 @@ import { getSystemCtxFor } from "@/server/system";
 import { getChatParentId, setChatParent } from "@/server/chat-session";
 import { registerFromLanding } from "@/modules/families/engine";
 import { normalizePhone } from "@/modules/families/phone";
+import { isAllowedForSim } from "@/modules/families/allowlist";
 import { apiError } from "@/server/api-errors";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,17 @@ export async function POST(request: Request) {
     if (!phone)
       return NextResponse.json({ error: "Vpiši veljavno telefonsko številko." }, { status: 400 });
     const ctx = await getSystemCtxFor(request);
+    const { simAllowedPhones } = await ctx.repo.settings.get();
+    if (!isAllowedForSim(phone, simAllowedPhones ?? [])) {
+      return NextResponse.json(
+        {
+          error:
+            "Abrakadabrica je zaenkrat v zaprtem preizkusu. Ta številka še ni na seznamu – kmalu se odpremo za vse.",
+          code: "not_allowed",
+        },
+        { status: 403 },
+      );
+    }
     const current = await getChatParentId();
     const existing = await ctx.families.parents.getByPhone(phone);
     if (existing && existing.id !== current) {
