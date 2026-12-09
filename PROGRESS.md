@@ -47,6 +47,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Produkcija (8. 12., preverjeno v Chromu):** `SUPABASE_SERVICE_ROLE_KEY` nastavljen ✅, najmanjša zaloga = 1 ✅. Landing → /chat → privolitev → »Prva pravljica še nastaja« → Druga ura (20:00) → MENI → IZBRIŠI deluje; testna družina izbrisana. Popravek: po izbrani uri oz. po 21:45 besedila rečejo »jutri« namesto »nocoj« (test dodan).
 
+**Produkcija (9. 12., celoten tok v Chromu):** naročilo s svetom brez epizod → otrok preide v svet z zalogo (DECISIONS #29) → prva pravljica takoj → predvajalnik predvaja (zvok 200, audio/mpeg, dogodka open/play zapisana) → ZVOK → Simuliraj naslednji večer (predloga s 3 gumbi, oznaka ponovitve) → STOP → IZBRIŠI (po popravku deluje tudi po STOP; vse vrstice družine izbrisane). Popravki: dodelitev je preskočila otroke v praznem svetu (»ni objavljenih epizod«), IZBRIŠI po STOP ni delal, »Nocošnja« → »Nocojšnja«, ura izven okna dobi razlog namesto »ne razumem«.
+
 **Še odprto za lastnika:**
 1. Objavi vsaj eno epizodo v svetu (pilot = številka 1), sicer prva pravljica pride »nocoj«.
 
