@@ -76,37 +76,63 @@ export type SendResult = { sent: number; skipped: number; failed: number };
  * Pošiljanje ob uri dostave. Pavza, STOP in status se preverijo tik pred pošiljanjem (PRD).
  * `force` pošlje vse nocojšnje dodeljene takoj (admin: »Simuliraj večer«).
  */
+/** Ponovni poskusi po neuspelem pošiljanju (minute od prejšnjega poskusa): skupaj 3 v 60 minutah. */
+export const RETRY_DELAYS_MIN = [5, 15, 30];
+
 export async function sendDue(
   deps: EngineDeps,
   opts: { force?: boolean; date?: string } = {},
 ): Promise<SendResult> {
   const now = deps.now();
+  const nowIso = now.toISOString();
   const today = opts.date ?? localDate(now);
   const result: SendResult = { sent: 0, skipped: 0, failed: 0 };
-  const due: Story[] = (
-    await deps.families.stories.list({ date: today, status: "assigned" })
-  ).filter((s) => opts.force || s.scheduledFor <= now.toISOString());
+  const due: Story[] = [
+    ...(await deps.families.stories.list({ date: today, status: "assigned" })).filter(
+      (s) => opts.force || s.scheduledFor <= nowIso,
+    ),
+    ...(await deps.families.stories.list({ date: today, status: "failed" })).filter(
+      (s) => s.nextAttemptAt && (opts.force || s.nextAttemptAt <= nowIso),
+    ),
+  ];
   const tooLate = minutesOf(localTime(now)) > minutesOf(LATEST_SEND);
   for (const story of due) {
     const parent = await deps.families.parents.get(story.parentId);
     const sched = await deps.families.schedules.getByChild(story.childId);
-    const paused = sched?.pausedUntil && sched.pausedUntil > now.toISOString();
+    const paused = sched?.pausedUntil && sched.pausedUntil > nowIso;
     if (!parent || !isDelivering(parent) || paused) {
-      await deps.families.stories.update(story.id, { status: paused ? "skipped" : "cancelled" });
+      await deps.families.stories.update(story.id, {
+        status: paused ? "skipped" : "cancelled",
+        nextAttemptAt: null,
+      });
       result.skipped++;
       continue;
     }
     if (tooLate && !opts.force) {
       // Po 21:45 ne pošiljamo več; pravljica ostane v predvajalniku.
-      await deps.families.stories.update(story.id, { status: "failed" });
+      await deps.families.stories.update(story.id, {
+        status: "failed",
+        nextAttemptAt: null,
+        lastError: story.lastError ?? "Prepozno za pošiljanje (po 21:45).",
+      });
       result.failed++;
       continue;
     }
     try {
       await deliverStory({ ...deps, parent }, story, "evening");
+      if (story.status === "failed") {
+        await deps.families.stories.update(story.id, { nextAttemptAt: null });
+      }
       result.sent++;
-    } catch {
-      await deps.families.stories.update(story.id, { status: "failed" });
+    } catch (e) {
+      const attempts = (story.attempts ?? 0) + 1;
+      const delay = RETRY_DELAYS_MIN[attempts - 1];
+      await deps.families.stories.update(story.id, {
+        status: "failed",
+        attempts,
+        lastError: (e as Error).message.slice(0, 500),
+        nextAttemptAt: delay ? new Date(now.getTime() + delay * 60_000).toISOString() : null,
+      });
       result.failed++;
     }
   }

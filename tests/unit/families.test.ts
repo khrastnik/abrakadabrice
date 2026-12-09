@@ -372,3 +372,80 @@ describe("dostava (celoten dan)", () => {
     expect(seen[1]).toContain("Ponovitev");
   });
 });
+
+describe("ponovni poskusi dostave", () => {
+  /** WhatsApp, ki prvih `n` večernih predlog zavrne (n = Infinity: vedno). */
+  function flaky(n: number) {
+    const real = new FakeWhatsAppClient(families);
+    let fails = 0;
+    return {
+      provider: real.provider,
+      async send(parentId: string, to: string, payload: WaPayload) {
+        if (payload.kind === "template" && fails < n) {
+          fails++;
+          throw new Error("WhatsApp 131026: prejemnik ni dosegljiv");
+        }
+        return real.send(parentId, to, payload);
+      },
+    };
+  }
+  async function assigned(phone: string) {
+    await publish("sepetajoci-gozd", [1, 2, 3]);
+    const { parent } = await registerFromLanding(deps, { phone });
+    await handleInbound(deps, parent.id, { replyId: C.BTN.consentYes.id, title: "Da" });
+    clock = new Date("2026-12-09T14:30:00Z"); // 15:30
+    await assignForDate(deps, "2026-12-09");
+    const [story] = await families.stories.list({ date: "2026-12-09", parentId: parent.id });
+    return { parent, storyId: story.id };
+  }
+  const templates = async (parentId: string) =>
+    (await out(parentId)).filter((m) => m.payload.kind === "template").length;
+
+  it("neuspelo pošiljanje se ponovi čez 5 in 15 minut; uspeh pošlje natanko enkrat", async () => {
+    const { parent, storyId } = await assigned("040 444 001");
+    deps.wa = flaky(2);
+    clock = new Date("2026-12-09T18:31:00Z"); // 19:31
+    expect(await sendDue(deps)).toMatchObject({ failed: 1, sent: 0 });
+    let s = (await families.stories.get(storyId))!;
+    expect(s).toMatchObject({ status: "failed", attempts: 1 });
+    expect(s.lastError).toContain("131026");
+    expect(s.nextAttemptAt).toBe("2026-12-09T18:36:00.000Z");
+
+    clock = new Date("2026-12-09T18:33:00Z"); // še ni čas
+    expect(await sendDue(deps)).toMatchObject({ failed: 0, sent: 0 });
+
+    clock = new Date("2026-12-09T18:36:00Z");
+    expect(await sendDue(deps)).toMatchObject({ failed: 1 });
+    expect((await families.stories.get(storyId))!.nextAttemptAt).toBe("2026-12-09T18:51:00.000Z");
+
+    clock = new Date("2026-12-09T18:52:00Z");
+    expect(await sendDue(deps)).toMatchObject({ sent: 1 });
+    s = (await families.stories.get(storyId))!;
+    expect(s).toMatchObject({ status: "sent", nextAttemptAt: null });
+    expect(await templates(parent.id)).toBe(1);
+    expect(await sendDue(deps)).toMatchObject({ sent: 0 }); // brez podvajanja
+  });
+
+  it("po 3 ponovitvah (v 60 minutah) je napaka končna", async () => {
+    const { parent, storyId } = await assigned("040 444 002");
+    deps.wa = flaky(Infinity);
+    for (const t of ["18:31", "18:36", "18:51", "19:21", "19:59"]) {
+      clock = new Date(`2026-12-09T${t}:00Z`);
+      await sendDue(deps);
+    }
+    const s = (await families.stories.get(storyId))!;
+    expect(s).toMatchObject({ status: "failed", attempts: 4, nextAttemptAt: null });
+    expect(await templates(parent.id)).toBe(0);
+  });
+
+  it("po 21:45 ni ponovnega poskusa", async () => {
+    const { storyId } = await assigned("040 444 003");
+    deps.wa = flaky(1);
+    clock = new Date("2026-12-09T20:40:00Z"); // 21:40
+    await sendDue(deps);
+    clock = new Date("2026-12-09T20:46:00Z"); // 21:46 – prepozno
+    await sendDue(deps);
+    const s = (await families.stories.get(storyId))!;
+    expect(s).toMatchObject({ status: "failed", nextAttemptAt: null });
+  });
+});

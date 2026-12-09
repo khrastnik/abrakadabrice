@@ -117,6 +117,9 @@ const toStory = (r: Row): Story => ({
   kind: r.kind,
   isRepeat: r.is_repeat,
   status: r.status,
+  attempts: r.attempts ?? 0,
+  lastError: r.last_error ?? null,
+  nextAttemptAt: r.next_attempt_at ? new Date(r.next_attempt_at).toISOString() : null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -366,6 +369,9 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
         if (patch.episodeId !== undefined) r.episode_id = patch.episodeId;
         if (patch.scheduledFor !== undefined) r.scheduled_for = patch.scheduledFor;
         if (patch.status !== undefined) r.status = patch.status;
+        if (patch.attempts !== undefined) r.attempts = patch.attempts;
+        if (patch.lastError !== undefined) r.last_error = patch.lastError;
+        if (patch.nextAttemptAt !== undefined) r.next_attempt_at = patch.nextAttemptAt;
         if (patch.isRepeat !== undefined) r.is_repeat = patch.isRepeat;
         if (patch.kind !== undefined) r.kind = patch.kind;
         return toStory(check(await db.from("stories").update(r).eq("id", id).select().single()));

@@ -93,6 +93,14 @@ export default async function Dostava() {
                   >
                     {STATUS[s.status]}
                   </span>
+                  {s.status === "failed" ? (
+                    <div className="hint" style={{ marginTop: 4 }}>
+                      {s.nextAttemptAt
+                        ? `Poskus ${s.attempts ?? 1}/4 · naslednji ob ${localTime(new Date(s.nextAttemptAt))}`
+                        : `Končno po ${s.attempts ?? 0} poskusih`}
+                      {s.lastError ? ` · ${s.lastError}` : ""}
+                    </div>
+                  ) : null}
                 </td>
               </tr>
             ))}

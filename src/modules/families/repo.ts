@@ -68,7 +68,19 @@ export interface FamilyRepo {
     create(s: Omit<Story, "id" | "createdAt" | "updatedAt">): Promise<Story>;
     update(
       id: string,
-      patch: Partial<Pick<Story, "episodeId" | "scheduledFor" | "status" | "isRepeat" | "kind">>,
+      patch: Partial<
+        Pick<
+          Story,
+          | "episodeId"
+          | "scheduledFor"
+          | "status"
+          | "isRepeat"
+          | "kind"
+          | "attempts"
+          | "lastError"
+          | "nextAttemptAt"
+        >
+      >,
     ): Promise<Story>;
   };
   tokens: {

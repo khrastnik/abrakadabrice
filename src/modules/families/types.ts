@@ -100,6 +100,11 @@ export type Story = {
   kind: "pilot" | "regular" | "special";
   isRepeat: boolean;
   status: StoryStatus;
+  /** Število neuspelih poskusov pošiljanja. */
+  attempts?: number;
+  lastError?: string | null;
+  /** Kdaj je naslednji ponovni poskus; null = brez nadaljnjih poskusov. */
+  nextAttemptAt?: string | null;
   createdAt: string;
   updatedAt: string;
 };
