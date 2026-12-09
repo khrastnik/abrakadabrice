@@ -23,6 +23,7 @@ export function Chat() {
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [sending, setSending] = useState(false);
+  const [next, setNext] = useState<string | null>(null);
   const lastRef = useRef<string | undefined>(undefined);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -33,12 +34,17 @@ export function Chat() {
       setGone(true);
       return;
     }
-    const json = (await res.json()) as { messages?: Message[]; error?: string };
+    const json = (await res.json()) as {
+      messages?: Message[];
+      next?: string | null;
+      error?: string;
+    };
     if (!res.ok) {
       setError(json.error ?? "Napaka");
       return;
     }
     setError(null);
+    setNext(json.next ?? null);
     if (json.messages?.length) {
       lastRef.current = json.messages.at(-1)!.createdAt;
       setMessages((m) => {
@@ -83,6 +89,10 @@ export function Chat() {
     );
   }
 
+  // Gumbi zadnjega sporočila z dejanji so poudarjeni; starejši ostanejo uporabni, a umirjeni.
+  const hasActions = (m: Message) =>
+    m.direction === "out" && ["buttons", "template", "cta", "list"].includes(m.payload.kind);
+  const lastActionId = [...messages].reverse().find(hasActions)?.id;
   let lastDay = "";
   return (
     <main className="wa">
@@ -107,7 +117,9 @@ export function Chat() {
           Druga številka
         </button>
       </header>
-      <div className="wa-sim">Simulacija WhatsAppa · prava integracija pride v fazi 9</div>
+      <div className="wa-sim">
+        Simulacija WhatsAppa{next ? <strong data-testid="wa-next"> · {next}</strong> : null}
+      </div>
       {error ? (
         <div role="alert" className="wa-sim" style={{ background: "#fde8e6", color: "#b3261e" }}>
           {error}
@@ -126,70 +138,72 @@ export function Chat() {
                 className={`wa-row ${m.direction === "in" ? "out" : ""}`}
                 data-testid={`msg-${m.direction}`}
               >
-                <div className="wa-bubble">
-                  {p.kind === "audio" ? (
-                    <div>
-                      <audio
-                        controls
-                        src={p.url}
-                        preload="none"
-                        style={{ width: 240 }}
-                        aria-label={p.title}
-                      />
-                      <div className="wa-footer">🎧 {p.title}</div>
+                <div
+                  className={`wa-stack${hasActions(m) && m.id !== lastActionId ? " wa-old" : ""}`}
+                >
+                  <div className="wa-bubble">
+                    {p.kind === "audio" ? (
+                      <div>
+                        <audio
+                          controls
+                          src={p.url}
+                          preload="none"
+                          style={{ width: 240 }}
+                          aria-label={p.title}
+                        />
+                        <div className="wa-footer">🎧 {p.title}</div>
+                      </div>
+                    ) : p.kind === "reply" ? (
+                      p.title
+                    ) : (
+                      p.body
+                    )}
+                    {"footer" in p && p.footer ? <div className="wa-footer">{p.footer}</div> : null}
+                    <div className="wa-meta">{time(m.createdAt)}</div>
+                  </div>
+                  {hasActions(m) &&
+                  (p.kind === "buttons" ||
+                    p.kind === "template" ||
+                    p.kind === "cta" ||
+                    p.kind === "list") ? (
+                    <div className="wa-actions">
+                      {p.kind === "cta" ? (
+                        <a className="wa-action" href={p.url} target="_blank" rel="noreferrer">
+                          ↗ {p.label}
+                        </a>
+                      ) : null}
+                      {p.kind === "template" ? (
+                        <a className="wa-action" href={p.url.url} target="_blank" rel="noreferrer">
+                          ↗ {p.url.label}
+                        </a>
+                      ) : null}
+                      {p.kind === "buttons" || p.kind === "template"
+                        ? p.buttons.map((b) => (
+                            <button
+                              key={b.id}
+                              type="button"
+                              className="wa-action"
+                              disabled={sending}
+                              onClick={() => send({ replyId: b.id, title: b.title })}
+                            >
+                              {b.title}
+                            </button>
+                          ))
+                        : null}
+                      {p.kind === "list" ? (
+                        <button
+                          type="button"
+                          className="wa-action"
+                          disabled={sending}
+                          onClick={() => setSheet({ title: p.button, rows: p.rows })}
+                        >
+                          ☰ {p.button}
+                        </button>
+                      ) : null}
                     </div>
-                  ) : p.kind === "reply" ? (
-                    p.title
-                  ) : (
-                    p.body
-                  )}
-                  {"footer" in p && p.footer ? <div className="wa-footer">{p.footer}</div> : null}
-                  <div className="wa-meta">{time(m.createdAt)}</div>
+                  ) : null}
                 </div>
               </div>
-              {m.direction === "out" &&
-              (p.kind === "buttons" ||
-                p.kind === "template" ||
-                p.kind === "cta" ||
-                p.kind === "list") ? (
-                <div className="wa-row">
-                  <div className="wa-actions">
-                    {p.kind === "cta" ? (
-                      <a className="wa-action" href={p.url} target="_blank" rel="noreferrer">
-                        ↗ {p.label}
-                      </a>
-                    ) : null}
-                    {p.kind === "template" ? (
-                      <a className="wa-action" href={p.url.url} target="_blank" rel="noreferrer">
-                        ↗ {p.url.label}
-                      </a>
-                    ) : null}
-                    {p.kind === "buttons" || p.kind === "template"
-                      ? p.buttons.map((b) => (
-                          <button
-                            key={b.id}
-                            type="button"
-                            className="wa-action"
-                            disabled={sending}
-                            onClick={() => send({ replyId: b.id, title: b.title })}
-                          >
-                            {b.title}
-                          </button>
-                        ))
-                      : null}
-                    {p.kind === "list" ? (
-                      <button
-                        type="button"
-                        className="wa-action"
-                        disabled={sending}
-                        onClick={() => setSheet({ title: p.button, rows: p.rows })}
-                      >
-                        ☰ {p.button}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
             </div>
           );
         })}
@@ -206,7 +220,7 @@ export function Chat() {
       >
         <input
           aria-label="Sporočilo"
-          placeholder="Sporočilo"
+          placeholder="Sporočilo · npr. MENI"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

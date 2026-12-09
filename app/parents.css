@@ -486,3 +486,30 @@
   color: #54656f;
   margin: 6px 0;
 }
+
+/* Gumbi so pripeti pod sporočilo kot v WhatsAppu; starejši so umirjeni. */
+.wa-stack {
+  max-width: 84%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wa-stack .wa-bubble {
+  max-width: 100%;
+}
+.wa-stack .wa-actions {
+  max-width: 100%;
+  margin-top: 0;
+  gap: 2px;
+}
+.wa-stack .wa-action {
+  width: 100%;
+  text-align: center;
+  font-weight: 500;
+  text-decoration: none;
+  display: block;
+}
+.wa-stack.wa-old .wa-action {
+  color: #6b8a99;
+  font-weight: 400;
+}

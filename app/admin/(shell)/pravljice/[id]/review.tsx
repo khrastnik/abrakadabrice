@@ -377,7 +377,25 @@ export function Review({ bundle, world, commentAudio }: Props) {
               type="button"
               className="btnp"
               disabled={busy || dirty || !["draft", "in_review"].includes(episode.status)}
-              onClick={() => act("Odobravam …", () => approveAction(episode.id))}
+              onClick={() => {
+                // Odobritev kljub opozorilu varnostnega pregleda zahteva izrecno potrditev.
+                const failed = [
+                  ...(check?.deterministic.passed === false
+                    ? check.deterministic.issues.map((x) => x.message)
+                    : []),
+                  ...Object.entries(check?.ai?.gates ?? {})
+                    .filter(([, ok]) => !ok)
+                    .map(([k]) => k.replaceAll("_", " ")),
+                ];
+                if (
+                  failed.length &&
+                  !window.confirm(
+                    `Varnostni pregled ima opozorila:\n• ${failed.join("\n• ")}\n\nSi besedilo preveril in ga vseeno odobriš za snemanje?`,
+                  )
+                )
+                  return;
+                act("Odobravam …", () => approveAction(episode.id));
+              }}
               style={{ justifyContent: "center" }}
             >
               Odobri za snemanje

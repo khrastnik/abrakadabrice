@@ -7,6 +7,7 @@ import { PageHead } from "@/ui/page-head";
 import { StatusChip } from "@/ui/status-chip";
 import { Review } from "./review";
 import { ArchiveButton } from "./archive-button";
+import { EpisodeSteps } from "@/ui/episode-steps";
 
 export const maxDuration = 120;
 
@@ -24,7 +25,6 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
     ? await ctx.storage.signedUrl("episode-audio", bundle.episode.audioPath, 3600)
     : null;
   const ep = bundle.episode;
-  const locked = ["approved", "recording", "recorded"].includes(ep.status);
   return (
     <>
       <PageHead
@@ -38,12 +38,8 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
         {ep.status !== "archived" ? (
           <ArchiveButton id={ep.id} published={ep.status === "published"} />
         ) : null}
-        {locked ? (
-          <Link className="btnp" href={`/admin/studio/${ep.id}`}>
-            Odpri studio
-          </Link>
-        ) : null}
       </PageHead>
+      <EpisodeSteps id={ep.id} status={ep.status} worldName={world?.name ?? ""} />
       {bundle.aiCostEur > MAX_AI_COST_PER_DRAFT_EUR ? (
         <div
           className="card card-pad"

@@ -21,6 +21,7 @@ test("landing → simuliran WhatsApp → prva pravljica → predvajalnik → MEN
   // En tap do prve pravljice
   await page.getByRole("button", { name: "Da, začni ✨" }).last().click();
   await expect(body).toContainText("Tvoja prva pravljica");
+  await expect(page.getByTestId("wa-next")).toContainText(/Naslednja pravljica: (nocoj|jutri) ob/);
   await expect(body).toContainText(/Pravljice bodo prihajale vsak večer ob [0-9][0-9]:[0-9][0-9]/);
   await expect(body).not.toContainText("Kako je ime");
 

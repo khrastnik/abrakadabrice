@@ -17,6 +17,11 @@ test("tuj e-mail je zavrnjen", async ({ page }) => {
 
 test("prijava, navigacija in urejanje sveta", async ({ page }) => {
   await login(page);
+  // Pregled pove, kaj je naslednji korak, z gumbom.
+  await page.goto("/admin");
+  const next = page.getByRole("region", { name: "Kaj zdaj" });
+  await expect(next).toBeVisible();
+  await expect(next.getByRole("link").first()).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Glavna navigacija" });
   for (const item of [
     "Pregled",

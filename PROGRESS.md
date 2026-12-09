@@ -52,6 +52,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 **Še odprto za lastnika:**
 1. Objavi vsaj eno epizodo v svetu (pilot = številka 1), sicer prva pravljica pride »nocoj«.
 
+**UX pregled (9. 12.):** Pregled ima »Kaj zdaj« (prioritetni seznam korakov z enim gumbom: neuspele dostave → objava → pregled → snemanje → prazni svetovi → zaloga do bete → nocojšnja dostava), ploščice in svetovi vodijo naprej (+ Pravljica za svet). Stran pravljice: koraki Osnutek → Pregled → Snemanje → Objava → V knjižnici in »Naslednji korak« z gumbom; odobritev kljub opozorilu varnostnega pregleda zahteva potrditev. Klepet: gumbi pripeti pod sporočilo kot v WhatsAppu, starejši umirjeni, vrstica »Naslednja pravljica: nocoj/jutri ob …«, namig »npr. MENI«. Popravljen test migracij (PGlite nima pg_cron; nadomestki), ki je padel od uvedbe crona.
+
 **Samodejna dostava (9. 12.):** `pg_cron` job `abk-delivery-runner` vsako minuto 13–21 UTC prek `pg_net` pokliče `/api/internal/jobs/run` (migracija `20261209120000_delivery_cron.sql`). URL in Bearer sta v Supabase Vault (`abk_runner_url`, `abk_cron_secret`); `CRON_SECRET` na Vercelu je ista vrednost (zamenjan 9. 12.). Preverjeno: odgovori 200 vsako minuto (`net._http_response`). Prva samodejna večerna dostava bo 10. 12., ker sta obe aktivni testni družini za 9. 12. že dobili pravljico. Zamenjava skrivnosti: nova vrednost v Vercel `CRON_SECRET` + `select vault.update_secret(id, ...)`, nato Redeploy.
 
 **Odprto:** preverjanje številke s kodo (2FA), prava integracija z Meto (faza 9).

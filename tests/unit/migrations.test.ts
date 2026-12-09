@@ -34,7 +34,23 @@ create table storage.objects (
 );
 alter table storage.objects enable row level security;
 grant all on storage.objects to anon, authenticated;
+-- pg_cron, pg_net in Vault v PGlite niso na voljo: minimalni nadomestki (shema in podpisi).
+create schema cron;
+create table cron.job (jobid bigserial primary key, jobname text, schedule text, command text);
+create function cron.schedule(n text, s text, c text) returns bigint language sql
+  as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid $$;
+create function cron.unschedule(id bigint) returns boolean language sql
+  as $$ delete from cron.job where jobid = id returning true $$;
+create schema net;
+create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int)
+  returns bigint language sql as $$ select 1::bigint $$;
+create schema vault;
+create table vault.decrypted_secrets (name text, decrypted_secret text);
 `;
+
+/** Razširitve, ki jih PGlite nima, so zgoraj nadomeščene. */
+const withoutUnavailableExtensions = (sql: string) =>
+  sql.replace(/^create extension if not exists (pg_cron|pg_net)[^;]*;$/gim, "");
 
 const dir = path.resolve(__dirname, "../../supabase");
 const migrations = fs
@@ -59,13 +75,22 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STUB);
   for (const f of migrations) {
-    await db.exec(fs.readFileSync(path.join(dir, "migrations", f), "utf8"));
+    await db.exec(
+      withoutUnavailableExtensions(fs.readFileSync(path.join(dir, "migrations", f), "utf8")),
+    );
   }
   await db.exec(fs.readFileSync(path.join(dir, "seed.sql"), "utf8"));
   await db.exec("insert into public.admin_users (email) values ('admin@example.com')");
 }, 60000);
 
 describe("migracije", () => {
+  it("cron za dostavo je načrtovan vsako minuto 13–21 UTC", async () => {
+    const r = await db.query<{ schedule: string }>(
+      "select schedule from cron.job where jobname = 'abk-delivery-runner'",
+    );
+    expect(r.rows).toEqual([{ schedule: "* 13-21 * * *" }]);
+  });
+
   it("ustvarijo vse tabele iz PRD", async () => {
     const r = await db.query<{ tablename: string }>(
       "select tablename from pg_tables where schemaname = 'public' order by 1",
