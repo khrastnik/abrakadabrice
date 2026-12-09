@@ -49,8 +49,8 @@ export function DeliveryButtons() {
         </button>
       </div>
       <p className="hint" style={{ margin: "8px 0 0" }}>
-        Samodejno: runner `/api/internal/jobs/run` vsako minuto (po 15:30 dodeli, ob uri pošlje). Do
-        nastavitve crona uporabi gumbe.
+        Samodejno: Supabase cron vsako minuto med 14:00 in 23:00 pokliče runner (po 15:30 dodeli, ob
+        uri pošlje). Gumbi so za ročni preizkus.
       </p>
       {result ? (
         <p className={result.ok ? "ok" : "err"} role="status" style={{ margin: "8px 0 0" }}>
