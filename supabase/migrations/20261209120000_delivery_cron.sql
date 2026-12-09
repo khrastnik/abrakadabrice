@@ -6,7 +6,7 @@
 -- ob 15:30 in pošiljanje do 21:45 v obeh časovnih pasovih.
 
 create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 
 create or replace function private.run_delivery_job()
 returns void
