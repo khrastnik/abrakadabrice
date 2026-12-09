@@ -67,9 +67,11 @@ export const TIME_CHANGED = (time: string, fromTomorrow: boolean) =>
     ? `Velja ✓ Od jutri prihajajo pravljice ob ${time}.`
     : `Velja ✓ Od nocoj prihajajo pravljice ob ${time}.`;
 export const TIME_INVALID = "Te ure ne razumem. Napiši uro med 18:00 in 21:30, npr. 19.40.";
+export const TIME_OUT_OF_RANGE = (time: string) =>
+  `Ob ${time} pravljic ne pošiljam. Izberi uro med 18:00 in 21:30, npr. 19.40.`;
 
 export function evening(name: string | null, title: string, teaser: string): string {
-  return `Lahko noč, ${name ?? "malček"}! 🌙 Nocošnja pravljica se imenuje »${title}«. ${teaser} Udobno se namestita in pritisnita spodnji gumb.`;
+  return `Lahko noč, ${name ?? "malček"}! 🌙 Nocojšnja pravljica se imenuje »${title}«. ${teaser} Udobno se namestita in pritisnita spodnji gumb.`;
 }
 
 export const MENU_BODY = "Kaj želiš urediti?";

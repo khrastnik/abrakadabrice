@@ -233,6 +233,10 @@ describe("MENI in ukazi", () => {
     await handleInbound(deps, parent.id, { text: "URA" });
     await handleInbound(deps, parent.id, { replyId: "time:20:00", title: "20:00" });
     expect(bodyOf(await last(parent.id))).toContain("Od jutri");
+    // Razumljiva ura izven okna: ne »ne razumem«, ampak razlog.
+    await handleInbound(deps, parent.id, { replyId: "time:other", title: "Druga ura (napišeš)" });
+    await handleInbound(deps, parent.id, { text: "23:20" });
+    expect(bodyOf(await last(parent.id))).toContain("Ob 23:20 pravljic ne pošiljam");
   });
 
   it("Druga ura: manj kot 4 ure do dostave velja od jutri", async () => {
@@ -273,6 +277,16 @@ describe("MENI in ukazi", () => {
     expect(await families.children.list(parent.id)).toHaveLength(2);
     await handleInbound(deps, parent.id, { text: "izbriši" });
     await handleInbound(deps, parent.id, { replyId: C.BTN.deleteYes.id, title: "Da" });
+    expect(await families.parents.get(parent.id)).toBeNull();
+  });
+
+  it("IZBRIŠI deluje tudi po STOP (GDPR)", async () => {
+    const parent = await activeParent("040 222 777");
+    await handleInbound(deps, parent.id, { text: "STOP" });
+    await handleInbound(deps, parent.id, { text: "izbriši" });
+    const ask = await last(parent.id);
+    expect(ask.kind).toBe("buttons");
+    await handleInbound(deps, parent.id, { replyId: C.BTN.deleteYes.id, title: "Da, izbriši vse" });
     expect(await families.parents.get(parent.id)).toBeNull();
   });
 

@@ -354,6 +354,16 @@ async function playerUrl(ctx: EngineDeps, story: Story, episode: Episode): Promi
 
 async function stopped(ctx: Ctx, text: string, reply: string | null) {
   const children = await ctx.families.children.list(ctx.parent.id);
+  // Izbris podatkov mora delovati tudi po odjavi (GDPR).
+  if (reply === C.BTN.deleteYes.id) return deleteAll(ctx);
+  if (reply === C.BTN.deleteNo.id) return send(ctx, { kind: "text", body: C.DELETE_CANCELLED });
+  if (hasWord(text, CMD.delete)) {
+    return send(ctx, {
+      kind: "buttons",
+      body: C.DELETE_ASK,
+      buttons: [C.BTN.deleteYes, C.BTN.deleteNo],
+    });
+  }
   if (reply === C.BTN.restartYes.id || reply === C.BTN.restartFresh.id) {
     if (reply === C.BTN.restartFresh.id) {
       for (const c of children) {
@@ -433,8 +443,9 @@ async function active(ctx: Ctx, text: string, reply: string | null) {
     }
     if (conv.state === "await_time") {
       const t = parseTime(text);
-      if (!t || minutesOf(t) < minutesOf(EARLIEST) || minutesOf(t) > minutesOf(LATEST_CHOICE)) {
-        return send(ctx, { kind: "text", body: C.TIME_INVALID });
+      if (!t) return send(ctx, { kind: "text", body: C.TIME_INVALID });
+      if (minutesOf(t) < minutesOf(EARLIEST) || minutesOf(t) > minutesOf(LATEST_CHOICE)) {
+        return send(ctx, { kind: "text", body: C.TIME_OUT_OF_RANGE(t) });
       }
       await setState("active");
       return changeTime(ctx, childFor(conv.childId), t);
