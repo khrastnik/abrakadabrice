@@ -91,6 +91,13 @@ export interface FamilyRepo {
   messages: {
     create(m: Omit<Message, "id" | "createdAt">): Promise<Message>;
     list(parentId: string, sinceIso?: string): Promise<Message[]>;
+    getByProviderId(providerMessageId: string): Promise<Message | null>;
+    /** Stanje odhodnega sporočila iz webhooka (sent, delivered, read, failed). */
+    updateStatus(
+      providerMessageId: string,
+      status: string,
+      errorCode?: string | null,
+    ): Promise<void>;
   };
   listen: { create(e: ListenEvent): Promise<void> };
   feedback: { create(f: FeedbackInput): Promise<void> };

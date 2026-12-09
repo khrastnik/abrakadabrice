@@ -30,7 +30,10 @@ export type EngineDeps = {
   phonePepper: string;
 };
 
-export type Inbound = { text: string } | { replyId: string; title: string };
+export type Inbound = ({ text: string } | { replyId: string; title: string }) & {
+  /** ID sporočila pri ponudniku (wamid); isti ID dvakrat = en učinek. */
+  providerMessageId?: string;
+};
 
 const TOKEN_DAYS = 30;
 const MAX_CHILDREN = 3;
@@ -112,7 +115,7 @@ export async function handleInbound(
     direction: "in",
     type: "text" in input ? "text" : "reply",
     templateName: null,
-    providerMessageId: `in.${crypto.randomUUID()}`,
+    providerMessageId: input.providerMessageId ?? `in.${crypto.randomUUID()}`,
     status: "received",
     body: "text" in input ? input.text : input.title,
     payload:

@@ -235,6 +235,14 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
     },
     messages: {
       async create(m) {
+        if (
+          m.providerMessageId &&
+          s.messages.some((x) => x.providerMessageId === m.providerMessageId)
+        ) {
+          throw new Error(
+            "duplicate key value violates unique constraint message_events_provider_message_id_key",
+          );
+        }
         const msg: Message = { ...clone(m), id: randomUUID(), createdAt: stamp() };
         s.messages.push(msg);
         return clone(msg);
@@ -243,6 +251,13 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
         return s.messages
           .filter((m) => m.parentId === parentId && (!since || m.createdAt > since))
           .map(clone);
+      },
+      async getByProviderId(id) {
+        return clone(s.messages.find((m) => m.providerMessageId === id) ?? null);
+      },
+      async updateStatus(id, status) {
+        const m = s.messages.find((x) => x.providerMessageId === id);
+        if (m) m.status = status;
       },
     },
     listen: {

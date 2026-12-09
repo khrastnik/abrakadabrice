@@ -438,6 +438,21 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
         if (since) q = q.gt("created_at", since);
         return check(await q).map(toMessage);
       },
+      async getByProviderId(id) {
+        const r = maybe(
+          await db.from("message_events").select("*").eq("provider_message_id", id).maybeSingle(),
+        );
+        return r ? toMessage(r) : null;
+      },
+      async updateStatus(id, status, errorCode) {
+        check(
+          await db
+            .from("message_events")
+            .update({ status, error_code: errorCode ?? null })
+            .eq("provider_message_id", id)
+            .select("id"),
+        );
+      },
     },
     listen: {
       async create(e) {

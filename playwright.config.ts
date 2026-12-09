@@ -45,6 +45,8 @@ export default defineConfig({
       ABK_CHAT_SECRET: "e2e-chat-secret",
       ABK_SEED_DEMO: "1",
       CRON_SECRET: "e2e-cron",
+      WHATSAPP_APP_SECRET: "e2e-app-secret",
+      WHATSAPP_VERIFY_TOKEN: "e2e-verify",
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
       ANTHROPIC_API_KEY: "",

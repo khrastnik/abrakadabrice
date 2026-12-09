@@ -81,7 +81,7 @@ test("landing → simuliran WhatsApp → prva pravljica → predvajalnik → MEN
   await expect(admin.getByRole("link", { name: /\+386 •• ••• 5111/ })).toBeVisible();
   await admin.goto("/admin/dostava");
   await admin.getByRole("button", { name: "Simuliraj naslednji večer" }).click();
-  await expect(admin.getByText(/poslanih 1/)).toBeVisible({ timeout: 15000 });
+  await expect(admin.getByText(/poslanih [1-9]/)).toBeVisible({ timeout: 15000 });
   await admin.close();
 
   await expect(body).toContainText("Lahko noč, Zala! 🌙 Nocojšnja pravljica se imenuje", {

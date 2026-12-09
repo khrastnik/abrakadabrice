@@ -36,6 +36,8 @@ const schema = z.object({
   ABK_CHAT_SECRET: optionalString,
   ABK_PHONE_PEPPER: optionalString,
   CRON_SECRET: optionalString,
+  WHATSAPP_APP_SECRET: optionalString,
+  WHATSAPP_VERIFY_TOKEN: optionalString,
   ABK_SEED_DEMO: optionalString,
 });
 
@@ -58,6 +60,10 @@ export type AppEnv = {
   chatSecret?: string;
   phonePepper: string;
   cronSecret?: string;
+  /** Meta app secret za preverjanje podpisa webhooka (X-Hub-Signature-256). */
+  whatsappAppSecret?: string;
+  /** Žeton, ki ga vpišeš v Meta pri prijavi webhooka (GET preverjanje). */
+  whatsappVerifyToken?: string;
   seedDemo: boolean;
   /** Ključi zunanjih storitev, ki manjkajo in so zato zamenjani s fake adapterji. */
   missing: string[];
@@ -97,6 +103,8 @@ export function parseEnv(source: Record<string, string | undefined>): AppEnv {
     chatSecret: e.ABK_CHAT_SECRET ?? e.ABK_DEV_AUTH_SECRET,
     phonePepper: e.ABK_PHONE_PEPPER ?? "abrakadabrica",
     cronSecret: e.CRON_SECRET,
+    whatsappAppSecret: e.WHATSAPP_APP_SECRET,
+    whatsappVerifyToken: e.WHATSAPP_VERIFY_TOKEN,
     seedDemo: e.ABK_SEED_DEMO === "1",
     missing,
   };
