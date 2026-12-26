@@ -66,6 +66,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Odprto:** webhook, oddaja predloge in preizkus s pravo Meto (faza 9).
 
+**Meta (26. 12.):** webhook je v Meti potrjen in naročen na `messages`. Dodana oddaja in stanje večerne predloge v Nastavitvah ter stran `/zasebnost`. Testi: 92 unit, 12 e2e. Čaka: objava aplikacije pri Meti (potrebuje `/zasebnost` na produkciji), oddaja predloge, prvo pravo sporočilo. Besedilo zasebnosti še ni pravno pregledano.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |

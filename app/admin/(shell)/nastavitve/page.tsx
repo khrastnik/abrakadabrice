@@ -1,11 +1,22 @@
 import { getAdminCtx } from "@/server/context";
 import { PageHead } from "@/ui/page-head";
+import { templateApi, type TemplateInfo } from "@/infrastructure/whatsapp/template-api";
 import { SettingsForm } from "./settings-form";
+import { WhatsAppCard } from "./whatsapp-card";
 
 export default async function Nastavitve() {
   const ctx = await getAdminCtx();
   const settings = await ctx.repo.settings.get();
   const { env } = ctx;
+  let template: TemplateInfo | null = null;
+  let templateError: string | null = null;
+  if (env.whatsappTemplates) {
+    try {
+      template = await templateApi(env.whatsappTemplates).status();
+    } catch (e) {
+      templateError = (e as Error).message;
+    }
+  }
   return (
     <>
       <PageHead title="Nastavitve" sub="Pripovedovalci, ura dostave in beta zastavice" />
@@ -28,6 +39,12 @@ export default async function Nastavitve() {
           <li>Baza: {env.backend === "supabase" ? "Supabase" : "v pomnilniku (razvoj)"}</li>
         </ul>
       </div>
+      <WhatsAppCard
+        configured={Boolean(env.whatsappTemplates)}
+        sending={Boolean(env.whatsapp)}
+        template={template}
+        error={templateError}
+      />
     </>
   );
 }

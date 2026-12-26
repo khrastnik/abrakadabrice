@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getAdminCtx } from "@/server/context";
 import { parseAllowlist } from "@/modules/families/allowlist";
+import { templateApi, type TemplateInfo } from "@/infrastructure/whatsapp/template-api";
 
 export type SettingsState = { ok?: boolean; error?: string };
 
@@ -44,4 +45,19 @@ export async function saveSettings(_: SettingsState, form: FormData): Promise<Se
   await ctx.repo.settings.update({ ...parsed.data, simAllowedPhones: allow.phones });
   revalidatePath("/admin/nastavitve");
   return { ok: true };
+}
+
+export type TemplateState = { template?: TemplateInfo; error?: string };
+
+/** Odda večerno predlogo Meti v odobritev. */
+export async function submitTemplate(): Promise<TemplateState> {
+  const { env } = await getAdminCtx();
+  if (!env.whatsappTemplates || !env.siteUrl) {
+    return { error: "Manjka WHATSAPP_ACCESS_TOKEN, WHATSAPP_WABA_ID ali NEXT_PUBLIC_SITE_URL." };
+  }
+  try {
+    return { template: await templateApi(env.whatsappTemplates).submit(env.siteUrl) };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
 }

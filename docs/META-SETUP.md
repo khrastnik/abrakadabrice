@@ -15,8 +15,10 @@ Ocena časa zate: ~45 minut aktivnega dela + čakanje na odobritev predloge (min
 ---
 
 **Stanje 26. 12. 2026:** narejeno A1–A3, B1, B2 in B3 (portfelj, aplikacija `1733189654890018`, testna številka
-+1 555 676 0316, javni ID-ji v Vercelu) ter koda iz razdelka »Kaj agent naredi v kodi« razen točke 5 (`wa.me`).
-Odprto: B4, B5, C, D, E, F.
++1 555 676 0316, javni ID-ji v Vercelu), B4, B5, C1–C3 (webhook potrjen, `messages` naročen), D1 (začasni žeton) ter koda iz
+razdelka »Kaj agent naredi v kodi« razen točke 5 (`wa.me`). Odprto: C4, C5, D2, E, F.
+
+Neobjavljeni aplikaciji Meta ne pošilja pravih sporočil, tudi lastnikovih ne. Zato je pred C4 potreben korak C5.
 
 ---
 
@@ -45,6 +47,7 @@ Odprto: B4, B5, C, D, E, F.
 | C1 | AGENT | Ustvari naključni `WHATSAPP_VERIFY_TOKEN`, ga vpiše v Vercel (API) in sproži redeploy. Vrednost ti pokaže samo enkrat, za korak C2. |
 | C2 | SKUPAJ | **WhatsApp → Configuration → Webhook → Edit**: agent vpiše Callback URL `https://abrakadabrice.vercel.app/api/webhooks/whatsapp`, **TI** prilepiš verify token iz C1, agent klikne **Verify and save** (✋). Meta pokliče GET; strežnik vrne challenge. |
 | C3 | AGENT ✋ | **Webhook fields → messages → Subscribe**. |
+| C5 | SKUPAJ | Pred C4: **App settings → Basic → Privacy policy URL** = `https://abrakadabrice.vercel.app/zasebnost` (stran mora biti na produkciji), nato **Publish** ✋. |
 | C4 | AGENT | Preizkus: s svojega WhatsAppa pošlješ testni številki »Živjo Abrakadabrica« → agent v adminu Družine preveri, da je prišlo (podpis preverjen, starš ustvarjen). |
 
 ## Del D – Pošiljanje (začasni žeton, samo za preizkus)
@@ -58,7 +61,7 @@ Odprto: B4, B5, C, D, E, F.
 
 | # | Kdo | Korak |
 |---|---|---|
-| E1 | AGENT | Odda predlogo `abrakadabrica_pravljica_v1` (kategorija **Utility**, jezik sl, besedilo s spremenljivkami {{1}} ime, {{2}} naslov, {{3}} napoved, gumb URL `…/p/{{1}}`, hitra odgovora »Pošlji kot zvok« in »Druga tema«) prek Graph API ali WhatsApp Managerja ✋. |
+| E1 | AGENT | Odda predlogo `abrakadabrica_pravljica_v1` (kategorija **Utility**, jezik sl, besedilo s spremenljivkami {{1}} ime, {{2}} naslov, {{3}} napoved, gumb URL `…/p/{{1}}`, hitra odgovora »Pošlji kot zvok« in »Druga tema«) v adminu: **Nastavitve → WhatsApp → Oddaj predlogo v odobritev** ✋. (WhatsApp Manager je bil 26. 12. za ta račun nedostopen.) Žeton v Vercelu mora biti veljaven. |
 | E2 | AGENT | Spremlja status. **Odobrena** → nadaljujemo. **Zavrnjena ali uvrščena v Marketing** → STOP (CLAUDE.md): agent napiše poročilo z razlogom in predlogom popravka. |
 
 ## Del F – Produkcija (pred beto)
