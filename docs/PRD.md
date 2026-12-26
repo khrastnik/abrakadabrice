@@ -33,7 +33,7 @@ Ključne značilnosti:
 | Faza 7 – pogovorni avtomat, webhook, simulator | ✅ | `src/modules/families/engine.ts`, `app/api/webhooks/whatsapp` |
 | Simuliran WhatsApp (`/landing` → `/chat`) | 🟡 | nadomešča pravi WhatsApp do faze 9 |
 | Pravi WhatsApp Cloud API odjemalec, okno 24 ur, predloga | 🟡 zgrajeno, s pravo Meto še nepreizkušeno | `src/infrastructure/whatsapp/*`, `scripts/whatsapp-template.ts` |
-| Faza 8 – monitoring (Sentry, PostHog), izvoz in izbris po GDPR, pravne strani | ⏳ | — |
+| Faza 8 – monitoring (Sentry, PostHog), izvoz in izbris po GDPR, pravne strani | ⏳ (zgrajena samo `/zasebnost`) | `app/zasebnost` |
 | Faza 9 – Meta go-live | ⏳ | `docs/META-SETUP.md` |
 | Plačila (Stripe, trial, naročnina) | ⏳ | po beti |
 
@@ -413,7 +413,7 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 Vsebina: obljuba in gumb „Začni v WhatsAppu“ z oznakami (brezplačno v beti, brez aplikacije, 3–7 let) · Izberi svet (3 kartice) · Tako preprosto je (3 koraki) · Takole izgleda večer · Za mirno glavo (posnamemo sami, skoraj nič podatkov, brez zaslona za otroka) · 4 vprašanja staršev · zaključni gumb in noga. Brez omembe AI.
 
-Zdaj gumbi odprejo simulacijo (vpis številke → `/chat`); v fazi 9 bodo odprli `wa.me/<številka>`. ⏳ Domena `abrakadabrica.si`, `/zasebnost`, `/pogoji`.
+Zdaj gumbi odprejo simulacijo (vpis številke → `/chat`); v fazi 9 bodo odprli `wa.me/<številka>`. Politika zasebnosti je na `/zasebnost` (pravni pregled še ni opravljen). ⏳ Domena `abrakadabrica.si`, `/pogoji`.
 
 ## Admin ✅
 
@@ -432,9 +432,9 @@ Zasebni del na `/admin` za lastnika. Prijava z magic linkom samo za `ADMIN_EMAIL
 | Družina (detajl) | otroci s svetom in uro, dostave, privolitve, celoten pogovor | Prikaži številko (revizija), Ustavi |
 | Dostava | nocoj po urah, napake in naslednji poskus | Dodeli, Pošlji zapadle, Simuliraj večer, Simuliraj naslednji večer |
 | Svetovi | vsa polja sveta s števci znakov, naslovnica | Shrani |
-| Nastavitve | pripovedovalci, privzeta ura (18:00–21:30), hitrost teleprompterja, beta zastavice, `min_world_stock`, testne številke za simulacijo | Shrani |
+| Nastavitve | pripovedovalci, privzeta ura (18:00–21:30), hitrost teleprompterja, beta zastavice, `min_world_stock`, testne številke za simulacijo, stanje večerne predloge pri Meti | Shrani, Oddaj predlogo v odobritev |
 
-⏳ Ni zgrajeno: Opravila (vrsta jobov), Stroški (graf), urejanje promptov in pravil vsebine v adminu, Pošlji testno sebi, stanje Meta predlog, komentar na označeno besedilo, razveljavi verzijo, lastni SMTP za prijavne e-maile.
+⏳ Ni zgrajeno: Opravila (vrsta jobov), Stroški (graf), urejanje promptov in pravil vsebine v adminu, Pošlji testno sebi, komentar na označeno besedilo, razveljavi verzijo, lastni SMTP za prijavne e-maile.
 
 ## Podatkovni model
 

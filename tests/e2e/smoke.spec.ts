@@ -10,4 +10,7 @@ test("zdravje in javna stran", async ({ page, request }) => {
     page.getByRole("heading", { name: "Vsak večer nova pravljica za lahko noč" }),
   ).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/\bAI\b/);
+  await page.getByRole("link", { name: "Zasebnost" }).click();
+  await expect(page.getByRole("heading", { name: "Politika zasebnosti" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\bAI\b/);
 });

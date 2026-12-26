@@ -91,7 +91,7 @@ export default async function Landing() {
         </div>
         <footer>
           Abrakadabrica ·{" "}
-          <a href="/privacy" style={{ color: "inherit" }}>
+          <a href="/zasebnost" style={{ color: "inherit" }}>
             Zasebnost
           </a>{" "}
           ·{" "}

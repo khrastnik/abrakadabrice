@@ -513,3 +513,30 @@
   color: #6b8a99;
   font-weight: 400;
 }
+
+/* ---------- pravne strani ---------- */
+.legal {
+  max-width: 720px;
+  line-height: 1.6;
+}
+.legal h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  margin: 24px 0 8px;
+}
+.legal h2 {
+  font-size: 24px;
+  margin: 32px 0 8px;
+}
+.legal ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.legal p + p,
+.legal ul + p {
+  margin-top: 12px;
+}
+.legal a {
+  color: inherit;
+  text-decoration: underline;
+}
