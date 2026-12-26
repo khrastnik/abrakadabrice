@@ -38,6 +38,9 @@ const schema = z.object({
   CRON_SECRET: optionalString,
   WHATSAPP_APP_SECRET: optionalString,
   WHATSAPP_VERIFY_TOKEN: optionalString,
+  WHATSAPP_ACCESS_TOKEN: optionalString,
+  WHATSAPP_PHONE_NUMBER_ID: optionalString,
+  WHATSAPP_TEST_RECIPIENT: optionalString,
   ABK_SEED_DEMO: optionalString,
 });
 
@@ -64,6 +67,8 @@ export type AppEnv = {
   whatsappAppSecret?: string;
   /** Žeton, ki ga vpišeš v Meta pri prijavi webhooka (GET preverjanje). */
   whatsappVerifyToken?: string;
+  /** Pravo pošiljanje; brez vseh treh vrednosti ostane simulacija. Pred fazo 9 samo na testRecipient. */
+  whatsapp?: { accessToken: string; phoneNumberId: string; testRecipient: string };
   seedDemo: boolean;
   /** Ključi zunanjih storitev, ki manjkajo in so zato zamenjani s fake adapterji. */
   missing: string[];
@@ -105,6 +110,14 @@ export function parseEnv(source: Record<string, string | undefined>): AppEnv {
     cronSecret: e.CRON_SECRET,
     whatsappAppSecret: e.WHATSAPP_APP_SECRET,
     whatsappVerifyToken: e.WHATSAPP_VERIFY_TOKEN,
+    whatsapp:
+      e.WHATSAPP_ACCESS_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID && e.WHATSAPP_TEST_RECIPIENT
+        ? {
+            accessToken: e.WHATSAPP_ACCESS_TOKEN,
+            phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID,
+            testRecipient: e.WHATSAPP_TEST_RECIPIENT,
+          }
+        : undefined,
     seedDemo: e.ABK_SEED_DEMO === "1",
     missing,
   };

@@ -79,6 +79,34 @@ export type SendResult = { sent: number; skipped: number; failed: number };
 /** Ponovni poskusi po neuspelem pošiljanju (minute od prejšnjega poskusa): skupaj 3 v 60 minutah. */
 export const RETRY_DELAYS_MIN = [5, 15, 30];
 
+/** Neuspel poskus: zapiše napako in čas naslednjega poskusa (brez njega je napaka končna). */
+async function markFailed(deps: EngineDeps, story: Story, error: string) {
+  const attempts = (story.attempts ?? 0) + 1;
+  const delay = RETRY_DELAYS_MIN[attempts - 1];
+  await deps.families.stories.update(story.id, {
+    status: "failed",
+    attempts,
+    lastError: error.slice(0, 500),
+    nextAttemptAt: delay ? new Date(deps.now().getTime() + delay * 60_000).toISOString() : null,
+  });
+}
+
+/** Stanje sporočila iz webhooka prenese na dostavo. Poslušane ali zaključene dostave ne spreminja. */
+export async function applyDeliveryStatus(
+  deps: EngineDeps,
+  storyId: string,
+  status: string,
+  errorCode: string | null,
+) {
+  const story = await deps.families.stories.get(storyId);
+  if (story?.status !== "sent") return;
+  if (status === "delivered" || status === "read") {
+    await deps.families.stories.update(storyId, { status: "delivered" });
+  } else if (status === "failed") {
+    await markFailed(deps, story, `WhatsApp ${errorCode ?? "napaka"}: sporočilo ni dostavljeno`);
+  }
+}
+
 export async function sendDue(
   deps: EngineDeps,
   opts: { force?: boolean; date?: string } = {},
@@ -125,14 +153,7 @@ export async function sendDue(
       }
       result.sent++;
     } catch (e) {
-      const attempts = (story.attempts ?? 0) + 1;
-      const delay = RETRY_DELAYS_MIN[attempts - 1];
-      await deps.families.stories.update(story.id, {
-        status: "failed",
-        attempts,
-        lastError: (e as Error).message.slice(0, 500),
-        nextAttemptAt: delay ? new Date(now.getTime() + delay * 60_000).toISOString() : null,
-      });
+      await markFailed(deps, story, (e as Error).message);
       result.failed++;
     }
   }

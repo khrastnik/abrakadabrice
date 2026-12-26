@@ -60,7 +60,11 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Samodejna dostava (9. 12.):** `pg_cron` job `abk-delivery-runner` vsako minuto 13–21 UTC prek `pg_net` pokliče `/api/internal/jobs/run` (migracija `20261209120000_delivery_cron.sql`). URL in Bearer sta v Supabase Vault (`abk_runner_url`, `abk_cron_secret`); `CRON_SECRET` na Vercelu je ista vrednost (zamenjan 9. 12.). Preverjeno: odgovori 200 vsako minuto (`net._http_response`). Prva samodejna večerna dostava bo 10. 12., ker sta obe aktivni testni družini za 9. 12. že dobili pravljico. Zamenjava skrivnosti: nova vrednost v Vercel `CRON_SECRET` + `select vault.update_secret(id, ...)`, nato Redeploy.
 
-**Odprto:** prava integracija z Meto (faza 9).
+**Pravo pošiljanje (26. 12.):** Cloud API odjemalec (besedilo, gumbi, seznam, povezava, predloga, zvok prek nalaganja v Meto), okno 24 ur, stanja iz webhooka → dostava, definicija in skripta za predlogo (`scripts/whatsapp-template.ts`). Pred go-live samo na `WHATSAPP_TEST_RECIPIENT` (DECISIONS #34). Testi: 89 unit, 12 e2e, vse proti lažnemu Graph API; s pravo Meto še nepreizkušeno.
+
+**Meta (26. 12.):** portfelj, aplikacija in testna številka so ustvarjeni, javni ID-ji so v Vercelu. Stanje korakov je v `docs/META-SETUP.md`. Čaka lastnika: testni prejemnik, app secret, verify token in žeton za pošiljanje.
+
+**Odprto:** webhook, oddaja predloge in preizkus s pravo Meto (faza 9).
 
 ## Meritev stroška AI (produkcija, 30. 11.)
 

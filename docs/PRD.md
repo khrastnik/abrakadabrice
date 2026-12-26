@@ -32,7 +32,7 @@ Ključne značilnosti:
 | Faza 6 – motor dostave, ponovni poskusi, samodejni cron | ✅ | `src/modules/families/delivery.ts`, migracija `delivery_cron` |
 | Faza 7 – pogovorni avtomat, webhook, simulator | ✅ | `src/modules/families/engine.ts`, `app/api/webhooks/whatsapp` |
 | Simuliran WhatsApp (`/landing` → `/chat`) | 🟡 | nadomešča pravi WhatsApp do faze 9 |
-| Pravi WhatsApp Cloud API odjemalec, okno 24 ur, predloga | ⏳ | `src/modules/whatsapp/client.ts` (zdaj fake) |
+| Pravi WhatsApp Cloud API odjemalec, okno 24 ur, predloga | 🟡 zgrajeno, s pravo Meto še nepreizkušeno | `src/infrastructure/whatsapp/*`, `scripts/whatsapp-template.ts` |
 | Faza 8 – monitoring (Sentry, PostHog), izvoz in izbris po GDPR, pravne strani | ⏳ | — |
 | Faza 9 – Meta go-live | ⏳ | `docs/META-SETUP.md` |
 | Plačila (Stripe, trial, naročnina) | ⏳ | po beti |
@@ -565,8 +565,8 @@ PostHog bo tekel brez piškotkov in brez osebnih podatkov; identiteta je hash `c
 **Faza 8–9 (⏳)**
 
 - [ ] (A) Izbris starša ne pusti nobene vrstice ali datoteke.
-- [ ] (A) Pravi odjemalec pred fazo 9 pošilja samo na `WHATSAPP_TEST_RECIPIENT`.
-- [ ] (A) Prosta sporočila samo v 24-urnem oknu, sicer predloga.
+- [x] (A) Pravi odjemalec pred fazo 9 pošilja samo na `WHATSAPP_TEST_RECIPIENT`.
+- [x] (A) Prosta sporočila samo v 24-urnem oknu, sicer predloga.
 - [ ] (R) Sprejemni test: ZAČNI s pravega telefona → prva pravljica → naslednji večer predloga ob uri.
 
 ## Odprta vprašanja

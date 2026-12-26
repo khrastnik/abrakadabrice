@@ -129,14 +129,25 @@ export type WaPayload =
   | { kind: "text"; body: string }
   | { kind: "buttons"; body: string; footer?: string; buttons: WaButton[] }
   | { kind: "list"; body: string; button: string; rows: WaListRow[]; footer?: string }
-  | { kind: "cta"; body: string; label: string; url: string; footer?: string }
+  | {
+      kind: "cta";
+      body: string;
+      label: string;
+      url: string;
+      footer?: string;
+      /** Dostava, na katero se nanašajo stanja iz webhooka. */
+      storyId?: string;
+    }
   | {
       kind: "template";
       template: string;
       body: string;
+      /** Spremenljivke telesa predloge {{1}}, {{2}} … */
+      params: string[];
       footer: string;
       url: { label: string; url: string };
       buttons: WaButton[];
+      storyId?: string;
     }
   | { kind: "audio"; url: string; title: string }
   /** Dohodno: tap gumba ali izbira vrstice seznama. */

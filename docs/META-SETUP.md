@@ -14,6 +14,12 @@ Ocena časa zate: ~45 minut aktivnega dela + čakanje na odobritev predloge (min
 
 ---
 
+**Stanje 26. 12. 2026:** narejeno A1–A3, B1, B2 in B3 (portfelj, aplikacija `1733189654890018`, testna številka
++1 555 676 0316, javni ID-ji v Vercelu) ter koda iz razdelka »Kaj agent naredi v kodi« razen točke 5 (`wa.me`).
+Odprto: B4, B5, C, D, E, F.
+
+---
+
 ## Del A – Meta račun in podjetje (TI, enkrat)
 
 | # | Kdo | Korak |
@@ -26,7 +32,7 @@ Ocena časa zate: ~45 minut aktivnega dela + čakanje na odobritev predloge (min
 
 | # | Kdo | Korak |
 |---|---|---|
-| B1 | AGENT ✋ | developers.facebook.com → **Create App** → tip **Business**, ime „Abrakadabrica“, poveži z Business Portfolio iz A2. (Vpraša pred »Create«; če Meta zahteva geslo, ga vpišeš TI.) |
+| B1 | AGENT ✋ | developers.facebook.com → **Create App** → ime „Abrakadabrica“ → primer uporabe **Connect with customers through WhatsApp**, poveži z Business Portfolio iz A2. (Vpraša pred »Create«; če Meta zahteva geslo, ga vpišeš TI.) |
 | B2 | AGENT ✋ | V aplikaciji **Add product → WhatsApp → Set up**. Meta ustvari **WhatsApp Business Account (WABA)** in brezplačno **testno številko**. |
 | B3 | AGENT | Iz **WhatsApp → API Setup** prepiše javna ID-ja: `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WABA_ID` in iz **App settings → Basic** `WHATSAPP_APP_ID` (to niso skrivnosti) ter jih vpiše v Vercel prek API. |
 | B4 | SKUPAJ | **API Setup → To → Manage phone number list → Add**: agent vpiše tvojo številko (✋), **TI** vpišeš kodo, ki jo dobiš na WhatsApp. To je `WHATSAPP_TEST_RECIPIENT`. |

@@ -1,6 +1,7 @@
 import type { Repo } from "../repo";
 import type { Episode } from "../episodes/types";
 import type { WhatsAppClient } from "../whatsapp/client";
+import { EVENING_TEMPLATE } from "../whatsapp/template";
 import * as C from "../whatsapp/copy";
 import type { FamilyRepo } from "./repo";
 import type { Child, Parent, Story, WaPayload } from "./types";
@@ -317,15 +318,18 @@ export async function deliverStory(
       body: C.firstStory(episode.title, teaser),
       label: "Poslušaj",
       url,
+      storyId: story.id,
     });
   } else {
     await send(ctx, {
       kind: "template",
-      template: "pravljica_vecer_v1",
+      template: EVENING_TEMPLATE,
       body: C.evening(child.nickname, episode.title, teaser),
+      params: [child.nickname ?? C.NO_NAME, episode.title, teaser],
       footer: C.FOOTER_EVENING,
-      url: { label: "Poslušaj pravljico", url },
+      url: { label: C.EVENING_URL_LABEL, url },
       buttons: [C.BTN.sendAudio, C.BTN.otherTheme],
+      storyId: story.id,
     });
   }
   await ctx.families.stories.update(story.id, { status: "sent" });
