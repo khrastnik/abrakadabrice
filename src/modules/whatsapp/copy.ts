@@ -20,6 +20,9 @@ export const BTN = {
 } as const;
 
 export const FOOTER_STOP = "Ustaviš z besedo STOP";
+/** Nagovor v večernem sporočilu, dokler starš ne doda imena. */
+export const NO_NAME = "malček";
+export const EVENING_URL_LABEL = "Poslušaj pravljico";
 export const FOOTER_EVENING = "Ustavi: STOP · Nastavitve: MENI";
 
 export function greeting(time: string, worldName: string | null): string {
@@ -71,7 +74,7 @@ export const TIME_OUT_OF_RANGE = (time: string) =>
   `Ob ${time} pravljic ne pošiljam. Izberi uro med 18:00 in 21:30, npr. 19.40.`;
 
 export function evening(name: string | null, title: string, teaser: string): string {
-  return `Lahko noč, ${name ?? "malček"}! 🌙 Nocojšnja pravljica se imenuje »${title}«. ${teaser} Udobno se namestita in pritisnita spodnji gumb.`;
+  return `Lahko noč, ${name ?? NO_NAME}! 🌙 Nocojšnja pravljica se imenuje »${title}«. ${teaser} Udobno se namestita in pritisnita spodnji gumb.`;
 }
 
 export const MENU_BODY = "Kaj želiš urediti?";

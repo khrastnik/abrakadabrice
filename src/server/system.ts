@@ -4,7 +4,7 @@ import { getEnv, type AppEnv } from "@/config/env";
 import type { FileStorage, Repo } from "@/modules/repo";
 import type { FamilyRepo } from "@/modules/families/repo";
 import type { EngineDeps } from "@/modules/families/engine";
-import { FakeWhatsAppClient } from "@/modules/whatsapp/client";
+import { createWhatsAppClient } from "@/infrastructure/whatsapp/factory";
 import {
   createMemoryRepo,
   createMemoryStorage,
@@ -56,7 +56,7 @@ export async function getSystemCtx(): Promise<SystemCtx> {
   const deps: EngineDeps = {
     repo,
     families,
-    wa: new FakeWhatsAppClient(families),
+    wa: createWhatsAppClient(env, families),
     now: () => new Date(),
     siteUrl: env.siteUrl ?? "",
     phonePepper: env.phonePepper,

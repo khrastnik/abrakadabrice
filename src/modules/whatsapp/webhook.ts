@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { handleInbound, type EngineDeps, type Inbound } from "../families/engine";
+import { applyDeliveryStatus } from "../families/delivery";
 import { hashPhone, normalizePhone } from "../families/phone";
 import { TZ } from "../families/time";
 
@@ -93,6 +94,9 @@ export function parseWebhook(p: MetaWebhook): {
 export const UNSUPPORTED_REPLY =
   "Zaenkrat razumem samo besedilo in gumbe. Napiši MENI za nastavitve ali POMOČ.";
 
+const STATUS_ORDER = ["accepted", "sent", "delivered", "read", "failed"];
+const rank = (status: string | null) => STATUS_ORDER.indexOf(status ?? "");
+
 const isDuplicate = (e: unknown) => /duplicate key|unique constraint/i.test((e as Error).message);
 
 /**
@@ -151,7 +155,14 @@ export async function processWebhook(
   }
 
   for (const s of statuses) {
-    await deps.families.messages.updateStatus(s.id, s.status, s.errorCode);
+    const message = await deps.families.messages.getByProviderId(s.id);
+    // Meta vrstnega reda ne zagotavlja: »delivered« po »read« ne sme povoziti stanja.
+    if (message && rank(s.status) > rank(message.status)) {
+      await deps.families.messages.updateStatus(s.id, s.status, s.errorCode);
+      if ("storyId" in message.payload && message.payload.storyId) {
+        await applyDeliveryStatus(deps, message.payload.storyId, s.status, s.errorCode);
+      }
+    }
     result.statuses++;
   }
   return result;
