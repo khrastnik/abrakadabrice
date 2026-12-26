@@ -4,12 +4,12 @@ Abrakadabrica staršem otrok 3–7 let vsak večer po WhatsAppu pošlje novo, pr
 
 ## Viri resnice
 
-- `docs/PRD.md` – vedenje, besedila, podatkovni model, sprejemni kriteriji. **Ob razhajanju velja PRD.**
+- `docs/PRD.md` – v3: vedenje, besedila, stanje implementacije, podatkovni model, sprejemni kriteriji. **Ob razhajanju velja PRD.**
 - `docs/PLAN.md` – faze 0–9, izhodni pogoji, kaj pripravi lastnik.
 - `docs/DESIGN.md` + `docs/design/*.dc.html` – videz vseh zaslonov (WhatsApp, predvajalnik, spletna stran, admin).
 - `docs/prototype/index.html` – klikljiv prototip vseh tokov; odpri v brskalniku za referenco vedenja.
 
-- `docs/PRD-v1.md` – tehnični izvleček PRD v1 (stack, struktura map, osnovne tabele); velja samo, kjer v2 molči.
+- `docs/PRD-v1.md` – tehnični izvleček PRD v1 (stack, struktura map, osnovne tabele); velja samo, kjer PRD v3 molči.
 - `docs/DECISIONS.md` – odločitve, ki jih PRD ne pokriva.
 - `PROGRESS.md` – kje je razvoj ostal.
 
