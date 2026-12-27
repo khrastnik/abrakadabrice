@@ -404,7 +404,7 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 | --- | --- |
 | Pripravljeno | če je shranjen položaj: „Nadaljuj od 2:14“ |
 | Konec | „Lahko noč, {ime} 🌙“ in „Všeč nama je“ · „Ni bilo prav“; pri drugi: Prestrašljivo, Predolgo, Dolgočasno, Zvok, Glas, Drugo + prosto besedilo |
-| Cel zaslon | na Androidu in iPadu se vklopi ob prvem dotiku predvajanja; povsod je gumb „Cel zaslon“ / „Zapri cel zaslon“. Kdor ga zapre, ga do konca obiska ne dobi več samodejno. iPhone: samo gumb, predvajalnik zapolni vidni del strani, vrstice Safarija ostanejo |
+| Cel zaslon | na Androidu in iPadu se vklopi ob prvem dotiku kjerkoli na strani (tudi ▶), brez dotika ga brskalnik ne dovoli; povsod je gumb „Cel zaslon“ / „Zapri cel zaslon“. Kdor ga zapre, ga do konca obiska ne dobi več samodejno. iPhone: samo gumb, predvajalnik zapolni vidni del strani, vrstice Safarija ostanejo |
 | Potekla ali izmišljena povezava | „Ta povezava je potekla …“ brez podatkov o otroku |
 | Napaka zvoka | „Zvok se ni naložil.“ in Poskusi znova; nato namig ZVOK |
 

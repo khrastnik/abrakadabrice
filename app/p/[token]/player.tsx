@@ -105,9 +105,13 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
     };
   }, []);
 
-  /** Ob dotiku predvajanja, samo na napravah na dotik in kjer brskalnik to zmore. */
-  const autoFull = () => {
+  /**
+   * Ob prvem dotiku kjerkoli na strani (brez dotika ga brskalnik ne dovoli), samo na napravah
+   * na dotik in kjer brskalnik to zmore. Gumb za cel zaslon in povezave imajo svoje dejanje.
+   */
+  const autoFull = (e: React.MouseEvent) => {
     if (fullDeclined.current || full || !canFullscreen(document)) return;
+    if ((e.target as Element).closest("a, [data-full-toggle]")) return;
     if (window.matchMedia("(pointer: coarse)").matches) void enterFullscreen(document);
   };
 
@@ -136,10 +140,7 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
       if (resumeAt && a.currentTime < 1) a.currentTime = resumeAt;
       setResumeAt(null);
       try {
-        // Oboje v istem dotiku: po await brskalnik celega zaslona ne dovoli več.
-        const started = a.play();
-        autoFull();
-        await started;
+        await a.play();
         event("play", a.currentTime);
       } catch {
         setError((n) => n + 1);
@@ -171,7 +172,7 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
   };
 
   return (
-    <div className={full ? "player player-full" : "player"}>
+    <div className={full ? "player player-full" : "player"} onClick={autoFull}>
       <div className="player-brand">
         <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
           <path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#8f88c8" />
@@ -265,7 +266,7 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
         <span>−{fmt(Math.max(0, dur - pos))}</span>
       </div>
       <div className="player-actions">
-        <button type="button" className="pdim" onClick={toggleFull}>
+        <button type="button" className="pdim" data-full-toggle onClick={toggleFull}>
           {full ? "Zapri cel zaslon" : "Cel zaslon"}
         </button>
         <button type="button" className="pdim" onClick={() => setDim(true)}>
