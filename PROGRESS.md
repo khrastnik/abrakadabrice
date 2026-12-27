@@ -80,7 +80,7 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Prvi preizkus s pravim sporočilom (27. 12.):** sporočili z lastnikovega telefona sta bili dostavljeni Meti, na naš webhook pa ni prišel noben POST (Vercel: samo GET preverjanje). Verjeten vzrok: račun WhatsApp ni povezan z aplikacijo. Nastavitve zdaj pokažejo stanje povezave in jo vklopijo. Začasni žeton je potekel 26. 12. ob 23:00.
 
-**Meni in poslušanje (27. 12.):** gumba »Poslušaj zdaj« in »☰ Meni« pod odgovori, povezava do zadnje pravljice v pozdravu in meniju, »Poslušaj spet« v predvajalniku predvaja, ukazi »/« in poslovni profil (DECISIONS #37). Testi: 104 unit, 12 e2e, proti lažnemu Graph API. Čaka: po objavi klikni Nastavitve → WhatsApp → »Uredi profil in ukaze«; s pravo Meto še nepreizkušeno (testna številka morda ne dovoli vseh sprememb). Ime namesto številke pride šele s pravo številko (META-SETUP F1–F2).
+**Meni in poslušanje (27. 12.):** gumba »Poslušaj zdaj« in »☰ Meni« pod odgovori, današnja pravljica takoj na ukaz (večerna ta dan odpade, DECISIONS #38), povezava do zadnje pravljice v meniju, »Poslušaj spet« v predvajalniku predvaja, ukazi »/« in poslovni profil (DECISIONS #37). Testi: 107 unit, 12 e2e, proti lažnemu Graph API. Čaka: po objavi klikni Nastavitve → WhatsApp → »Uredi profil in ukaze«; s pravo Meto še nepreizkušeno (testna številka morda ne dovoli vseh sprememb). Ime namesto številke pride šele s pravo številko (META-SETUP F1–F2).
 
 ## Meritev stroška AI (produkcija, 30. 11.)
 

@@ -17,7 +17,7 @@ export function businessProfile(siteUrl: string) {
   return {
     about: "Vsak večer nova zvočna pravljica za lahko noč",
     description:
-      "Vsak večer ti pošljemo novo petminutno pravljico v slovenščini, posneto z živim glasom. Za otroke od 3 do 7 let. Napiši MENI za nastavitve, POSLUŠAJ za zadnjo pravljico ali STOP za odjavo.",
+      "Vsak večer ti pošljemo novo petminutno pravljico v slovenščini, posneto z živim glasom. Za otroke od 3 do 7 let. Napiši MENI za nastavitve, POSLUŠAJ za današnjo pravljico ali STOP za odjavo.",
     websites: [`${base}/landing`, `${base}/zasebnost`],
   };
 }
@@ -25,7 +25,10 @@ export function businessProfile(siteUrl: string) {
 /** Imena brez šumnikov; pogovorni avtomat jih razume enako kot besede brez poševnice. */
 export const COMMANDS = [
   { command_name: "meni", command_description: "Vse nastavitve na enem mestu" },
-  { command_name: "poslusaj", command_description: "Povezava do zadnje pravljice" },
+  {
+    command_name: "poslusaj",
+    command_description: "Današnja pravljica takoj, brez čakanja na uro",
+  },
   { command_name: "zvok", command_description: "Zadnja pravljica kot zvok v klepetu" },
   { command_name: "ura", command_description: "Spremeni uro večerne pravljice" },
   { command_name: "preskoci", command_description: "Nocoj brez pravljice" },

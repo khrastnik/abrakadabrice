@@ -237,7 +237,7 @@ Beseda MENI (omenjena v nogi vsake predloge) odpre seznam „Odpri meni“ s tel
 | Odjava | Ustavim vsa sporočila | kot STOP |
 | Izbriši podatke | Trajno izbrišem profil in pravljice | Da, izbriši vse · Prekliči |
 
-**Meni in poslušanje sta vedno na dosegu.** WhatsApp pripetega menija nima, zato ima vsak odgovor aktivnemu staršu gumba **Poslušaj zdaj** in **☰ Meni** (izjeme: vprašanja, na katera starš odpiše, izbire in prva pravljica). Pozdrav, POSLUŠAJ in MENI vsebujejo povezavo do zadnje pravljice kar v besedilu, ker WhatsApp gumba s povezavo ne dovoli skupaj z drugimi gumbi. Ob vpisu »/« WhatsApp pokaže seznam ukazov. Ukaze, sliko, opis in spletni strani vpiše admin: Nastavitve → WhatsApp → Uredi profil in ukaze.
+**Meni in poslušanje sta vedno na dosegu.** WhatsApp pripetega menija nima, zato ima vsak odgovor aktivnemu staršu gumba **Poslušaj zdaj** in **☰ Meni** (izjeme: vprašanja, na katera starš odpiše, izbire in prva pravljica). **Ena pravljica na dan:** Poslušaj zdaj pošlje današnjo takoj, zato je ob uri dostave ne pošljemo še enkrat; če takojšnje pošiljanje spodleti, pride ob običajni uri. Povezava do zadnje pravljice je v meniju in v odgovoru, ko je današnja že poslana, in sicer kar v besedilu, ker WhatsApp gumba s povezavo ne dovoli skupaj z drugimi gumbi. Ob vpisu »/« WhatsApp pokaže seznam ukazov. Ukaze, sliko, opis in spletni strani vpiše admin: Nastavitve → WhatsApp → Uredi profil in ukaze.
 
 **Bližnjice v prostem besedilu** (neobčutljivo na velike črke in šumnike):
 
@@ -250,8 +250,8 @@ Beseda MENI (omenjena v nogi vsake predloge) odpre seznam „Odpri meni“ s tel
 | URA | — | kot Druga ura |
 | MENI | NASTAVITVE, MENU | odpre meni |
 | ZVOK | — | MP3 zadnje pravljice |
-| POSLUŠAJ | — | povezava do zadnje pravljice; če je še ni bilo, prva pravljica |
-| samo pozdrav (Živjo, Dober dan …) | — | „Živjo, lepo, da si tu!“ in povezava do zadnje pravljice; ni povratna informacija |
+| POSLUŠAJ | — | današnja pravljica takoj (tudi gumb Poslušaj zdaj); večerna ta dan odpade. Če je današnja že poslana, povezava do nje |
+| samo pozdrav (Živjo, Dober dan …) | — | „Živjo, lepo, da si tu!“ in ponudba današnje pravljice (Poslušaj zdaj); če je že poslana, povezava do nje. Pozdrav pravljice ne porabi in ni povratna informacija |
 | POMOČ | HELP, POMAGAJ | pomoč |
 | ZAČNI | START | onboarding ali ponovna prijava |
 | IZBRIŠI | — | kot Izbriši podatke |

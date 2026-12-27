@@ -365,6 +365,65 @@ describe("meni in poslušanje sta vedno na dosegu", () => {
     expect((await last(parent.id)).kind).toBe("cta");
   });
 
+  it("ena na dan: na ukaz pride današnja takoj, ob uri pa ne še enkrat; jutri spet redno", async () => {
+    await publish("sepetajoci-gozd", [1, 2, 3]);
+    const parent = await active("040 500 009");
+    const [child] = await families.children.list(parent.id);
+    const today = async () => (await families.stories.getByChildDate(child.id, "2026-12-09"))!;
+    clock = new Date("2026-12-09T10:00:00Z"); // 11:00, pred dodelitvijo
+    await handleInbound(deps, parent.id, { text: "Živjo" });
+    expect(bodyOf(await last(parent.id))).toContain("Današnja pravljica pride ob 19:30");
+    expect(await today()).toBeNull(); // pozdrav je ne porabi
+    await handleInbound(deps, parent.id, { replyId: C.BTN.listen.id, title: "Poslušaj zdaj" });
+    const now = await last(parent.id);
+    expect(now.kind).toBe("cta");
+    expect(bodyOf(now)).toContain("Današnja pravljica: »Šepetajoči gozd 2«");
+    expect(bodyOf(now)).toContain("Ob 19:30 je zato ne pošljem še enkrat");
+    // Drugi ukaz isti dan: povezava do iste, brez nove epizode.
+    await handleInbound(deps, parent.id, { text: "poslušaj" });
+    expect(bodyOf(await last(parent.id))).toContain("Zadnja pravljica »Šepetajoči gozd 2«");
+    clock = new Date("2026-12-09T14:30:00Z");
+    expect((await assignForDate(deps, "2026-12-09")).assigned).toBe(0);
+    clock = new Date("2026-12-09T18:31:00Z");
+    expect((await sendDue(deps)).sent).toBe(0);
+    clock = new Date("2026-12-10T14:30:00Z");
+    await assignForDate(deps, "2026-12-10");
+    clock = new Date("2026-12-10T18:31:00Z");
+    expect((await sendDue(deps)).sent).toBe(1);
+    expect(bodyOf(await last(parent.id))).toContain("»Šepetajoči gozd 3«");
+  });
+
+  it("na ukaz pride že dodeljena; če pošiljanje spodleti, pride ob običajni uri", async () => {
+    await publish("sepetajoci-gozd", [1, 2]);
+    const parent = await active("040 500 010");
+    clock = new Date("2026-12-09T14:40:00Z"); // 15:40
+    await assignForDate(deps, "2026-12-09");
+    const wa = deps.wa;
+    deps.wa = { provider: "x", send: () => Promise.reject(new Error("Meta ne odgovori")) };
+    const ask = { replyId: C.BTN.listen.id, title: "Poslušaj zdaj" };
+    await expect(handleInbound(deps, parent.id, ask)).rejects.toThrow("Meta ne odgovori");
+    deps.wa = wa;
+    const [child] = await families.children.list(parent.id);
+    const story = (await families.stories.getByChildDate(child.id, "2026-12-09"))!;
+    expect(story).toMatchObject({ status: "assigned", scheduledFor: "2026-12-09T18:30:00.000Z" });
+    await handleInbound(deps, parent.id, ask);
+    clock = new Date("2026-12-09T18:31:00Z");
+    expect((await sendDue(deps)).sent).toBe(0);
+  });
+
+  it("več otrok: Poslušaj zdaj vpraša, za koga", async () => {
+    await publish("sepetajoci-gozd", [1, 2]);
+    const parent = await active("040 500 011");
+    await handleInbound(deps, parent.id, { replyId: "menu:addchild", title: "Dodaj otroka" });
+    await handleInbound(deps, parent.id, { text: "poslušaj" });
+    const ask = await last(parent.id);
+    expect(bodyOf(ask)).toBe(C.WHO_FOR);
+    await handleInbound(deps, parent.id, { replyId: buttonIds(ask)[1], title: "Otrok 2" });
+    expect((await last(parent.id)).kind).toBe("cta");
+    const second = (await families.children.list(parent.id))[1];
+    expect(await families.stories.list({ childId: second.id })).toHaveLength(1);
+  });
+
   it("po odjavi gumb Začni znova vodi do nove privolitve", async () => {
     const parent = await active("040 500 005");
     await handleInbound(deps, parent.id, { text: "STOP" });
@@ -395,7 +454,7 @@ describe("meni in poslušanje sta vedno na dosegu", () => {
     clock = new Date("2026-12-09T14:40:00Z");
     await assignForDate(deps, "2026-12-09");
     const tonight = (await families.stories.getByChildDate(childA.id, "2026-12-09"))!;
-    await handleInbound(deps, a.id, { text: "poslušaj" });
+    await handleInbound(deps, a.id, { text: "meni" });
     const token = tokenIn(bodyOf(await last(a.id)))!;
     const open = (s?: string) => resolvePlayerToken(repo, families, token, clock, s);
     expect(await open(foreign.id)).toBeNull();

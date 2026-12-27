@@ -18,7 +18,7 @@ export const BTN = {
   deleteYes: { id: "delete:yes", title: "Da, izbriši vse" },
   deleteNo: { id: "delete:no", title: "Prekliči" },
   menu: { id: "menu:open", title: "☰ Meni" },
-  listen: { id: "listen:now", title: "Poslušaj zdaj" },
+  listen: { id: "menu:listen", title: "Poslušaj zdaj" },
   resume: { id: "resume:now", title: "Nadaljuj" },
   startAgain: { id: "start:again", title: "Začni znova" },
 } as const;
@@ -84,10 +84,17 @@ export function evening(name: string | null, title: string): string {
 
 export const MENU_BODY = "Kaj želiš urediti?";
 /** Povezava je v besedilu, ker WhatsApp gumba s povezavo ne dovoli skupaj z drugimi gumbi. */
-export const LISTEN = (title: string, url: string) => `🎧 Poslušaj takoj »${title}«:\n${url}`;
+export const LISTEN = (title: string, url: string) => `🎧 Zadnja pravljica »${title}«:\n${url}`;
 export const HELLO = "Živjo, lepo, da si tu!";
-export const MENU_WITH_STORY = (title: string, url: string) =>
-  `${LISTEN(title, url)}\n\n${MENU_BODY}`;
+export const TODAY_WAITING = (time: string | null) =>
+  time
+    ? `Današnja pravljica pride ob ${time}. Jo želiš že zdaj? Tapni »Poslušaj zdaj«.`
+    : "Današnjo pravljico lahko poslušaš takoj. Tapni »Poslušaj zdaj«.";
+export const TODAY_COMMAND = "Današnjo pravljico dobiš takoj, če napišeš POSLUŠAJ.";
+/** Današnja pravljica na ukaz; `time` = ura večernega sporočila, ki zato odpade. */
+export const todayStory = (title: string, teaser: string, time: string | null) =>
+  `🌙 Današnja pravljica: »${title}« ${teaser}${time ? ` Ob ${time} je zato ne pošljem še enkrat.` : ""}`;
+export const FOOTER_NOW = "Kot zvok: ZVOK · Nastavitve: MENI";
 export const MENU_ROWS = (time: string) => [
   { id: "menu:skip", title: "Preskoči nocoj", description: "Nocoj ne pošljem pravljice" },
   { id: "menu:pause", title: "Premor", description: "Ustavim pravljice za nekaj dni" },
