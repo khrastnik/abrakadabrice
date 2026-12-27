@@ -1,6 +1,7 @@
 import type { Repo } from "../repo";
 import type { LlmClient } from "./llm";
 import { runDeterministicChecks } from "./checks";
+import { pilotState, withValidity } from "./takes";
 import {
   aiCheck,
   planAndWrite,
@@ -9,6 +10,7 @@ import {
   worldContext,
   type UsageSink,
 } from "./pipeline";
+import { SECTION_KEYS } from "./types";
 import type {
   CheckerResult,
   CommentKind,
@@ -152,6 +154,12 @@ export type DraftInput = {
 export async function createDraft(deps: Deps, input: DraftInput): Promise<Episode> {
   if (!input.outline.trim() && input.keywords.length === 0) {
     throw new Error("Vpiši ključne besede ali okvirno zgodbo.");
+  }
+  if (input.kind === "pilot") {
+    const world = await deps.repo.episodes.list({ worldId: input.worldId });
+    if (pilotState(world).taken) {
+      throw new Error("Ta svet že ima pilotno epizodo. Izberi navadno ali posebno.");
+    }
   }
   const ep = await deps.repo.episodes.create({
     worldId: input.worldId,
@@ -344,8 +352,13 @@ export async function approveForRecording(deps: Deps, episodeId: string): Promis
     throw new Error("Odobriti je mogoče samo osnutek v pregledu");
   }
   if (!bundle.current.title.trim()) throw new Error("Naslov je obvezen");
+  // Posnetki nespremenjenih odsekov veljajo tudi za na novo odobreno besedilo.
+  const usable = withValidity(bundle.takes, bundle.versions, bundle.current.version).filter(
+    (t) => t.isCurrent && !t.isStale,
+  );
+  const recorded = SECTION_KEYS.filter((k) => usable.some((t) => t.sectionKey === k)).length;
   const ep = await deps.repo.episodes.update(episodeId, {
-    status: "approved",
+    status: recorded === SECTION_KEYS.length ? "recorded" : recorded > 0 ? "recording" : "approved",
     approvedVersion: bundle.current.version,
   });
   await deps.repo.audit.log({

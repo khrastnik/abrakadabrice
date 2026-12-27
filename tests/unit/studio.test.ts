@@ -5,13 +5,19 @@ import {
   createMemoryStorage,
 } from "@/infrastructure/memory/memory-repo";
 import { FakeLlmClient } from "@/infrastructure/ai/fake-llm";
-import { approveForRecording, createDraft } from "@/modules/episodes/service";
+import {
+  approveForRecording,
+  createDraft,
+  getEpisodeBundle,
+  saveManualEdit,
+} from "@/modules/episodes/service";
 import {
   archiveEpisode,
   publishEpisode,
   recordTake,
   resetSessionTakes,
   selectTake,
+  setEpisodeKind,
 } from "@/modules/episodes/studio";
 import { SECTION_KEYS } from "@/modules/episodes/types";
 import type { FileStorage, Repo } from "@/modules/repo";
@@ -119,7 +125,8 @@ describe("studio", () => {
         .number,
     ).toBeNull();
 
-    const pilot2 = await approvedEpisode("pilot");
+    const pilot2 = await approvedEpisode("regular");
+    await repo.episodes.update(pilot2, { kind: "pilot" });
     await recordAll(pilot2);
     await expect(
       publishEpisode(deps(), pilot2, { audio: mp3(), narrator: "Maja", durationS: 280 }),
@@ -165,5 +172,82 @@ describe("studio", () => {
       (await publishEpisode(deps(), pilot, { audio: mp3(), narrator: "Maja", durationS: 1 }))
         .number,
     ).toBe(1);
+  });
+
+  const edit = async (id: string, change: Partial<Record<string, string>>) => {
+    const b = (await getEpisodeBundle(repo, id))!;
+    await saveManualEdit(deps(), id, {
+      title: b.current!.title,
+      teaser: b.current!.teaser,
+      sections: b.current!.sections.map((s) => ({ ...s, text: change[s.key] ?? s.text })),
+    });
+  };
+
+  it("popravek enega odseka po snemanju ohrani posnetke drugih petih", async () => {
+    const id = await approvedEpisode();
+    await recordAll(id);
+    const original = (await getEpisodeBundle(repo, id))!.current!.sections[5].text;
+    await edit(id, { ritual: `${original} Lahko noč.` });
+    await approveForRecording(deps(), id);
+    expect((await repo.episodes.get(id))!.status).toBe("recording");
+    await expect(
+      publishEpisode(deps(), id, { audio: mp3(), narrator: "Maja", durationS: 280 }),
+    ).rejects.toThrow(/odsek/);
+    await recordTake(deps(), id, { sectionKey: "ritual", audio: mp3(), durationS: 40, peakDb: -3 });
+    expect((await repo.episodes.get(id))!.status).toBe("recorded");
+    expect(
+      (await publishEpisode(deps(), id, { audio: mp3(), narrator: "Maja", durationS: 280 })).status,
+    ).toBe("published");
+  });
+
+  it("sprememba naslova ali vrnjeno besedilo ne zahteva novega snemanja", async () => {
+    const id = await approvedEpisode();
+    await recordAll(id);
+    const original = (await getEpisodeBundle(repo, id))!.current!.sections[0].text;
+    await edit(id, { uvod: "Drugačen uvod." });
+    await edit(id, { uvod: original });
+    await approveForRecording(deps(), id);
+    expect((await repo.episodes.get(id))!.status).toBe("recorded");
+  });
+
+  it("posnetek starega besedila po novi verziji ne velja za novega", async () => {
+    const id = await approvedEpisode();
+    await recordAll(id);
+    await edit(id, { uvod: "Drugačen uvod." });
+    await approveForRecording(deps(), id);
+    await recordTake(deps(), id, {
+      sectionKey: "uvod",
+      audio: mp3(),
+      durationS: 30,
+      peakDb: -3,
+      version: 1,
+    });
+    expect((await repo.episodes.get(id))!.status).toBe("recording");
+  });
+
+  it("zavržen poskus ostane kot dodaten posnetek in ne zamenja izbranega", async () => {
+    const id = await approvedEpisode();
+    await recordAll(id);
+    const t = await recordTake(deps(), id, {
+      sectionKey: "uvod",
+      audio: mp3(),
+      durationS: 20,
+      peakDb: -3,
+      extra: true,
+    });
+    expect(t.isCurrent).toBe(false);
+    expect((await repo.episodes.get(id))!.status).toBe("recorded");
+  });
+
+  it("drugi pilot v svetu ni mogoč; vrsta se lahko spremeni do objave", async () => {
+    const pilot = await approvedEpisode("pilot");
+    await expect(approvedEpisode("pilot")).rejects.toThrow(/pilot/);
+    const other = await approvedEpisode("regular");
+    await expect(setEpisodeKind(deps(), other, "pilot")).rejects.toThrow(/pilot/);
+    await setEpisodeKind(deps(), pilot, "regular");
+    expect((await setEpisodeKind(deps(), other, "pilot")).kind).toBe("pilot");
+    await recordAll(other);
+    await publishEpisode(deps(), other, { audio: mp3(), narrator: "Maja", durationS: 280 });
+    await expect(setEpisodeKind(deps(), other, "special")).rejects.toThrow(/objavljene/);
   });
 });

@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { getAdminCtx } from "@/server/context";
 import { getEpisodeBundle, MAX_AI_COST_PER_DRAFT_EUR } from "@/modules/episodes/service";
 import { EPISODE_KIND_LABEL, EPISODE_STATUS_LABEL } from "@/modules/episodes/types";
+import { pilotState, withValidity } from "@/modules/episodes/takes";
 import { PageHead } from "@/ui/page-head";
 import { StatusChip } from "@/ui/status-chip";
 import { Review } from "./review";
 import { ArchiveButton } from "./archive-button";
+import { EpisodeKindSelect } from "../../../studio/[id]/episode-kind";
 import { EpisodeSteps } from "@/ui/episode-steps";
 
 export const maxDuration = 120;
@@ -17,6 +19,11 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
   const bundle = await getEpisodeBundle(ctx.repo, id);
   if (!bundle) notFound();
   const world = await ctx.repo.worlds.get(bundle.episode.worldId);
+  bundle.takes = withValidity(
+    bundle.takes,
+    bundle.versions,
+    bundle.episode.approvedVersion ?? bundle.current?.version ?? null,
+  );
   const audio: Record<string, string> = {};
   for (const c of bundle.comments) {
     if (c.audioPath) audio[c.id] = await ctx.storage.signedUrl("takes", c.audioPath, 3600);
@@ -55,12 +62,18 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
           <audio controls src={publishedUrl} preload="none" style={{ width: "100%" }} />
         </div>
       ) : null}
-      <Review
-        key={bundle.current?.id ?? "none"}
-        bundle={bundle}
-        world={world}
-        commentAudio={audio}
-      />
+      {ep.status !== "published" && ep.status !== "archived" ? (
+        <div className="card card-pad" style={{ marginBottom: 12 }}>
+          <EpisodeKindSelect
+            id={ep.id}
+            kind={ep.kind}
+            pilotTaken={
+              pilotState(await ctx.repo.episodes.list({ worldId: ep.worldId }), ep.id).taken
+            }
+          />
+        </div>
+      ) : null}
+      <Review bundle={bundle} world={world} commentAudio={audio} />
     </>
   );
 }

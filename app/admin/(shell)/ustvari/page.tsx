@@ -1,4 +1,5 @@
 import { getAdminCtx } from "@/server/context";
+import { pilotState } from "@/modules/episodes/takes";
 import { PageHead } from "@/ui/page-head";
 import { CreateForm } from "./create-form";
 
@@ -11,7 +12,11 @@ export default async function Ustvari({
 }) {
   const { svet } = await searchParams;
   const ctx = await getAdminCtx();
-  const worlds = (await ctx.repo.worlds.list()).filter((w) => w.status !== "archived");
+  const [allWorlds, episodes] = await Promise.all([
+    ctx.repo.worlds.list(),
+    ctx.repo.episodes.list(),
+  ]);
+  const worlds = allWorlds.filter((w) => w.status !== "archived");
   const initial = worlds.find((w) => w.id === svet)?.id ?? worlds[0]?.id ?? "";
   return (
     <>
@@ -22,6 +27,7 @@ export default async function Ustvari({
           name: w.name,
           characters: w.characters,
           places: w.places,
+          pilotTaken: pilotState(episodes.filter((e) => e.worldId === w.id)).taken,
         }))}
         initialWorldId={initial}
       />

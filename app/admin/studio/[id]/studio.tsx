@@ -10,7 +10,10 @@ import { highPass } from "@/modules/audio/filters";
 import { analyzeTake, rateTake, type TakeRating } from "@/modules/audio/quality";
 import { peakDb, rmsDb } from "@/modules/audio/loudness";
 import { RecorderEngine, listMicrophones, type Level } from "@/ui/studio/recorder-engine";
-import { listPending, removePending, savePending, uploadTake } from "@/ui/studio/pending-takes";
+import { listPending, removePending, savePending } from "@/ui/studio/pending-takes";
+import { UploadAlert } from "@/ui/studio/upload-alert";
+import { useUploadQueue } from "@/ui/studio/use-upload-queue";
+import { useLeaveGuard } from "@/ui/use-leave-guard";
 import {
   DEAD_MIC_HINT,
   fmtTime,
@@ -32,6 +35,9 @@ const PHASE_LABEL: Record<Phase, string> = {
   paused: "pavza",
   error: "napaka",
 };
+
+/** Krajši zavržen poskus je spodrsljaj na začetku in ga ne hranimo. */
+const KEEP_DISCARDED_S = 5;
 
 const plural = (n: number) =>
   n === 0
@@ -73,11 +79,14 @@ export function Studio(props: {
   const [wordPos, setWordPos] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [takes, setTakes] = useState<TakeInfo[]>(props.takes);
-  const [uploading, setUploading] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [micTest, setMicTest] = useState<"idle" | "recording" | "playing">("idle");
   const sessionTakeIds = useRef<string[]>([]);
-  const uploads = useRef<Set<Promise<void>>>(new Set());
+  /** Kodiranje in shranjevanje v brskalnik; nalaganje na strežnik teče posebej. */
+  const saves = useRef<Set<Promise<void>>>(new Set());
+  const sessionStart = useRef(Date.now());
+  /** Odseki, posneti v tej seji, tudi če še niso naloženi. */
+  const recordedNow = useRef<Set<string>>(new Set());
   const phaseRef = useRef<Phase>("init");
   const idxRef = useRef(idx);
   const quietSince = useRef<number | null>(null);
@@ -90,6 +99,13 @@ export function Studio(props: {
   const takeCount = (key: string) => takes.filter((t) => t.sectionKey === key).length;
   const hasCurrent = (key: string) =>
     takes.some((t) => t.sectionKey === key && t.isCurrent && !t.isStale);
+  const isRecorded = useRef<(key: string) => boolean>(() => false);
+  isRecorded.current = (key) => recordedNow.current.has(key) || hasCurrent(key);
+
+  useLeaveGuard(
+    phase === "recording" || phase === "paused",
+    "Snemanje teče. Če odideš, trenutni odsek ne bo shranjen. Želiš oditi?",
+  );
 
   /* ---------- mikrofon ---------- */
   const initMic = useCallback(async (deviceId?: string) => {
@@ -142,35 +158,27 @@ export function Studio(props: {
   }, [initMic]);
 
   /* ---------- nalaganje (IndexedDB → strežnik) ---------- */
-  const flushPending = useCallback(async () => {
-    for (const [key, t] of await listPending(episode.id)) {
-      setUploading((n) => n + 1);
-      try {
-        const take = await uploadTake(t);
-        if (take) {
-          await removePending(key);
-          sessionTakeIds.current.push(take.id);
-          setTakes((ts) => [
-            ...ts.map((x) => (x.sectionKey === t.sectionKey ? { ...x, isCurrent: false } : x)),
-            { id: take.id, sectionKey: t.sectionKey, isCurrent: true, isStale: false },
-          ]);
-        } else {
-          setMessage(
-            "Nalaganje posnetka ni uspelo; ostane shranjen v brskalniku in se naloži znova.",
-          );
-        }
-      } finally {
-        setUploading((n) => n - 1);
-      }
-    }
-  }, [episode.id]);
-
-  useEffect(() => {
-    void flushPending();
-  }, [flushPending]);
+  const {
+    uploading,
+    error: uploadError,
+    flush,
+  } = useUploadQueue(episode.id, (t, takeId) => {
+    if (!t.extra) sessionTakeIds.current.push(takeId);
+    setTakes((ts) => [
+      ...ts.map((x) =>
+        !t.extra && x.sectionKey === t.sectionKey ? { ...x, isCurrent: false } : x,
+      ),
+      {
+        id: takeId,
+        sectionKey: t.sectionKey,
+        isCurrent: !t.extra,
+        isStale: t.version != null && t.version !== episode.version,
+      },
+    ]);
+  });
 
   const finishTake = useCallback(
-    (sectionKey: string) => {
+    (sectionKey: string, extra = false) => {
       const e = engine.current!;
       const samples = e.stop();
       if (samples.length < e.sampleRate * 0.3) return;
@@ -181,12 +189,16 @@ export function Studio(props: {
       }
       const sr = e.sampleRate;
       const metrics = analyzeTake(samples, sr);
-      const label = sections.find((x) => x.key === sectionKey)?.label ?? sectionKey;
-      setLastQuality({
-        label,
-        rating: rateTake(metrics),
-        text: `šum ${metrics.noiseDb} dB · govor/šum ${metrics.snrDb} dB · vrh ${metrics.peakDb} dB`,
-      });
+      if (!extra) {
+        recordedNow.current.add(sectionKey);
+        const label = sections.find((x) => x.key === sectionKey)?.label ?? sectionKey;
+        setLastQuality({
+          label,
+          rating: rateTake(metrics),
+          text: `šum ${metrics.noiseDb} dB · govor/šum ${metrics.snrDb} dB · vrh ${metrics.peakDb} dB`,
+        });
+      }
+      const createdAt = Date.now();
       const job = (async () => {
         const mp3 = encodeMp3(samples, sr, 128);
         await savePending({
@@ -198,14 +210,21 @@ export function Studio(props: {
           speechDb: metrics.speechDb,
           snrDb: metrics.snrDb,
           blob: new Blob([mp3 as BlobPart], { type: "audio/mpeg" }),
-          createdAt: Date.now(),
+          version: episode.version,
+          extra,
+          createdAt,
         });
-        await flushPending();
-      })();
-      uploads.current.add(job);
-      void job.finally(() => uploads.current.delete(job));
+        void flush();
+      })().catch(() => {
+        recordedNow.current.delete(sectionKey);
+        setMessage(
+          "Posnetka ni bilo mogoče shraniti v brskalnik. Sprosti prostor in ponovi odsek.",
+        );
+      });
+      saves.current.add(job);
+      void job.finally(() => saves.current.delete(job));
     },
-    [episode.id, flushPending, sections],
+    [episode.id, episode.version, flush, sections],
   );
 
   /* ---------- snemanje ---------- */
@@ -245,13 +264,20 @@ export function Studio(props: {
     const i = idxRef.current;
     if (p === "recording" || p === "paused") {
       finishTake(sections[i].key);
-      if (i < sections.length - 1) {
+      const following = sections[i + 1];
+      if (following && !isRecorded.current(following.key)) {
         setIdx(i + 1);
         setWordPos(0);
         engine.current!.start();
         setPhase("recording");
       } else {
+        // Naslednji odsek že ima dober posnetek (ponovitev enega odseka): ne snemamo čezenj.
         setPhase("idle");
+        setMessage(
+          following
+            ? `Odsek »${sections[i].label}« je posnet. Naslednji že ima posnetek, zato se je snemanje ustavilo. Za poslušanje pritisni Stop.`
+            : "Zadnji odsek je posnet. Za poslušanje in objavo pritisni Stop.",
+        );
       }
     } else if (p === "idle" && i < sections.length - 1) {
       setIdx(i + 1);
@@ -261,9 +287,15 @@ export function Studio(props: {
 
   const retake = useCallback(() => {
     const p = phaseRef.current;
-    if (p === "recording" || p === "paused") engine.current!.discard();
+    if (p === "recording" || p === "paused") {
+      const e = engine.current!;
+      // Daljši poskus obdržimo kot dodaten posnetek, da napačen pritisk ne izbriše dela.
+      if (e.capturedSeconds >= KEEP_DISCARDED_S) {
+        finishTake(sections[idxRef.current].key, true);
+      } else e.discard();
+    }
     if (["recording", "paused", "idle"].includes(p)) void beginRecording();
-  }, [beginRecording]);
+  }, [beginRecording, finishTake, sections]);
 
   const togglePause = useCallback(() => {
     const p = phaseRef.current;
@@ -280,7 +312,14 @@ export function Studio(props: {
     if (!window.confirm("Zavržem posnetke te seje in začnem pri 1. odseku?")) return;
     engine.current?.discard();
     setPhase("idle");
-    await Promise.all([...uploads.current]);
+    await Promise.all([...saves.current]);
+    if (!(await flush())) {
+      // Kar še ni naloženo, zavržemo v brskalniku, sicer bi se pozneje naložilo kot izbrano.
+      for (const [key, t] of await listPending(episode.id)) {
+        if (t.createdAt >= sessionStart.current) await removePending(key);
+      }
+    }
+    recordedNow.current.clear();
     const ids = [...sessionTakeIds.current];
     if (ids.length) {
       const r = await resetSessionAction(episode.id, ids);
@@ -290,30 +329,35 @@ export function Studio(props: {
     }
     setIdx(0);
     setWordPos(0);
-  }, [episode.id]);
+  }, [episode.id, flush]);
 
   const stop = useCallback(async () => {
     const p = phaseRef.current;
     if (p === "recording" || p === "paused") finishTake(sections[idxRef.current].key);
     setPhase("idle");
     setMessage("Shranjujem posnetke …");
-    while (uploads.current.size) await Promise.all([...uploads.current]);
-    router.push(`/admin/studio/${episode.id}/objava`);
-  }, [episode.id, finishTake, router, sections]);
+    await Promise.all([...saves.current]);
+    const ok = await flush();
+    setMessage(null);
+    // Ob napaki ostanemo tu: opozorilo pove, da je posnetek varen, in ponudi nov poskus.
+    if (ok) router.push(`/admin/studio/${episode.id}/objava`);
+  }, [episode.id, finishTake, flush, router, sections]);
 
   /* ---------- bližnjice ---------- */
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement;
       if (["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
+      // Med šumom ozadja in odštevanjem so gumbi zaklenjeni; enako velja za tipke.
+      const locked = phaseRef.current === "noise" || phaseRef.current === "countdown";
       const map: Record<string, () => void> = {
         r: () => phaseRef.current === "idle" && void beginRecording(),
         R: () => phaseRef.current === "idle" && void beginRecording(),
         " ": togglePause,
         ArrowRight: next,
         Backspace: retake,
-        Home: () => void toStart(),
-        Escape: () => void stop(),
+        Home: () => !locked && void toStart(),
+        Escape: () => !locked && void stop(),
       };
       const fn = map[ev.key];
       if (fn) {
@@ -428,6 +472,7 @@ export function Studio(props: {
               : "Preizkus mikrofona"}
         </button>
       </div>
+      <UploadAlert error={uploadError} uploading={uploading} onRetry={() => void flush()} />
       {deadMic ? (
         <div
           role="alert"
@@ -463,7 +508,7 @@ export function Studio(props: {
           {lastQuality.rating.notes.length ? <> · {lastQuality.rating.notes.join(" ")}</> : null}
         </div>
       ) : null}
-      {clipped || quiet || noiseDb != null || message ? (
+      {clipped || quiet || noiseDb != null || message || uploading ? (
         <div
           style={{ padding: "6px 20px", fontSize: 13, display: "flex", gap: 16, flexWrap: "wrap" }}
         >

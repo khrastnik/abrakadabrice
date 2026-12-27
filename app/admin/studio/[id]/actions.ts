@@ -6,8 +6,10 @@ import {
   archiveEpisode,
   resetSessionTakes,
   selectTake,
+  setEpisodeKind,
   type StudioDeps,
 } from "@/modules/episodes/studio";
+import type { EpisodeKind } from "@/modules/episodes/types";
 
 type Result = { ok: boolean; error?: string };
 
@@ -28,6 +30,12 @@ export async function selectTakeAction(episodeId: string, takeId: string): Promi
 
 export async function resetSessionAction(episodeId: string, takeIds: string[]): Promise<Result> {
   return run([`/admin/studio/${episodeId}`], (d) => resetSessionTakes(d, episodeId, takeIds));
+}
+
+export async function setKindAction(episodeId: string, kind: EpisodeKind): Promise<Result> {
+  return run([`/admin/pravljice/${episodeId}`, `/admin/studio/${episodeId}/objava`], (d) =>
+    setEpisodeKind(d, episodeId, kind),
+  );
 }
 
 export async function archiveAction(episodeId: string): Promise<Result> {

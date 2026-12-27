@@ -1,5 +1,12 @@
 import type { FileStorage, Repo } from "../repo";
-import { SECTION_KEYS, type Episode, type RecordingTake, type SectionKey } from "./types";
+import { pilotState, withValidity } from "./takes";
+import {
+  SECTION_KEYS,
+  type Episode,
+  type EpisodeKind,
+  type RecordingTake,
+  type SectionKey,
+} from "./types";
 
 export type StudioDeps = { repo: Repo; storage: FileStorage; actor: string };
 
@@ -11,16 +18,21 @@ async function mustEpisode(repo: Repo, id: string): Promise<Episode> {
   return ep;
 }
 
-/** Ali ima vsak odsek trenuten, aktualen posnetek odobrene verzije. */
-export function allSectionsRecorded(takes: RecordingTake[], version: number | null): boolean {
+/** Ali ima vsak odsek trenuten posnetek, ki še ustreza odobrenemu besedilu. */
+export function allSectionsRecorded(takes: RecordingTake[]): boolean {
   return SECTION_KEYS.every((k) =>
-    takes.some((t) => t.sectionKey === k && t.isCurrent && !t.isStale && t.version === version),
+    takes.some((t) => t.sectionKey === k && t.isCurrent && !t.isStale),
   );
 }
 
+/** Posnetki z veljavnostjo glede na odobreno besedilo. */
+async function validTakes(repo: Repo, ep: Episode): Promise<RecordingTake[]> {
+  const [takes, versions] = await Promise.all([repo.takes.list(ep.id), repo.versions.list(ep.id)]);
+  return withValidity(takes, versions, ep.approvedVersion);
+}
+
 async function refreshRecordedStatus(deps: StudioDeps, ep: Episode) {
-  const takes = await deps.repo.takes.list(ep.id);
-  const done = allSectionsRecorded(takes, ep.approvedVersion);
+  const done = allSectionsRecorded(await validTakes(deps.repo, ep));
   const next = done ? "recorded" : "recording";
   if (ep.status !== next) await deps.repo.episodes.update(ep.id, { status: next });
 }
@@ -36,6 +48,10 @@ export async function recordTake(
     noiseDb?: number | null;
     speechDb?: number | null;
     snrDb?: number | null;
+    /** Verzija besedila, ki jo je pripovedovalec bral; brez nje odobrena. */
+    version?: number | null;
+    /** Zavržen poskus: ostane na seznamu, izbran posnetek se ne zamenja. */
+    extra?: boolean;
   },
 ): Promise<RecordingTake> {
   const ep = await mustEpisode(deps.repo, episodeId);
@@ -46,6 +62,11 @@ export async function recordTake(
     throw new Error("Snemati je mogoče samo odobreno besedilo");
   }
   if (!SECTION_KEYS.includes(t.sectionKey)) throw new Error("Neznan odsek");
+  const version = t.version ?? ep.approvedVersion;
+  if (version !== ep.approvedVersion) {
+    const versions = await deps.repo.versions.list(episodeId);
+    if (!versions.some((v) => v.version === version)) throw new Error("Neznana verzija besedila");
+  }
   const existing = await deps.repo.takes.list(episodeId);
   const takeNo =
     existing
@@ -54,12 +75,12 @@ export async function recordTake(
   const path = `${episodeId}/${t.sectionKey}/${takeNo}.mp3`;
   await deps.storage.upload("takes", path, t.audio, "audio/mpeg");
   for (const x of existing) {
-    if (x.sectionKey === t.sectionKey && x.isCurrent)
+    if (!t.extra && x.sectionKey === t.sectionKey && x.isCurrent)
       await deps.repo.takes.update(x.id, { isCurrent: false });
   }
   const take = await deps.repo.takes.create({
     episodeId,
-    version: ep.approvedVersion,
+    version,
     sectionKey: t.sectionKey,
     takeNo,
     audioPath: path,
@@ -70,7 +91,7 @@ export async function recordTake(
     speechDb:
       t.speechDb != null && Number.isFinite(t.speechDb) ? Math.round(t.speechDb * 100) / 100 : null,
     snrDb: t.snrDb != null && Number.isFinite(t.snrDb) ? Math.round(t.snrDb * 100) / 100 : null,
-    isCurrent: true,
+    isCurrent: !t.extra,
     isStale: false,
   });
   await refreshRecordedStatus(deps, ep);
@@ -111,6 +132,23 @@ export async function resetSessionTakes(
     await refreshRecordedStatus(deps, ep);
 }
 
+/** Sprememba vrste do objave; pilot samo, če ga svet še nima. */
+export async function setEpisodeKind(
+  deps: StudioDeps,
+  episodeId: string,
+  kind: EpisodeKind,
+): Promise<Episode> {
+  const ep = await mustEpisode(deps.repo, episodeId);
+  if (ep.status === "published" || ep.status === "archived" || ep.number != null) {
+    throw new Error("Vrste objavljene epizode ni mogoče spremeniti");
+  }
+  if (kind === "pilot") {
+    const world = await deps.repo.episodes.list({ worldId: ep.worldId });
+    if (pilotState(world, ep.id).taken) throw new Error("Ta svet že ima pilotno epizodo");
+  }
+  return deps.repo.episodes.update(episodeId, { kind });
+}
+
 async function assignNumber(repo: Repo, ep: Episode): Promise<number | null> {
   if (ep.kind === "special") return null;
   const others = (await repo.episodes.list({ worldId: ep.worldId })).filter(
@@ -133,8 +171,7 @@ export async function publishEpisode(
   if (!RECORDABLE.includes(ep.status as (typeof RECORDABLE)[number])) {
     throw new Error("Objaviti je mogoče samo posneto epizodo");
   }
-  const takes = await deps.repo.takes.list(episodeId);
-  if (!allSectionsRecorded(takes, ep.approvedVersion)) {
+  if (!allSectionsRecorded(await validTakes(deps.repo, ep))) {
     throw new Error("Vsak odsek mora imeti aktualen posnetek");
   }
   if (!p.narrator.trim()) throw new Error("Izberi pripovedovalca");

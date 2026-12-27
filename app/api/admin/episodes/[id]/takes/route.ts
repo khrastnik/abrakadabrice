@@ -36,6 +36,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         noiseDb: num("noiseDb"),
         speechDb: num("speechDb"),
         snrDb: num("snrDb"),
+        version: num("version"),
+        extra: form.get("extra") === "1",
       },
     );
     return NextResponse.json({ take });

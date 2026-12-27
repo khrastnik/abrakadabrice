@@ -65,6 +65,11 @@ export class RecorderEngine {
     if (this.ctx.state === "suspended") await this.ctx.resume();
   }
 
+  /** Dolžina zajetega, še ne zaključenega posnetka. */
+  get capturedSeconds() {
+    return this.chunks.reduce((n, c) => n + c.length, 0) / this.sampleRate;
+  }
+
   start() {
     this.chunks = [];
     this.capturing = true;
