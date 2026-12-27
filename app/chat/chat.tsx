@@ -16,6 +16,18 @@ const day = (iso: string) =>
     month: "long",
   }).format(new Date(iso));
 
+/** Povezave v besedilu so klikljive kot v WhatsAppu. */
+const linkify = (body: string) =>
+  body.split(/(https?:\/\/\S+)/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part} target="_blank" rel="noreferrer" style={{ wordBreak: "break-all" }}>
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+
 export function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
@@ -156,7 +168,7 @@ export function Chat() {
                     ) : p.kind === "reply" ? (
                       p.title
                     ) : (
-                      p.body
+                      linkify(p.body)
                     )}
                     {"footer" in p && p.footer ? <div className="wa-footer">{p.footer}</div> : null}
                     <div className="wa-meta">{time(m.createdAt)}</div>

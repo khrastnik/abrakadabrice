@@ -90,6 +90,9 @@ export type Progress = {
 export type StoryStatus =
   "assigned" | "sent" | "delivered" | "listened" | "failed" | "skipped" | "cancelled";
 
+/** Že poslane pravljice, ki jih starš lahko (znova) posluša. */
+export const PLAYABLE_STATUSES: StoryStatus[] = ["sent", "delivered", "listened"];
+
 export type Story = {
   id: string;
   parentId: string;

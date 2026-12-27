@@ -30,12 +30,20 @@ function Expired() {
   );
 }
 
-export default async function PlayerPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function PlayerPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ s?: string | string[] }>;
+}) {
   const { token } = await params;
+  const { s } = await searchParams;
+  const storyId = typeof s === "string" ? s : null;
   let data = null;
   try {
     const ctx = await getSystemCtx();
-    data = await resolvePlayerToken(ctx.repo, ctx.families, token, new Date());
+    data = await resolvePlayerToken(ctx.repo, ctx.families, token, new Date(), storyId);
   } catch {
     data = null;
   }
@@ -54,7 +62,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ token: 
   return (
     <main className="np">
       <Player
+        key={storyId ?? ""}
         token={token}
+        storyId={storyId}
         title={episode.title}
         subtitle={subtitle}
         worldName={world?.name ?? ""}

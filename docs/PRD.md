@@ -142,7 +142,7 @@ Onboarding ima **en sam tap**: prvo sporočilo je predstavitev in izrecna privol
 | 2 | Tap »Da, začni« | Brez sporočila: tap je izrecna privolitev. | — | `consent_logs` (besedilo, verzija, čas, ID sporočila); otrok brez imena, privzeti svet, ura 19:30 |
 | 3 | CTA URL (takoj) | 🌙 Tvoja prva pravljica: »{naslov}« {napoved} Raje poslušaš v WhatsAppu? Napiši ZVOK. | Poslušaj | dostava pilotne epizode |
 | 3b | Besedilo (ni objavljene epizode) | Prva pravljica še nastaja. Pošljem ti jo nocoj (ali jutri) ob {ura}. | — | — |
-| 4 | Gumbi | Pravljice bodo prihajale vsak večer ob {ura} v svetu »{svet}«. Želiš drugo temo ali uro? Tapni spodaj. Vse ostalo, tudi ime otroka za večerni pozdrav, najdeš v MENIju. | Druga tema · Druga ura | — |
+| 4 | Gumbi | Pravljice bodo prihajale vsak večer ob {ura} v svetu »{svet}«. Želiš drugo temo ali uro? Tapni spodaj. Vse ostalo, tudi ime otroka za večerni pozdrav, najdeš v MENIju. | Druga tema · Druga ura · ☰ Meni | — |
 | 5 | Seznam „Izberi temo“ | Zdaj: »{svet}«. Izberi drug svet pravljic: | svetovi z zalogo ≥ `min_world_stock` | svet; napredek se začne pri epizodi 1 |
 | 5b | Besedilo | Odlično ✓ Naslednja pravljica ob {ura} bo že iz sveta »{svet}«. | — | — |
 | 6 | Seznam „Izberi uro“ | Zdaj prihaja ob {ura}. Izberi novo uro. | 18:30 · 19:00 · 19:15 · 19:30 · 19:45 · 20:00 · 20:15 · 20:30 · 21:00 · Druga ura (napišeš) | ura; velja od jutri, če je do dostave manj kot 4 ure |
@@ -226,7 +226,7 @@ Beseda MENI (omenjena v nogi vsake predloge) odpre seznam „Odpri meni“ s tel
 
 | Vrstica (24 zn.) | Opis (72 zn.) | Kaj se zgodi |
 | --- | --- | --- |
-| Preskoči nocoč | Nocoč ne pošljem pravljice | „Nocoč bo tiho. Jutri spet ob {ura}.“ |
+| Preskoči nocoj | Nocoj ne pošljem pravljice | „Nocoj bo tiho. Jutri spet ob {ura}.“ |
 | Premor | Ustavim pravljice za nekaj dni | 3 dni · 7 dni · Do preklica; ob izteku se pravljice same nadaljujejo |
 | Druga ura | Zdaj: {ura} | seznam ur (korak 6) |
 | Druga tema | Izberi drug svet pravljic | seznam svetov (korak 5); napredek v starem svetu ostane |
@@ -237,6 +237,8 @@ Beseda MENI (omenjena v nogi vsake predloge) odpre seznam „Odpri meni“ s tel
 | Odjava | Ustavim vsa sporočila | kot STOP |
 | Izbriši podatke | Trajno izbrišem profil in pravljice | Da, izbriši vse · Prekliči |
 
+**Meni in poslušanje sta vedno na dosegu.** WhatsApp pripetega menija nima, zato ima vsak odgovor aktivnemu staršu gumba **Poslušaj zdaj** in **☰ Meni** (izjeme: vprašanja, na katera starš odpiše, izbire in prva pravljica). Pozdrav, POSLUŠAJ in MENI vsebujejo povezavo do zadnje pravljice kar v besedilu, ker WhatsApp gumba s povezavo ne dovoli skupaj z drugimi gumbi. Ob vpisu »/« WhatsApp pokaže seznam ukazov. Ukaze, sliko, opis in spletni strani vpiše admin: Nastavitve → WhatsApp → Uredi profil in ukaze.
+
 **Bližnjice v prostem besedilu** (neobčutljivo na velike črke in šumnike):
 
 | Ukaz | Sinonimi | Vedenje |
@@ -244,16 +246,18 @@ Beseda MENI (omenjena v nogi vsake predloge) odpre seznam „Odpri meni“ s tel
 | STOP | ODJAVA, ODJAVI, NEHAJ, NE POŠILJAJ | Takoj: „Odjava je potrjena. Ne bom ti več pošiljala pravljic. Če si premisliš, napiši ZAČNI.“ Prekliče načrtovane dostave. |
 | PAVZA | PAUSE, PREMOR | kot Premor |
 | NADALJUJ | RESUME | konča premor |
-| PRESKOČI | SKIP | kot Preskoči nocoč |
+| PRESKOČI | SKIP | kot Preskoči nocoj |
 | URA | — | kot Druga ura |
 | MENI | NASTAVITVE, MENU | odpre meni |
 | ZVOK | — | MP3 zadnje pravljice |
+| POSLUŠAJ | — | povezava do zadnje pravljice; če je še ni bilo, prva pravljica |
+| samo pozdrav (Živjo, Dober dan …) | — | „Živjo, lepo, da si tu!“ in povezava do zadnje pravljice; ni povratna informacija |
 | POMOČ | HELP, POMAGAJ | pomoč |
 | ZAČNI | START | onboarding ali ponovna prijava |
 | IZBRIŠI | — | kot Izbriši podatke |
 | CENA, ZASEBNOST, KAJ JE TO | — | kratek odgovor |
 
-Vsako drugo prosto sporočilo aktivnega starša dobi „Hvala za sporočilo! 🌙 Za nastavitve napiši MENI.“ in se shrani kot povratna informacija (brez odgovora AI).
+Vsako drugo prosto sporočilo aktivnega starša dobi „Hvala za sporočilo! 🌙 Preberemo prav vsakega.“ z gumboma Poslušaj zdaj · ☰ Meni in se shrani kot povratna informacija (brez odgovora AI).
 
 ## Življenjski cikel
 
@@ -394,7 +398,7 @@ Strošek se beleži v `ai_usage` po korakih (EUR po fiksnem tečaju 0,92). Izmer
 
 Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku začne pripovedovati.
 
-**Postavitev:** logotip (luna), naslovnica sveta, naslov in podnaslov (ime otroka · svet · trajanje · pripoveduje {pripovedovalec}), velik gumb predvajaj/pavza z −15 s in +15 s, drsnik s časom, zatemnitev zaslona po 10 s predvajanja (dotik jo odstrani), pod pregibom „Poslušaj spet“ (zadnjih 6 pravljic otroka).
+**Postavitev:** logotip (luna), naslovnica sveta, naslov in podnaslov (ime otroka · svet · trajanje · pripoveduje {pripovedovalec}), velik gumb predvajaj/pavza z −15 s in +15 s, drsnik s časom, zatemnitev zaslona po 10 s predvajanja (dotik jo odstrani), pod pregibom „Poslušaj spet“ (zadnjih 6 pravljic otroka, dotik jih predvaja: `/p/{žeton}?s={dostava}`).
 
 | Stanje | Kaj vidi starš |
 | --- | --- |

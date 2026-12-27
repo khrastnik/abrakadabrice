@@ -18,7 +18,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     const { token } = await params;
     const body = schema.parse(await request.json());
     const ctx = await getSystemCtx();
-    const data = await resolvePlayerToken(ctx.repo, ctx.families, token, new Date());
+    const data = await resolvePlayerToken(
+      ctx.repo,
+      ctx.families,
+      token,
+      new Date(),
+      new URL(request.url).searchParams.get("s"),
+    );
     if (!data) return NextResponse.json({ error: "Povezava je potekla" }, { status: 404 });
     await ctx.families.feedback.create({
       parentId: data.token.parentId,
