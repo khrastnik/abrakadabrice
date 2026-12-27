@@ -44,6 +44,28 @@ test.describe("telefon", () => {
     await expect(page.getByRole("button", { name: "Cel zaslon", exact: true })).toBeVisible();
   });
 
+  test("prvi dotik kjerkoli vklopi cel zaslon, brez predvajanja", async ({ page }) => {
+    await page.goto(await playerPath(page, "040 555 204"));
+    await expect(page.getByRole("button", { name: /Predvajaj|Nadaljuj/ })).toBeVisible();
+    await page.locator(".player-cover").tap();
+    await expect.poll(() => native(page)).toBe(true);
+    await expect(page.getByRole("button", { name: /Predvajaj|Nadaljuj/ })).toBeVisible();
+
+    // Po izklopu dotik strani ne vsiljuje več celega zaslona.
+    await page.getByRole("button", { name: "Zapri cel zaslon" }).tap();
+    await expect.poll(() => native(page)).toBe(false);
+    await page.locator(".player-cover").tap();
+    await expect(page.getByRole("button", { name: "Cel zaslon", exact: true })).toBeVisible();
+    expect(await native(page)).toBe(false);
+  });
+
+  test("prvi dotik na gumbu »Cel zaslon« ga vklopi in ne takoj zapre", async ({ page }) => {
+    await page.goto(await playerPath(page, "040 555 205"));
+    await page.getByRole("button", { name: "Cel zaslon", exact: true }).tap();
+    await expect.poll(() => native(page)).toBe(true);
+    await expect(page.getByRole("button", { name: "Zapri cel zaslon" })).toBeVisible();
+  });
+
   test("iPhone brez Fullscreen API: ne gre samodejno, gumb razpre predvajalnik čez stran", async ({
     page,
   }) => {
