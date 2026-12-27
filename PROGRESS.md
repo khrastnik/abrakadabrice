@@ -39,7 +39,7 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 4. **Pregled osnutka:** uredi odseke, dodaj komentarje (besedilne ali 🎙 zvočne), **AI: upoštevaj komentarje** ali **Prepiši odsek**; ob strani so varnostni pregled, verzije (klik = razlika) in strošek. Ko je dobro: **Odobri za snemanje**.
 5. **Studio** (gumb „Odpri studio“, najbolje na računalniku z USB mikrofonom in slušalkami):
    - izberi mikrofon, klikni **Preizkus mikrofona** (10 s, predvaja obdelano na −16 LUFS);
-   - **R** = snemaj (najprej 2 s tišine za šum ozadja, nato 3-2-1), **preslednica** = pavza/nadaljuj, **→** = naslednji odsek (snemanje teče naprej), **Backspace** = ponovi odsek, **Home** = na začetek, **Esc** = stop in poslušanje;
+   - **R** = snemaj (najprej 2 s tišine za šum ozadja, nato 3-2-1), **preslednica** = pavza/nadaljuj, **→** = naslednji odsek (snemanje teče naprej), **P** = popravi od stavka, **L** = poslušaj odsek, **Backspace** = ponovi cel odsek, **Home** = na začetek, **Esc** = končaj in poslušanje;
    - teleprompter: velikost 28–36 px, hitrost v besedah na minuto, samodejni pomik se med pavzo ustavi.
 6. **Poslušanje in objava:** poslušaj odseke, izberi najboljši posnetek za vsak odsek, po potrebi **Ponovi odsek**, **Predogled celote**, izberi pripovedovalca in **Objavi v knjižnico**. Posnetek poslušaj na telefonu v otroški sobi (PLAN: mejnik po fazi 4).
 
@@ -84,7 +84,9 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Cel zaslon v predvajalniku (27. 12.):** samodejno ob prvem dotiku strani (Android, iPad), gumb povsod, na iPhonu razporeditev čez vidni del strani (DECISIONS #39). Testi: `tests/e2e/player-fullscreen.spec.ts`. Nepreizkušeno na pravih napravah in v vgrajenem brskalniku WhatsAppa.
 
-**Varno snemanje (27. 12.):** odpravljenih osem napak iz UX pregleda, zaradi katerih je snemalec izgubil delo (DECISIONS #40, #41): posnetki po popravku besedila, ponovitev enega odseka, izpad omrežja in dvojniki, omejitev nareka, neshranjeno besedilo, drugi pilot, odhod med snemanjem. Testi: 112 unit, 24 e2e (nov `tests/e2e/recording-safety.spec.ts`), v memory načinu z umetnim zvokom; s pravim mikrofonom in Supabase nepreizkušeno. Opozorilo ob odhodu ne pokrije gumba Nazaj v brskalniku. Sledi: ponovitev od stavka in poslušanje v studiu.
+**Varno snemanje (27. 12.):** odpravljenih osem napak iz UX pregleda, zaradi katerih je snemalec izgubil delo (DECISIONS #40, #41): posnetki po popravku besedila, ponovitev enega odseka, izpad omrežja in dvojniki, omejitev nareka, neshranjeno besedilo, drugi pilot, odhod med snemanjem. Testi: 112 unit, 24 e2e (nov `tests/e2e/recording-safety.spec.ts`), v memory načinu z umetnim zvokom; s pravim mikrofonom in Supabase nepreizkušeno. Opozorilo ob odhodu ne pokrije gumba Nazaj v brskalniku.
+
+**Popravek od stavka in poslušanje v studiu (27. 12., DECISIONS #42):** P ali tap na stavek obreže posnetek do premora in snema naprej, L ali ▶ predvaja odsek, gumbi so odvisni od stanja, čas velja za odsek, zgornja vrstica ostane vidna. Testi: 116 unit, 26 e2e (nov `tests/e2e/studio-fix.spec.ts` z zvokom s premori). Umeten zvok, memory način; s pravim glasom in mikrofonom nepreizkušeno.
 
 ## Meritev stroška AI (produkcija, 30. 11.)
 

@@ -393,9 +393,21 @@ table.tbl {
 }
 .prompter {
   overflow-y: auto;
+  max-height: calc(100vh - 150px);
   padding: 32px 48px 50vh;
   line-height: 1.55;
-  max-height: calc(100vh - 150px);
+}
+/* Vrstica s stanjem in merilnikom med snemanjem ostane vidna: pomika se samo besedilo. */
+@media (min-width: 761px) {
+  .studio {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .prompter {
+    min-height: 0;
+    max-height: none;
+  }
 }
 .prompter .sec {
   margin-bottom: 36px;
@@ -409,6 +421,9 @@ table.tbl {
 }
 .prompter .w-read {
   color: #8d89b8;
+}
+.prompter [data-tap] {
+  cursor: pointer;
 }
 .prompter .sec-label {
   font-size: 13px;
