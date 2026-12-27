@@ -84,6 +84,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Cel zaslon v predvajalniku (27. 12.):** samodejno ob prvem dotiku strani (Android, iPad), gumb povsod, na iPhonu razporeditev čez vidni del strani (DECISIONS #39). Testi: `tests/e2e/player-fullscreen.spec.ts`. Nepreizkušeno na pravih napravah in v vgrajenem brskalniku WhatsAppa.
 
+**Varno snemanje (27. 12.):** odpravljenih osem napak iz UX pregleda, zaradi katerih je snemalec izgubil delo (DECISIONS #40, #41): posnetki po popravku besedila, ponovitev enega odseka, izpad omrežja in dvojniki, omejitev nareka, neshranjeno besedilo, drugi pilot, odhod med snemanjem. Testi: 112 unit, 24 e2e (nov `tests/e2e/recording-safety.spec.ts`), v memory načinu z umetnim zvokom; s pravim mikrofonom in Supabase nepreizkušeno. Opozorilo ob odhodu ne pokrije gumba Nazaj v brskalniku. Sledi: ponovitev od stavka in poslušanje v studiu.
+
 **Spletna stran odpre WhatsApp (27. 12.):** telefon dobi gumb, računalnik in tablica QR kodo, oba z napisanim pozdravom ali izbranim svetom (DECISIONS #42). Videz po `docs/design/Landing-*.dc.html`. Testi: `tests/e2e/landing.spec.ts`, `tests/unit/whatsapp-link.test.ts` (kodo prebere bralnik QR). Nepreizkušeno na pravem telefonu. Številka je Metina testna, zato drugi starši po pozdravu še ne dobijo odgovora; prava gre v `WHATSAPP_PUBLIC_NUMBER`.
 
 ## Meritev stroška AI (produkcija, 30. 11.)

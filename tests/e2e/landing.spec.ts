@@ -13,10 +13,10 @@ test("računalnik: QR koda v prvem zaslonu, svet odpre svojo kodo", async ({ pag
   const here = page.getByRole("link", { name: "Odpri WhatsApp na tej napravi" }).first();
   expect(text(await here.getAttribute("href"))).toBe(GREETING);
 
-  await page.getByRole("link", { name: "Začni v tem svetu: Zmajev dol" }).click();
-  const dialog = page.getByRole("dialog", { name: "Zmajev dol" });
-  await expect(dialog.getByRole("img", { name: "QR koda za svet Zmajev dol" })).toBeVisible();
-  expect(text(await dialog.getByRole("link").getAttribute("href"))).toBe("Začni: Zmajev dol");
+  await page.getByRole("link", { name: "Začni v tem svetu: Zvezdni vlakec" }).click();
+  const dialog = page.getByRole("dialog", { name: "Zvezdni vlakec" });
+  await expect(dialog.getByRole("img", { name: "QR koda za svet Zvezdni vlakec" })).toBeVisible();
+  expect(text(await dialog.getByRole("link").getAttribute("href"))).toBe("Začni: Zvezdni vlakec");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/landing$/);

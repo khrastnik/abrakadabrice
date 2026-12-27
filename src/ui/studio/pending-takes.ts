@@ -14,6 +14,10 @@ export type PendingTake = {
   noiseDb?: number | null;
   speechDb?: number | null;
   snrDb?: number | null;
+  /** Verzija besedila, ki je bila na zaslonu (starejši zapisi je nimajo). */
+  version?: number;
+  /** Zavržen poskus: naloži se kot dodaten posnetek, ne kot izbrani. */
+  extra?: boolean;
   blob: Blob;
   createdAt: number;
 };
@@ -38,21 +42,39 @@ export async function listPending(episodeId: string): Promise<[string, PendingTa
     .sort((a, b) => a[1].createdAt - b[1].createdAt);
 }
 
-export async function uploadTake(
-  t: PendingTake,
-): Promise<{ id: string; noiseDb: number | null; snrDb: number | null } | null> {
+export type UploadResult =
+  | { ok: true; take: { id: string } }
+  /** `retry`: začasna napaka (omrežje, strežnik), ki jo je smiselno ponoviti samodejno. */
+  | { ok: false; retry: boolean; error: string };
+
+export async function uploadTake(t: PendingTake): Promise<UploadResult> {
   const fd = new FormData();
   fd.append("audio", t.blob, `${t.sectionKey}.mp3`);
   fd.append("sectionKey", t.sectionKey);
   fd.append("durationS", String(t.durationS));
-  for (const k of ["peakDb", "noiseDb", "speechDb", "snrDb"] as const) {
+  if (t.extra) fd.append("extra", "1");
+  for (const k of ["peakDb", "noiseDb", "speechDb", "snrDb", "version"] as const) {
     const v = t[k];
     if (v != null && Number.isFinite(v)) fd.append(k, String(v));
   }
-  const res = await fetch(`/api/admin/episodes/${t.episodeId}/takes`, { method: "POST", body: fd });
-  if (!res.ok) return null;
-  const json = (await res.json()) as {
-    take: { id: string; noiseDb: number | null; snrDb: number | null };
-  };
-  return json.take;
+  try {
+    const res = await fetch(`/api/admin/episodes/${t.episodeId}/takes`, {
+      method: "POST",
+      body: fd,
+      signal: AbortSignal.timeout(90_000),
+    });
+    if (res.status === 401 || res.redirected) {
+      return { ok: false, retry: false, error: "Prijava je potekla. Prijavi se v novem zavihku." };
+    }
+    const json = (await res.json().catch(() => ({}))) as { take?: { id: string }; error?: string };
+    if (res.ok && json.take) return { ok: true, take: json.take };
+    const retry = res.status >= 500 || res.status === 429;
+    return {
+      ok: false,
+      retry,
+      error: retry ? "Strežnik ni sprejel posnetka." : `${json.error ?? "Nalaganje ni uspelo"}.`,
+    };
+  } catch {
+    return { ok: false, retry: true, error: "Ni povezave, posnetek še ni naložen." };
+  }
 }

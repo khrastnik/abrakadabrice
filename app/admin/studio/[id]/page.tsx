@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getAdminCtx } from "@/server/context";
 import { getEpisodeBundle } from "@/modules/episodes/service";
+import { withValidity } from "@/modules/episodes/takes";
 import { SECTION_KEYS, type SectionKey } from "@/modules/episodes/types";
 import { Studio } from "./studio";
 
@@ -31,14 +32,12 @@ export default async function StudioPage({
     <Studio
       episode={{ id: episode.id, title: episode.title, version: approved.version }}
       sections={approved.sections}
-      takes={bundle.takes
-        .filter((t) => t.version === approved.version)
-        .map((t) => ({
-          id: t.id,
-          sectionKey: t.sectionKey,
-          isCurrent: t.isCurrent,
-          isStale: t.isStale,
-        }))}
+      takes={withValidity(bundle.takes, bundle.versions, approved.version).map((t) => ({
+        id: t.id,
+        sectionKey: t.sectionKey,
+        isCurrent: t.isCurrent,
+        isStale: t.isStale,
+      }))}
       wpm={settings.teleprompterWpm}
       targetSeconds={bundle.input?.targetSeconds ?? 300}
       startKey={startKey}

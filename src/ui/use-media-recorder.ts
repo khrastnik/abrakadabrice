@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Preprost snemalnik za narek in zvočne komentarje (MediaRecorder, webm/opus). */
-export function useMediaRecorder(maxSeconds = 120) {
+export function useMediaRecorder(maxSeconds: number, onLimit: (blob: Blob) => void) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0);
@@ -15,6 +15,9 @@ export function useMediaRecorder(maxSeconds = 120) {
   const raf = useRef<number | null>(null);
   const resolveStop = useRef<((b: Blob) => void) | null>(null);
   const ctx = useRef<AudioContext | null>(null);
+  /** Ob omejitvi se snemanje ustavi samo; posneto dobi klicatelj, da se ne izgubi. */
+  const limit = useRef(onLimit);
+  limit.current = onLimit;
 
   const cleanup = useCallback(() => {
     if (timer.current) window.clearInterval(timer.current);
@@ -47,7 +50,10 @@ export function useMediaRecorder(maxSeconds = 120) {
         const blob = new Blob(chunks.current, { type: r.mimeType || "audio/webm" });
         cleanup();
         setRecording(false);
-        resolveStop.current?.(blob);
+        const resolve = resolveStop.current;
+        resolveStop.current = null;
+        if (resolve) resolve(blob);
+        else limit.current(blob);
       };
       r.start(250);
       rec.current = r;
@@ -57,7 +63,7 @@ export function useMediaRecorder(maxSeconds = 120) {
       timer.current = window.setInterval(() => {
         const s = Math.floor((Date.now() - startedAt) / 1000);
         setSeconds(s);
-        if (s >= maxSeconds) r.stop();
+        if (s >= maxSeconds && r.state !== "inactive") r.stop();
       }, 250);
       ctx.current = new AudioContext();
       const an = ctx.current.createAnalyser();
@@ -87,7 +93,7 @@ export function useMediaRecorder(maxSeconds = 120) {
     [],
   );
 
-  return { recording, seconds, level, error, waiting, start, stop };
+  return { recording, seconds, maxSeconds, level, error, waiting, start, stop };
 }
 
 export const fmtTime = (s: number) =>

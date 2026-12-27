@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import type { RecordingTake } from "@/modules/episodes/types";
+import type { EpisodeKind, RecordingTake } from "@/modules/episodes/types";
 import { assembleEpisode, normalizeTo, TARGET_LUFS } from "@/modules/audio/assemble";
 import { integratedLoudness } from "@/modules/audio/loudness";
 import { highPass } from "@/modules/audio/filters";
@@ -11,13 +11,17 @@ import { analyzeTake, rateTake, type TakeMetrics } from "@/modules/audio/quality
 import { encodeMp3 } from "@/modules/audio/mp3";
 import { decodeToMono } from "@/ui/studio/recorder-engine";
 import { fmtTime } from "@/ui/use-media-recorder";
+import { UploadAlert } from "@/ui/studio/upload-alert";
+import { useUploadQueue } from "@/ui/studio/use-upload-queue";
 import { selectTakeAction } from "../actions";
+import { EpisodeKindSelect } from "../episode-kind";
 
 type Take = RecordingTake & { url: string };
 const SR = 48000;
 
 export function PublishView(props: {
-  episode: { id: string; title: string; kind: string };
+  episode: { id: string; title: string; kind: EpisodeKind };
+  pilot: { published: boolean; taken: boolean };
   worldName: string;
   sections: { key: string; label: string }[];
   takes: Take[];
@@ -32,6 +36,10 @@ export function PublishView(props: {
   const [preview, setPreview] = useState<{ url: string; seconds: number; lufs: number } | null>(
     null,
   );
+
+  // Posnetki, ki se v studiu niso naložili, se naložijo tudi od tu.
+  const queue = useUploadQueue(episode.id, () => router.refresh());
+  const pilotConflict = episode.kind === "pilot" && props.pilot.published;
 
   // Starejši posnetki nimajo shranjenih meritev: izmerimo jih v brskalniku.
   const [measured, setMeasured] = useState<Record<string, TakeMetrics>>({});
@@ -150,6 +158,12 @@ export function PublishView(props: {
           </div>
         </header>
 
+        <UploadAlert
+          error={queue.error}
+          uploading={queue.uploading}
+          onRetry={() => void queue.flush()}
+        />
+
         {sections.map((s) => {
           const list = takes
             .filter((t) => t.sectionKey === s.key)
@@ -229,6 +243,7 @@ export function PublishView(props: {
               </div>
             ) : null}
           </div>
+          <EpisodeKindSelect id={episode.id} kind={episode.kind} pilotTaken={props.pilot.taken} />
           <button
             type="button"
             className="btn"
@@ -240,7 +255,7 @@ export function PublishView(props: {
           <button
             type="button"
             className="btnp"
-            disabled={missing.length > 0 || !narrator || !!status}
+            disabled={missing.length > 0 || !narrator || !!status || pilotConflict}
             onClick={publish}
           >
             Objavi v knjižnico
@@ -250,6 +265,11 @@ export function PublishView(props: {
             normalizacija na −16 LUFS · MP3 mono 64 kbps.
             {missing.length ? ` Manjka: ${missing.map((m) => m.label).join(", ")}.` : ""}
           </div>
+          {pilotConflict ? (
+            <div className="err" role="alert" style={{ flexBasis: "100%" }}>
+              Ta svet že ima pilotno epizodo. Izberi drugo vrsto epizode, nato objavi.
+            </div>
+          ) : null}
           {preview ? (
             <div style={{ flexBasis: "100%" }}>
               <audio controls src={preview.url} style={{ width: "100%" }} />

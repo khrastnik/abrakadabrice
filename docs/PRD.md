@@ -336,12 +336,12 @@ Pravljice napiše AI po naši ideji, posnamemo pa jih sami. Epizoda ima stanja: 
 | Polje | Vsebina |
 | --- | --- |
 | Svet | določi like, pravila in ritual |
-| Vrsta | pilot (epizoda 1) · navadna · posebna (rezerva, brez številke) |
+| Vrsta | pilot (epizoda 1; samo, če ga svet še nima) · navadna · posebna (rezerva, brez številke); spremenljiva do objave |
 | Ključne besede | čipi + predlogi iz sveta |
 | Okvirna zgodba | polje z gumbom **Narekuj**; prepis se vstavi na mesto kazalca |
 | Opomba za AI, dolžina | neobvezno |
 
-**Narek:** MediaRecorder → OpenAI `whisper-1` (`sl`) → prepis. Zvok nareka se ne shrani.
+**Narek:** MediaRecorder → OpenAI `whisper-1` (`sl`) → prepis. Zvok nareka se ne shrani. Omejitev je 2 minuti; ob njej se posneto samodejno prepiše.
 
 **Cevovod** (`src/modules/episodes/pipeline.ts`, prompti `prompts/*.v1.md`):
 
@@ -355,12 +355,13 @@ Strošek se beleži v `ai_usage` po korakih (EUR po fiksnem tečaju 0,92). Izmer
 ### 2. Pregled osnutka
 
 - Urejanje po odsekih (število besed, čas branja); polja se raztegnejo na celo besedilo.
-- **Komentarji** na odsek: besedilni ali zvočni (do 60 s, s prepisom). Zvočni komentarji so v `takes/voice/…`.
+- **Komentarji** na odsek: besedilni ali zvočni (do 60 s, s prepisom; ob omejitvi se shrani samodejno). Zvočni komentarji so v `takes/voice/…`.
 - **AI: upoštevaj komentarje** prepiše samo komentirane odseke in jih razreši z novo verzijo.
 - **Prepiši odsek**, **Ustvari znova**, **Zavrzi osnutek** (stanje umaknjeno; zavržen pilot sprosti številko 1).
 - **Verzije** z razliko po besedah (rdeče izbrisano, zeleno dodano).
 - Varnostni pregled in strošek ob strani; opozorilo nad 0,15 €.
-- **Odobri za snemanje** zaklene besedilo; odobritev kljub opozorilu checkerja zahteva potrditev. Urejanje po odobritvi vrne v pregled in označi posnetke spremenjenih odsekov kot neaktualne.
+- **Odobri za snemanje** zaklene besedilo; odobritev kljub opozorilu checkerja zahteva potrditev. Urejanje po odobritvi vrne v pregled in označi posnetke spremenjenih odsekov kot neaktualne; posnetki nespremenjenih odsekov veljajo naprej.
+- Neshranjeno besedilo: dejanja AI ga najprej shranijo, odhod s strani vpraša.
 - Stran pravljice kaže korake Osnutek → Pregled → Snemanje → Objava → V knjižnici in gumb za naslednji korak.
 
 ### 3. Studio za snemanje (`/admin/studio/[id]`)
@@ -369,8 +370,8 @@ Strošek se beleži v `ai_usage` po korakih (EUR po fiksnem tečaju 0,92). Izmer
 | --- | --- | --- |
 | Snemaj | R | 2 s tišine za šum ozadja, odštevanje 3-2-1, snemanje odseka |
 | Pavza / Nadaljuj | preslednica | ustavi snemanje in pomik besedila |
-| Naslednji odsek | → | zaključi posnetek odseka in premakne teleprompter (snemanje teče naprej) |
-| Ponovi odsek | Backspace | zavrže posnetek trenutnega odseka |
+| Naslednji odsek | → | zaključi posnetek odseka in premakne teleprompter (snemanje teče naprej; če naslednji odsek že ima posnetek, se ustavi) |
+| Ponovi odsek | Backspace | začne odsek znova; poskus, dolg vsaj 5 s, ostane kot dodaten posnetek |
 | Na začetek | Home | po potrditvi začne pri 1. odseku |
 | Stop | Esc | konča sejo in odpre poslušanje |
 
@@ -379,7 +380,7 @@ Strošek se beleži v `ai_usage` po korakih (EUR po fiksnem tečaju 0,92). Izmer
 - **Opozorila:** prerezan signal (vrh ≥ 0,99), pretih (> 3 s pod −45 dBFS), utišan mikrofon (Windows/strojno; tišina se ne shrani), čakanje na dovoljenje za mikrofon z navodilom.
 - **Preizkus mikrofona:** 10 s, predvaja obdelano (filter 80 Hz, −16 LUFS).
 - **Kakovost posnetka:** za vsak posnetek vrh, šum v premorih, govor in razmerje govor/šum. Čist = šum ≤ −62 dB in S/Š ≥ 40 dB; slab = šum > −56 dB ali S/Š < 34 dB.
-- **Shranjevanje:** vsak odsek se kodira v MP3 mono 128 kbps (`@breezystack/lamejs`), takoj shrani v IndexedDB in naloži v bucket `takes` (`takes/{epizoda}/{odsek}/{n}.mp3`). Ob ponovnem odprtju se nenaloženi odseki naložijo znova.
+- **Shranjevanje:** vsak odsek se kodira v MP3 mono 128 kbps (`@breezystack/lamejs`), takoj shrani v IndexedDB in naloži v bucket `takes` (`takes/{epizoda}/{odsek}/{n}.mp3`). Nalaganje teče eno za drugim; ob izpadu studio pove, da je posnetek varen, in poskuša znova (tudi s strani za objavo). Odhod med snemanjem vpraša.
 
 ### 4. Poslušanje in objava (`/admin/studio/[id]/objava`)
 
