@@ -12,7 +12,7 @@ export default async function ObjavaPage({ params }: { params: Promise<{ id: str
   const bundle = await getEpisodeBundle(ctx.repo, id);
   if (!bundle) notFound();
   const { episode } = bundle;
-  if (!["approved", "recording", "recorded"].includes(episode.status))
+  if (!["approved", "recording", "recorded", "published"].includes(episode.status))
     redirect(`/admin/pravljice/${id}`);
   const approved = bundle.versions.find((v) => v.version === episode.approvedVersion);
   if (!approved) redirect(`/admin/pravljice/${id}`);
@@ -35,7 +35,13 @@ export default async function ObjavaPage({ params }: { params: Promise<{ id: str
       worldName={world?.name ?? ""}
       sections={approved.sections.map((s) => ({ key: s.key, label: s.label }))}
       takes={takes}
-      narrators={narrators}
+      narrators={
+        episode.narrator && !narrators.includes(episode.narrator)
+          ? [...narrators, episode.narrator]
+          : narrators
+      }
+      published={episode.status === "published"}
+      narrator={episode.narrator ?? null}
     />
   );
 }

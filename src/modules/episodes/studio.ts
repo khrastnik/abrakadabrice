@@ -168,7 +168,9 @@ export async function publishEpisode(
   p: { audio: ArrayBuffer; narrator: string; durationS: number },
 ): Promise<Episode> {
   const ep = await mustEpisode(deps.repo, episodeId);
-  if (!RECORDABLE.includes(ep.status as (typeof RECORDABLE)[number])) {
+  // Objavljena epizoda: zamenja se samo zvok (npr. s studijskim), številka in datum ostaneta.
+  const replacing = ep.status === "published";
+  if (!replacing && !RECORDABLE.includes(ep.status as (typeof RECORDABLE)[number])) {
     throw new Error("Objaviti je mogoče samo posneto epizodo");
   }
   if (!allSectionsRecorded(await validTakes(deps.repo, ep))) {
@@ -184,11 +186,11 @@ export async function publishEpisode(
     audioPath: path,
     narrator: p.narrator.trim(),
     durationS: Math.round(p.durationS * 100) / 100,
-    publishedAt: new Date().toISOString(),
+    publishedAt: (replacing && ep.publishedAt) || new Date().toISOString(),
   });
   await deps.repo.audit.log({
     adminId: deps.actor,
-    action: "publish",
+    action: replacing ? "replace_audio" : "publish",
     entity: "episode",
     entityId: episodeId,
   });

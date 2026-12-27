@@ -60,6 +60,11 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
         <div className="card card-pad" style={{ marginBottom: 12 }}>
           <div className="lbl">Objavljen posnetek · {EPISODE_STATUS_LABEL[ep.status]}</div>
           <audio controls src={publishedUrl} preload="none" style={{ width: "100%" }} />
+          {ep.status === "published" ? (
+            <Link className="btn" style={{ marginTop: 8 }} href={`/admin/studio/${ep.id}/objava`}>
+              Izboljšaj zvok
+            </Link>
+          ) : null}
         </div>
       ) : null}
       {ep.status !== "published" && ep.status !== "archived" ? (

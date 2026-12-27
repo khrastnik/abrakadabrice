@@ -7,10 +7,17 @@ import type { Section, SectionKey } from "@/modules/episodes/types";
 import { encodeMp3 } from "@/modules/audio/mp3";
 import { normalizeTo } from "@/modules/audio/assemble";
 import { highPass } from "@/modules/audio/filters";
+import { balanceTone, evenOut } from "@/modules/audio/voice-polish";
 import { analyzeTake, rateTake, type TakeRating } from "@/modules/audio/quality";
 import { cutPoints, nearest, sentenceStarts } from "@/modules/audio/pauses";
 import { peakDb, rmsDb } from "@/modules/audio/loudness";
-import { RecorderEngine, listMicrophones, type Level } from "@/ui/studio/recorder-engine";
+import {
+  RecorderEngine,
+  decodeToMono,
+  listMicrophones,
+  type Level,
+} from "@/ui/studio/recorder-engine";
+import { StudioSound } from "@/ui/studio/studio-sound";
 import { listPending, removePending, savePending } from "@/ui/studio/pending-takes";
 import { UploadAlert } from "@/ui/studio/upload-alert";
 import { useUploadQueue } from "@/ui/studio/use-upload-queue";
@@ -97,7 +104,7 @@ export function Studio(props: {
   const player = useRef<HTMLAudioElement>(null);
   const [takes, setTakes] = useState<TakeInfo[]>(props.takes);
   const [message, setMessage] = useState<string | null>(null);
-  const [micTest, setMicTest] = useState<"idle" | "recording" | "playing">("idle");
+  const [micTest, setMicTest] = useState<"idle" | "recording" | "processing" | "playing">("idle");
   const sessionTakeIds = useRef<string[]>([]);
   /** Kodiranje in shranjevanje v brskalnik; nalaganje na strežnik teče posebej. */
   const saves = useRef<Set<Promise<void>>>(new Set());
@@ -556,8 +563,21 @@ export function Studio(props: {
       rating: rateTake(m),
       text: `šum ${m.noiseDb} dB · govor/šum ${m.snrDb} dB · vrh ${m.peakDb} dB`,
     });
-    setMicTest("playing");
-    await e.play(normalizeTo(highPass(raw, e.sampleRate, 80), e.sampleRate, -16));
+    setMicTest("processing");
+    const sound = new StudioSound();
+    try {
+      // Ista pot kot pri objavi: MP3 posnetka, čiščenje, barva, glasnost.
+      const take = encodeMp3(raw, e.sampleRate, 128).slice().buffer;
+      const cleaned = await sound.clean("test", await decodeToMono(take, 48000));
+      setMicTest("playing");
+      await e.play(normalizeTo(evenOut(balanceTone(cleaned, 48000), 48000), 48000, -16), 48000);
+    } catch {
+      setMessage("Studijski zvok ni na voljo, zato slišiš neobdelan posnetek.");
+      setMicTest("playing");
+      await e.play(normalizeTo(highPass(raw, e.sampleRate, 80), e.sampleRate, -16));
+    } finally {
+      sound.close();
+    }
     setMicTest("idle");
   };
 
@@ -624,9 +644,11 @@ export function Studio(props: {
         >
           {micTest === "recording"
             ? "Snemam 10 s …"
-            : micTest === "playing"
-              ? "Predvajam …"
-              : "Preizkus mikrofona"}
+            : micTest === "processing"
+              ? "Obdelujem …"
+              : micTest === "playing"
+                ? "Predvajam …"
+                : "Preizkus mikrofona"}
         </button>
       </div>
       <UploadAlert error={uploadError} uploading={uploading} onRetry={() => void flush()} />

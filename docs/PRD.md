@@ -382,14 +382,16 @@ Gumbi so odvisni od stanja: med snemanjem so vidni samo tisti za snemanje. Čas 
 - **Teleprompter** 28–36 px, samodejni pomik pri 110 besedah na minuto (nastavljivo v Nastavitvah), ustavi se med pavzo.
 - **Zajem:** `getUserMedia` + AudioWorklet (`public/worklets/recorder.js`), izbira mikrofona, merilnik glasnosti.
 - **Opozorila:** prerezan signal (vrh ≥ 0,99), pretih (> 3 s pod −45 dBFS), utišan mikrofon (Windows/strojno; tišina se ne shrani), čakanje na dovoljenje za mikrofon z navodilom.
-- **Preizkus mikrofona:** 10 s, predvaja obdelano (filter 80 Hz, −16 LUFS).
+- **Preizkus mikrofona:** 10 s, predvaja s studijskim zvokom, kot bo ob objavi (−16 LUFS).
 - **Kakovost posnetka:** za vsak posnetek vrh, šum v premorih, govor in razmerje govor/šum. Čist = šum ≤ −62 dB in S/Š ≥ 40 dB; slab = šum > −56 dB ali S/Š < 34 dB.
 - **Shranjevanje:** vsak odsek se kodira v MP3 mono 128 kbps (`@breezystack/lamejs`), takoj shrani v IndexedDB in naloži v bucket `takes` (`takes/{epizoda}/{odsek}/{n}.mp3`). Nalaganje teče eno za drugim; ob izpadu studio pove, da je posnetek varen, in poskuša znova (tudi s strani za objavo). Odhod med snemanjem vpraša.
 
 ### 4. Poslušanje in objava (`/admin/studio/[id]/objava`)
 
 - Poslušanje odsekov, izbira najboljšega posnetka za vsak odsek, Ponovi odsek, Predogled celote, pripovedovalec.
-- **Objavi v knjižnico** (v brskalniku): filter 80 Hz, lepljenje (0,6 s med odseki, 1,2 s pred ritualom, 2 s na koncu), normalizacija na −16 LUFS (ITU-R BS.1770), mehki omejevalnik −1 dBFS, MP3 mono 64 kbps. Po kodiranju se glasnost izmeri znova in popravi (do 3-krat, odstopanje ≤ 0,4 LU). Datoteka gre v `episode-audio/{svet}/{epizoda}.mp3`.
+- **Studijski zvok** (privzeto vklopljen, v brskalniku): odstrani odmev prostora (WPE) in šum (DeepFilterNet3, največ 24 dB), uravna barvo glasu in glasnost stavkov. »Predogled celote« pokaže Prej in Potem. Izvirni posnetki ostanejo nespremenjeni, zato se obdelava lahko ponovi ali izklopi.
+- **Objavljena pravljica:** »Izboljšaj zvok« odpre isto stran; »Zamenjaj zvok v knjižnici« zamenja samo zvok, številka in datum objave ostaneta.
+- **Objavi v knjižnico** (v brskalniku): studijski zvok (ali samo filter 80 Hz), lepljenje (0,6 s med odseki, 1,2 s pred ritualom, 2 s na koncu), normalizacija na −16 LUFS (ITU-R BS.1770), mehki omejevalnik −1 dBFS, MP3 mono 64 kbps. Po kodiranju se glasnost izmeri znova in popravi (do 3-krat, odstopanje ≤ 0,4 LU). Datoteka gre v `episode-audio/{svet}/{epizoda}.mp3`.
 - **Številke epizod:** pilot je vedno 1, navadne dobijo naslednjo prosto številko od 2 naprej, posebne številke nimajo.
 
 ### 5. Knjižnica (Pravljice)
