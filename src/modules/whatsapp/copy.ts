@@ -132,7 +132,7 @@ export const RESTART_ASK = (name: string | null) =>
   `Najdem tvoje prejšnje nastavitve${name ? ` za ${name}` : ""}. Ali želiš, da ti z njimi spet vsak večer pošiljam pravljice?`;
 export const NOT_UNDERSTOOD = "Tega nisem razumela 🙂 Prosim, izberi eno od možnosti.";
 export const ASK_HELP = "Napiši POMOČ, če se je kaj zataknilo.";
-export const FREE_TEXT_THANKS = "Hvala za sporočilo! 🌙 Preberemo prav vsakega.";
+export const FREE_TEXT_THANKS = "Hvala za sporočilo! 🌙 Preberemo prav vsako.";
 export const NO_AUDIO = "Zaenkrat ti še nisem poslala pravljice.";
 export const STOPPED_INFO = "Pošiljanje je ustavljeno. Želiš spet prejemati pravljice?";
 export const PRICE =

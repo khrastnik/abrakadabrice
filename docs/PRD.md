@@ -257,7 +257,7 @@ Beseda MENI (omenjena v nogi vsake predloge) odpre seznam „Odpri meni“ s tel
 | IZBRIŠI | — | kot Izbriši podatke |
 | CENA, ZASEBNOST, KAJ JE TO | — | kratek odgovor |
 
-Vsako drugo prosto sporočilo aktivnega starša dobi „Hvala za sporočilo! 🌙 Preberemo prav vsakega.“ z gumboma Poslušaj zdaj · ☰ Meni in se shrani kot povratna informacija (brez odgovora AI).
+Vsako drugo prosto sporočilo aktivnega starša dobi „Hvala za sporočilo! 🌙 Preberemo prav vsako.“ z gumboma Poslušaj zdaj · ☰ Meni in se shrani kot povratna informacija (brez odgovora AI).
 
 ## Življenjski cikel
 
