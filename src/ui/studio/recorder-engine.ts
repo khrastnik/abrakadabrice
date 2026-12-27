@@ -9,6 +9,8 @@ export class RecorderEngine {
   private node: AudioWorkletNode | null = null;
   private chunks: Float32Array[] = [];
   private capturing = false;
+  private fadeNext = false;
+  private playing: AudioBufferSourceNode | null = null;
   private taps: ((s: Float32Array) => void)[] = [];
   onLevel: (l: Level) => void = () => {};
 
@@ -59,7 +61,13 @@ export class RecorderEngine {
       e: MessageEvent<{ samples: Float32Array; peak: number; rms: number }>,
     ) => {
       this.onLevel({ peak: e.data.peak, rms: e.data.rms });
-      if (this.capturing) this.chunks.push(e.data.samples);
+      if (this.capturing) {
+        if (this.fadeNext) {
+          fade(e.data.samples, this.sampleRate, "in");
+          this.fadeNext = false;
+        }
+        this.chunks.push(e.data.samples);
+      }
       for (const t of this.taps) t(e.data.samples);
     };
     if (this.ctx.state === "suspended") await this.ctx.resume();
@@ -72,13 +80,30 @@ export class RecorderEngine {
 
   start() {
     this.chunks = [];
+    this.fadeNext = false;
     this.capturing = true;
   }
   pause() {
     this.capturing = false;
   }
   resume() {
+    this.keep(Infinity);
+    this.fadeNext = true;
     this.capturing = true;
+  }
+
+  /** Doslej posneto (brez zaključka), za iskanje premorov in poslušanje. */
+  captured(): Float32Array {
+    const all = concat(this.chunks);
+    this.chunks = [all];
+    return all;
+  }
+
+  /** Obdrži samo prvih N sekund; konec se izteče, da spoj z nadaljevanjem ne poči. */
+  keep(seconds: number) {
+    const kept = this.captured().slice(0, Math.round(seconds * this.sampleRate));
+    fade(kept, this.sampleRate, "out");
+    this.chunks = kept.length ? [kept] : [];
   }
   stop(): Float32Array {
     this.capturing = false;
@@ -108,16 +133,26 @@ export class RecorderEngine {
   }
 
   async play(samples: Float32Array) {
-    if (!this.ctx) return;
+    this.stopPlayback();
+    if (!this.ctx || !samples.length) return;
     const buf = this.ctx.createBuffer(1, samples.length, this.sampleRate);
     buf.copyToChannel(new Float32Array(samples), 0);
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.connect(this.ctx.destination);
     await new Promise<void>((resolve) => {
-      src.onended = () => resolve();
+      src.onended = () => {
+        if (this.playing === src) this.playing = null;
+        resolve();
+      };
+      this.playing = src;
       src.start();
     });
+  }
+
+  stopPlayback() {
+    this.playing?.stop();
+    this.playing = null;
   }
 
   async close() {
@@ -127,6 +162,15 @@ export class RecorderEngine {
     this.ctx = null;
     this.node = null;
     this.stream = null;
+  }
+}
+
+/** 8-ms prehod na robu spoja. */
+function fade(x: Float32Array, sampleRate: number, dir: "in" | "out") {
+  const n = Math.min(x.length, Math.round(0.008 * sampleRate));
+  for (let i = 0; i < n; i++) {
+    if (dir === "in") x[i] *= i / n;
+    else x[x.length - 1 - i] *= i / n;
   }
 }
 

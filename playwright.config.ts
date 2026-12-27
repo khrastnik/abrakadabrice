@@ -18,6 +18,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /studio-fix/,
       use: {
         ...devices["Desktop Chrome"],
         permissions: ["microphone"],
@@ -27,6 +28,22 @@ export default defineConfig({
             "--use-fake-ui-for-media-stream",
             // Govoru podoben signal (roza šum z zlogovnim ritmom) namesto piskov.
             `--use-file-for-fake-audio-capture=${path.resolve("tests/fixtures/voice-like.wav")}`,
+          ],
+        },
+      },
+    },
+    {
+      // Posnetek z jasnimi premori med povedmi, za popravek od stavka.
+      name: "chromium-premori",
+      testMatch: /studio-fix/,
+      use: {
+        ...devices["Desktop Chrome"],
+        permissions: ["microphone"],
+        launchOptions: {
+          args: [
+            "--use-fake-device-for-media-stream",
+            "--use-fake-ui-for-media-stream",
+            `--use-file-for-fake-audio-capture=${path.resolve("tests/fixtures/voice-pauses.wav")}`,
           ],
         },
       },

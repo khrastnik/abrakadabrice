@@ -371,9 +371,13 @@ Strošek se beleži v `ai_usage` po korakih (EUR po fiksnem tečaju 0,92). Izmer
 | Snemaj | R | 2 s tišine za šum ozadja, odštevanje 3-2-1, snemanje odseka |
 | Pavza / Nadaljuj | preslednica | ustavi snemanje in pomik besedila |
 | Naslednji odsek | → | zaključi posnetek odseka in premakne teleprompter (snemanje teče naprej; če naslednji odsek že ima posnetek, se ustavi) |
-| Ponovi odsek | Backspace | začne odsek znova; poskus, dolg vsaj 5 s, ostane kot dodaten posnetek |
+| Popravi | P ali tap na prebrani stavek | ustavi snemanje, najde zadnji premor (ali začetek tapnjenega stavka), predvaja 3 s pred rezom; »Še malo nazaj« (P), »Nadaljuj od tu« (preslednica: 3-2-1, nato posname čez), »Prekliči popravek« (Esc) |
+| Poslušaj odsek | L | predvaja izbrani posnetek odseka kar v studiu (tudi ▶ ob odseku) |
+| Ponovi cel odsek | Backspace | začne odsek znova; poskus, dolg vsaj 5 s, ostane kot dodaten posnetek |
 | Na začetek | Home | po potrditvi začne pri 1. odseku |
-| Stop | Esc | konča sejo in odpre poslušanje |
+| Končaj / Poslušanje in objava | Esc | konča sejo in odpre poslušanje |
+
+Gumbi so odvisni od stanja: med snemanjem so vidni samo tisti za snemanje. Čas v vrstici zgoraj velja za trenutni odsek (predvideni čas = besede / hitrost). Vrstica s stanjem in merilnikom ostane vidna.
 
 - **Teleprompter** 28–36 px, samodejni pomik pri 110 besedah na minuto (nastavljivo v Nastavitvah), ustavi se med pavzo.
 - **Zajem:** `getUserMedia` + AudioWorklet (`public/worklets/recorder.js`), izbira mikrofona, merilnik glasnosti.
