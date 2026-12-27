@@ -84,6 +84,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Cel zaslon v predvajalniku (27. 12.):** samodejno ob prvem dotiku strani (Android, iPad), gumb povsod, na iPhonu razporeditev čez vidni del strani (DECISIONS #39). Testi: `tests/e2e/player-fullscreen.spec.ts`. Nepreizkušeno na pravih napravah in v vgrajenem brskalniku WhatsAppa.
 
+**Varno snemanje (27. 12.):** odpravljenih osem napak iz UX pregleda, zaradi katerih je snemalec izgubil delo (DECISIONS #40, #41): posnetki po popravku besedila, ponovitev enega odseka, izpad omrežja in dvojniki, omejitev nareka, neshranjeno besedilo, drugi pilot, odhod med snemanjem. Testi: 112 unit, 24 e2e (nov `tests/e2e/recording-safety.spec.ts`), v memory načinu z umetnim zvokom; s pravim mikrofonom in Supabase nepreizkušeno. Opozorilo ob odhodu ne pokrije gumba Nazaj v brskalniku. Sledi: ponovitev od stavka in poslušanje v studiu.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |

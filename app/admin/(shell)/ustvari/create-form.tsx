@@ -2,18 +2,20 @@
 
 import { useActionState, useRef, useState } from "react";
 import type { World } from "@/modules/worlds/types";
-import { EPISODE_KIND_LABEL, WPM } from "@/modules/episodes/types";
+import { EPISODE_KIND_LABEL, WPM, type EpisodeKind } from "@/modules/episodes/types";
 import { fmtTime, MIC_WAITING_HINT, useMediaRecorder } from "@/ui/use-media-recorder";
 import { createEpisodeAction, type CreateState } from "./actions";
 
 type Props = {
-  worlds: Pick<World, "id" | "name" | "characters" | "places">[];
+  worlds: (Pick<World, "id" | "name" | "characters" | "places"> & { pilotTaken: boolean })[];
   initialWorldId: string;
 };
 
 export function CreateForm({ worlds, initialWorldId }: Props) {
   const [state, action, pending] = useActionState<CreateState, FormData>(createEpisodeAction, {});
   const [worldId, setWorldId] = useState(initialWorldId);
+  const [kind, setKind] = useState<EpisodeKind>("regular");
+  const [aiNote, setAiNote] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
   const [kwInput, setKwInput] = useState("");
   const [outline, setOutline] = useState("");
@@ -22,7 +24,7 @@ export function CreateForm({ worlds, initialWorldId }: Props) {
   const [dictErr, setDictErr] = useState<string | null>(null);
   const outlineRef = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
-  const mic = useMediaRecorder(120);
+  const mic = useMediaRecorder(120, (blob) => void transcribe(blob));
   const world = worlds.find((w) => w.id === worldId);
 
   const addKw = (v: string) => {
@@ -38,7 +40,10 @@ export function CreateForm({ worlds, initialWorldId }: Props) {
       await mic.start();
       return;
     }
-    const blob = await mic.stop();
+    await transcribe(await mic.stop());
+  };
+
+  const transcribe = async (blob: Blob) => {
     setTranscribing(true);
     try {
       const fd = new FormData();
@@ -76,7 +81,11 @@ export function CreateForm({ worlds, initialWorldId }: Props) {
               name="worldId"
               className="sel"
               value={worldId}
-              onChange={(e) => setWorldId(e.target.value)}
+              onChange={(e) => {
+                setWorldId(e.target.value);
+                if (kind === "pilot" && worlds.find((w) => w.id === e.target.value)?.pilotTaken)
+                  setKind("regular");
+              }}
             >
               {worlds.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -89,10 +98,17 @@ export function CreateForm({ worlds, initialWorldId }: Props) {
             <label className="lbl" htmlFor="kind">
               Epizoda
             </label>
-            <select id="kind" name="kind" className="sel" defaultValue="regular">
+            <select
+              id="kind"
+              name="kind"
+              className="sel"
+              value={kind}
+              onChange={(e) => setKind(e.target.value as EpisodeKind)}
+            >
               {Object.entries(EPISODE_KIND_LABEL).map(([k, v]) => (
-                <option key={k} value={k}>
+                <option key={k} value={k} disabled={k === "pilot" && world?.pilotTaken}>
                   {v}
+                  {k === "pilot" && world?.pilotTaken ? " – svet ga že ima" : ""}
                 </option>
               ))}
             </select>
@@ -173,7 +189,9 @@ export function CreateForm({ worlds, initialWorldId }: Props) {
           />
           {mic.recording ? (
             <div className="row hint" aria-live="polite">
-              <span>Narekovanje · {fmtTime(mic.seconds)}</span>
+              <span>
+                Narekovanje · {fmtTime(mic.seconds)} / {fmtTime(mic.maxSeconds)}
+              </span>
               <span className="meter" style={{ width: 120, background: "#e4e1da" }}>
                 <div style={{ width: `${Math.min(100, mic.level * 140)}%` }} />
               </span>
@@ -195,6 +213,8 @@ export function CreateForm({ worlds, initialWorldId }: Props) {
             id="aiNote"
             name="aiNote"
             className="in"
+            value={aiNote}
+            onChange={(e) => setAiNote(e.target.value)}
             placeholder="npr. bolj smešno, brez dialoga v uvodu"
           />
         </div>

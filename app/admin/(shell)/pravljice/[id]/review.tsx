@@ -7,6 +7,7 @@ import type { World } from "@/modules/worlds/types";
 import { WPM, type Section, type SectionKey } from "@/modules/episodes/types";
 import { countWords } from "@/modules/episodes/checks";
 import { wordDiff } from "@/modules/episodes/diff";
+import { useLeaveGuard } from "@/ui/use-leave-guard";
 import { fmtTime, MIC_WAITING_HINT, useMediaRecorder } from "@/ui/use-media-recorder";
 import {
   addTextCommentAction,
@@ -28,23 +29,54 @@ const SOURCE_LABEL: Record<string, string> = {
   regenerate: "ustvarjeno znova",
 };
 
-export function Review({ bundle, world, commentAudio }: Props) {
+/** Napaka in nedokončani komentarji preživijo novo verzijo; polja z besedilom se napolnijo znova. */
+export function Review(props: Props) {
+  const [error, setError] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState<Record<string, string>>({});
+  return (
+    <Editor
+      key={props.bundle.current?.id ?? "none"}
+      {...props}
+      error={error}
+      setError={setError}
+      commentText={commentText}
+      setCommentText={setCommentText}
+    />
+  );
+}
+
+type EditorProps = Props & {
+  error: string | null;
+  setError: (e: string | null) => void;
+  commentText: Record<string, string>;
+  setCommentText: (c: Record<string, string>) => void;
+};
+
+function Editor({
+  bundle,
+  world,
+  commentAudio,
+  error,
+  setError,
+  commentText,
+  setCommentText,
+}: EditorProps) {
   const router = useRouter();
   const { episode, current, versions, comments, input } = bundle;
   const [busy, startTransition] = useTransition();
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState(current?.title ?? "");
   const [teaser, setTeaser] = useState(current?.teaser ?? "");
   const [sections, setSections] = useState<Section[]>(current?.sections ?? []);
-  const [commentText, setCommentText] = useState<Record<string, string>>({});
   const [rewriteFor, setRewriteFor] = useState<SectionKey | null>(null);
   const [rewriteText, setRewriteText] = useState("");
   const [regenOpen, setRegenOpen] = useState(false);
   const [regenText, setRegenText] = useState("");
   const [diffVersion, setDiffVersion] = useState<number | null>(null);
   const [voiceFor, setVoiceFor] = useState<SectionKey | null>(null);
-  const mic = useMediaRecorder(60);
+  const mic = useMediaRecorder(60, (blob) => {
+    if (voiceFor) sendVoice(voiceFor, blob);
+  });
 
   const readOnly = episode.status === "published" || episode.status === "archived";
   const dirty =
@@ -67,13 +99,38 @@ export function Review({ bundle, world, commentAudio }: Props) {
     });
   };
 
+  const save = () =>
+    saveEditAction(episode.id, {
+      title,
+      teaser,
+      sections: sections.map((s) => ({ key: s.key, text: s.text })),
+    });
+
+  /** AI dela na shranjeni verziji, zato ročne popravke najprej shranimo. */
+  const actOnSaved = (label: string, fn: () => Promise<ActionResult>) =>
+    act(label, async () => {
+      if (dirty) {
+        const saved = await save();
+        if (!saved.ok) return saved;
+      }
+      return fn();
+    });
+
+  useLeaveGuard(
+    !readOnly && (dirty || Object.values(commentText).some((c) => c.trim())),
+    "Imaš neshranjene spremembe. Če odideš, se izgubijo. Želiš oditi?",
+  );
+
   const recordVoice = async (key: SectionKey) => {
     if (!mic.recording) {
       setVoiceFor(key);
       await mic.start();
       return;
     }
-    const blob = await mic.stop();
+    sendVoice(key, await mic.stop());
+  };
+
+  const sendVoice = (key: SectionKey, blob: Blob) => {
     setVoiceFor(null);
     setBusyLabel("Prepisujem zvočni komentar …");
     startTransition(async () => {
@@ -320,7 +377,9 @@ export function Review({ bundle, world, commentAudio }: Props) {
                     disabled={busy || (mic.recording && voiceFor !== s.key)}
                     onClick={() => recordVoice(s.key)}
                   >
-                    {mic.recording && voiceFor === s.key ? `■ ${fmtTime(mic.seconds)}` : "🎙"}
+                    {mic.recording && voiceFor === s.key
+                      ? `■ ${fmtTime(mic.seconds)} / ${fmtTime(mic.maxSeconds)}`
+                      : "🎙"}
                   </button>
                   <button
                     type="button"
@@ -350,7 +409,7 @@ export function Review({ bundle, world, commentAudio }: Props) {
                     className="btnp"
                     disabled={busy}
                     onClick={() =>
-                      act("AI prepisuje odsek …", async () => {
+                      actOnSaved("AI prepisuje odsek …", async () => {
                         const r = await rewriteSectionAction(episode.id, s.key, rewriteText);
                         setRewriteFor(null);
                         return r;
@@ -404,15 +463,7 @@ export function Review({ bundle, world, commentAudio }: Props) {
               type="button"
               className="btn"
               disabled={busy || !dirty}
-              onClick={() =>
-                act("Shranjujem …", () =>
-                  saveEditAction(episode.id, {
-                    title,
-                    teaser,
-                    sections: sections.map((s) => ({ key: s.key, text: s.text })),
-                  }),
-                )
-              }
+              onClick={() => act("Shranjujem …", save)}
               style={{ justifyContent: "center" }}
             >
               Shrani urejanje
@@ -420,8 +471,10 @@ export function Review({ bundle, world, commentAudio }: Props) {
             <button
               type="button"
               className="btn"
-              disabled={busy || openComments.length === 0 || dirty}
-              onClick={() => act("AI upošteva komentarje …", () => applyCommentsAction(episode.id))}
+              disabled={busy || openComments.length === 0}
+              onClick={() =>
+                actOnSaved("AI upošteva komentarje …", () => applyCommentsAction(episode.id))
+              }
               style={{ justifyContent: "center" }}
             >
               AI: upoštevaj komentarje ({openComments.length})
@@ -450,7 +503,7 @@ export function Review({ bundle, world, commentAudio }: Props) {
                   style={{ marginTop: 6 }}
                   disabled={busy}
                   onClick={() =>
-                    act("AI piše novo verzijo …", async () => {
+                    actOnSaved("AI piše novo verzijo …", async () => {
                       const r = await regenerateAction(episode.id, regenText);
                       setRegenOpen(false);
                       return r;
