@@ -7,9 +7,11 @@ const KEYS = ["uvod", "tezava", "poskusi", "resitev", "umiritev", "ritual"];
 const state = (page: Page) => page.getByTestId("rec-state");
 const status = (page: Page, key: string) => page.getByTestId(`sec-status-${key}`);
 
-async function draft(page: Page, world = "Zmajev dol") {
+async function draft(page: Page) {
   await page.goto("/admin/ustvari");
-  await page.getByLabel("Svet").selectOption({ label: world });
+  // Drug test isti svet preimenuje (»Zmajev dolček«), strežnik pa je skupen.
+  const world = page.getByLabel("Svet").locator("option", { hasText: "Zmajev dol" });
+  await page.getByLabel("Svet").selectOption((await world.getAttribute("value"))!);
   await page.getByLabel("Okvirna zgodba").fill("Iskra najde lučko.");
   await page.getByRole("button", { name: "Ustvari osnutek" }).click();
   await expect(page).toHaveURL(/\/admin\/pravljice\/[0-9a-f-]+$/, { timeout: 30000 });
