@@ -47,7 +47,7 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 
 Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
-- **`/landing`** — spletna stran (najprej telefon): vpis številke ali »Začni v tem svetu« → odpre simuliran WhatsApp. Brez omembe AI.
+- **`/landing`** — spletna stran (najprej telefon): od 27. 12. brez vnosa številke, odpre pravi WhatsApp (gumb ali QR koda). Simulacija se prijavi na `/chat`.
 - **`/chat`** — klepet v videzu WhatsAppa: gumbi, seznami (spodnji list), povezava »Poslušaj«, zvočna sporočila. Osvežuje se na 2,5 s.
 - **Pogovorni avtomat** (`src/modules/families/engine.ts`) po PRD: pozdrav = privolitev (en tap), prva pravljica takoj (pilot), korak 4 (Druga tema / Druga ura); MENI z 10 vrsticami; ukazi STOP (vedno prednost), PAVZA, NADALJUJ, PRESKOČI, URA, MENI, ZVOK, POMOČ, ZAČNI, IZBRIŠI; »Začni: {svet}«; ime samo prek MENIja (brez imena »malček«); Dodaj otroka (do 3); ponovna privolitev po STOP; CENA, ZASEBNOST, KAJ JE TO.
 - **Predvajalnik `/p/[žeton]`** — nočni način, ±15 s, drsnik, zatemnitev po 10 s, Media Session, nadaljevanje od shranjenega položaja, dogodki (odprto, predvajanje, 25/50/75 %, konec), ocena »Všeč nama je / Ni bilo prav« z razlogi; potekel ali izmišljen žeton → »Ta povezava je potekla« brez podatkov.
@@ -64,7 +64,7 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Faza 7 (vstop WhatsAppa) in ponovni poskusi (9. 12.):** `GET/POST /api/webhooks/whatsapp`: Meta preverjanje (`WHATSAPP_VERIFY_TOKEN`), podpis `X-Hub-Signature-256` (`WHATSAPP_APP_SECRET`, sicer 401; brez skrivnosti 503), razčlenitev besedila, gumbov, seznamov in gumbov predloge, idempotenca po wamid, nova številka → onboarding, stanja sporočil. `scripts/simulate-whatsapp.ts` pošlje podpisan testni webhook (`--text`, `--reply`, `--status`, `--id` za ponovitev, `--bad-signature`). Dostava: 3 ponovni poskusi (5/15/30 min), napaka in naslednji poskus v adminu Dostava. Testi: 78 unit, 12 e2e (nov: webhook GET/401/idempotenca/privolitev). Na produkciji webhook vrača 503, dokler ne vpišeš Meta skrivnosti (faza 9).
 
-**Seznam testnih številk (9. 12.):** simuliran WhatsApp na /landing odprejo samo številke iz Nastavitve → Testne številke za simulacijo (DECISIONS #31). Dokler je seznam prazen, je odprto in Pregled opozarja. 2FA s SMS ni potreben: v fazi 9 številko preveri WhatsApp.
+**Seznam testnih številk (9. 12.):** simuliran WhatsApp na /chat odprejo samo številke iz Nastavitve → Testne številke za simulacijo (DECISIONS #31). Dokler je seznam prazen, je odprto in Pregled opozarja. 2FA s SMS ni potreben: v fazi 9 številko preveri WhatsApp.
 
 **UX pregled (9. 12.):** Pregled ima »Kaj zdaj« (prioritetni seznam korakov z enim gumbom: neuspele dostave → objava → pregled → snemanje → prazni svetovi → zaloga do bete → nocojšnja dostava), ploščice in svetovi vodijo naprej (+ Pravljica za svet). Stran pravljice: koraki Osnutek → Pregled → Snemanje → Objava → V knjižnici in »Naslednji korak« z gumbom; odobritev kljub opozorilu varnostnega pregleda zahteva potrditev. Klepet: gumbi pripeti pod sporočilo kot v WhatsAppu, starejši umirjeni, vrstica »Naslednja pravljica: nocoj/jutri ob …«, namig »npr. MENI«. Popravljen test migracij (PGlite nima pg_cron; nadomestki), ki je padel od uvedbe crona.
 
@@ -83,6 +83,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 **Meni in poslušanje (27. 12.):** gumba »Poslušaj zdaj« in »☰ Meni« pod odgovori, današnja pravljica takoj na ukaz (večerna ta dan odpade, DECISIONS #38), povezava do zadnje pravljice v meniju, »Poslušaj spet« v predvajalniku predvaja, ukazi »/« in poslovni profil (DECISIONS #37). Testi: 107 unit, 12 e2e, proti lažnemu Graph API. Čaka: po objavi klikni Nastavitve → WhatsApp → »Uredi profil in ukaze«; s pravo Meto še nepreizkušeno (testna številka morda ne dovoli vseh sprememb). Ime namesto številke pride šele s pravo številko (META-SETUP F1–F2).
 
 **Cel zaslon v predvajalniku (27. 12.):** samodejno ob prvem dotiku strani (Android, iPad), gumb povsod, na iPhonu razporeditev čez vidni del strani (DECISIONS #39). Testi: `tests/e2e/player-fullscreen.spec.ts`. Nepreizkušeno na pravih napravah in v vgrajenem brskalniku WhatsAppa.
+
+**Spletna stran odpre WhatsApp (27. 12.):** telefon dobi gumb, računalnik in tablica QR kodo, oba z napisanim pozdravom ali izbranim svetom (DECISIONS #42). Videz po `docs/design/Landing-*.dc.html`. Testi: `tests/e2e/landing.spec.ts`, `tests/unit/whatsapp-link.test.ts` (kodo prebere bralnik QR). Nepreizkušeno na pravem telefonu. Številka je Metina testna, zato drugi starši po pozdravu še ne dobijo odgovora; prava gre v `WHATSAPP_PUBLIC_NUMBER`.
 
 ## Meritev stroška AI (produkcija, 30. 11.)
 

@@ -77,7 +77,7 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
           defaultValue={(settings.simAllowedPhones ?? []).join("\n")}
         />
         <div className="hint">
-          Ena številka na vrstico. Samo te številke lahko odprejo simuliran WhatsApp na /landing.
+          Ena številka na vrstico. Samo te številke lahko odprejo simuliran WhatsApp na /chat.
           Prazno = vsakdo (ni priporočeno na produkciji). Prava integracija z WhatsAppom bo številko
           preverila sama.
         </div>

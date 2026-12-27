@@ -89,6 +89,11 @@ export function Chat() {
     await poll();
   };
 
+  const leave = async () => {
+    await fetch("/api/chat/logout", { method: "POST" });
+    window.location.href = "/chat";
+  };
+
   if (gone) {
     return (
       <main
@@ -96,7 +101,9 @@ export function Chat() {
         style={{ alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}
       >
         <p>Pogovor ne obstaja več.</p>
-        <a href="/landing">Na začetno stran</a>
+        <button type="button" className="wa-action" onClick={leave}>
+          Začni znova
+        </button>
       </main>
     );
   }
@@ -120,10 +127,7 @@ export function Chat() {
         </div>
         <button
           type="button"
-          onClick={async () => {
-            await fetch("/api/chat/logout", { method: "POST" });
-            window.location.href = "/landing";
-          }}
+          onClick={leave}
           style={{ background: "none", border: 0, color: "#fff", fontSize: 12, cursor: "pointer" }}
         >
           Druga številka

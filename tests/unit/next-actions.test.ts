@@ -60,7 +60,7 @@ describe("Pregled: kaj zdaj", () => {
     });
   });
 
-  it("brez družin pokaže pot do landinga", () => {
+  it("brez družin pokaže pot do simulacije", () => {
     const acts = nextActions({
       ...base,
       stock: [stock("a", "Zmajev dol", 14)],
@@ -68,6 +68,6 @@ describe("Pregled: kaj zdaj", () => {
       tonight: { total: 0, pending: 0, sent: 0, failed: 0, nextTime: null },
     });
     expect(acts.map((a) => a.key)).toEqual(["no-families", "all-good"]);
-    expect(acts[0].href).toBe("/landing");
+    expect(acts[0].href).toBe("/chat");
   });
 });

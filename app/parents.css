@@ -218,43 +218,11 @@ html:has(.player-full) body {
   text-decoration: none;
 }
 
-/* ---------- spletna stran ---------- */
+/* ---------- ovoj pravnih strani in prijave v simulacijo (spletna stran: landing/landing.css) ---------- */
 .landing {
   max-width: 1080px;
   margin: 0 auto;
   padding: 24px 20px 64px;
-}
-.landing-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: "Baloo 2", sans-serif;
-  font-size: 22px;
-  font-weight: 800;
-}
-.hero {
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 28px;
-  align-items: center;
-  padding: 40px 0 24px;
-}
-@media (max-width: 820px) {
-  .hero {
-    grid-template-columns: 1fr;
-    padding-top: 24px;
-  }
-}
-.hero h1 {
-  font-size: clamp(34px, 6vw, 56px);
-  line-height: 1.05;
-  margin: 0 0 14px;
-}
-.hero p {
-  font-size: 18px;
-  line-height: 1.5;
-  color: #e9e2f8;
-  margin: 0 0 20px;
 }
 .signup {
   display: flex;
@@ -286,86 +254,6 @@ html:has(.player-full) body {
 }
 .cta:disabled {
   opacity: 0.6;
-}
-.trust {
-  display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
-  font-size: 14px;
-  color: var(--lavender);
-  margin-top: 14px;
-}
-.scene {
-  position: relative;
-  min-height: 300px;
-  border-radius: 32px;
-  background: radial-gradient(ellipse at 70% 20%, #3b347f 0%, var(--night) 65%);
-  overflow: hidden;
-}
-.landing h2 {
-  font-size: 32px;
-  margin: 48px 0 8px;
-}
-.worlds {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  margin-top: 18px;
-}
-.world-card {
-  border-radius: 24px;
-  padding: 20px;
-  color: var(--night);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.world-card h3 {
-  font-family: "Baloo 2", sans-serif;
-  font-size: 24px;
-  margin: 0;
-}
-.world-card button {
-  margin-top: auto;
-  height: 44px;
-  border-radius: 22px;
-  border: 0;
-  background: var(--night);
-  color: var(--cream);
-  font-weight: 700;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 15px;
-}
-.steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-.step {
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 20px;
-  padding: 18px;
-}
-.step b {
-  display: block;
-  font-size: 18px;
-  margin-bottom: 4px;
-}
-.faq details {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 14px 0;
-}
-.faq summary {
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 17px;
-}
-.landing footer {
-  margin-top: 56px;
-  font-size: 13px;
-  color: #8f88c8;
 }
 
 /* ---------- simuliran WhatsApp ---------- */

@@ -1,0 +1,592 @@
+/* Spletna stran (docs/design/Landing-*.dc.html). Najprej telefon. */
+.lp {
+  font-size: 17px;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+html:has(.lp),
+html:has(.lp) body {
+  background: var(--night);
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.lp) {
+    scroll-behavior: auto;
+  }
+}
+.lp h1,
+.lp h2,
+.lp h3 {
+  font-family: "Baloo 2", "Nunito", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  margin: 0;
+}
+.lp h2 {
+  font-size: clamp(32px, 3.6vw, 44px);
+  line-height: 1.08;
+}
+.lp h3 {
+  font-size: 22px;
+  line-height: 1.15;
+}
+.lp p {
+  margin: 0;
+}
+.lp a {
+  color: var(--moon);
+}
+.lp-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-inline: max(5vw, 18px);
+}
+.lp-band {
+  padding-block: clamp(48px, 6vw, 88px);
+}
+.lp-light {
+  background: #2a2466;
+}
+.lp-sub,
+.lp-steps p,
+.lp-care p,
+.lp-faq p {
+  color: #d6d1f7;
+}
+.lp .lp-sub {
+  margin-top: 10px;
+  font-size: 18px;
+  max-width: 38em;
+}
+
+/* Telefon vidi gumb, računalnik in tablica QR kodo. Isti pogoj je v start.tsx (QR_SCREEN). */
+.lp-desk {
+  display: none !important;
+}
+@media (pointer: fine), (min-width: 700px) and (min-height: 600px) {
+  .lp .lp-phone:not(.lp-scene),
+  .lp .lp-sticky {
+    display: none;
+  }
+  .lp-scan {
+    display: flex !important;
+  }
+  span.lp-desk {
+    display: inline !important;
+  }
+}
+
+/* ---------- gumb ---------- */
+.lp .lp-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 30px;
+  border-radius: 30px;
+  background: var(--moon);
+  color: var(--night);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 19px;
+  box-shadow: 0 6px 0 #c99a3a;
+  transition: background 0.15s;
+}
+.lp .lp-pill:hover {
+  background: #ffd98a;
+}
+.lp .lp-pill:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #c99a3a;
+}
+.lp .lp-small {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 16px;
+  background: var(--night);
+  color: var(--cream);
+  box-shadow: none;
+}
+.lp .lp-small:hover {
+  background: #352e7e;
+}
+.lp .lp-world a:focus-visible {
+  outline-color: var(--night);
+}
+
+/* ---------- prvi zaslon ---------- */
+.lp-hero {
+  position: relative;
+  overflow: hidden;
+  background: #1f1a55;
+}
+.lp-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 18px;
+}
+.lp-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  font-size: 24px;
+}
+.lp-top nav {
+  display: none;
+  gap: 22px;
+}
+.lp .lp-top nav a {
+  color: #d6d1f7;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 10px 0;
+}
+.lp .lp-top nav a:hover {
+  color: var(--cream);
+}
+.lp-intro {
+  position: relative;
+  padding-block: 16px 8px;
+}
+.lp h1 {
+  font-size: clamp(40px, 5.2vw, 64px);
+  line-height: 1.02;
+}
+.lp .lp-lead {
+  font-size: 18px;
+  color: #e4e0fa;
+  margin: 14px 0 22px;
+  max-width: 30em;
+}
+.lp .lp-note {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 15px;
+  color: #d6d1f7;
+}
+.lp-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #d6d1f7;
+}
+.lp-trust li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 4px;
+  background: var(--moon);
+}
+.lp-scene.lp-phone {
+  display: block;
+  width: 100%;
+  max-height: 640px;
+}
+.lp-hills {
+  display: none;
+}
+.lp-qr {
+  flex: none;
+  width: 208px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff;
+}
+.lp-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lp-scan {
+  align-items: center;
+  gap: 24px;
+}
+.lp .lp-scan a,
+.lp .lp-dialog a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.lp-scan h2 {
+  font-size: 26px;
+}
+.lp-scan p {
+  margin: 6px 0 4px;
+  font-size: 16px;
+  color: #e4e0fa;
+}
+
+/* ---------- svetovi ---------- */
+.lp-worlds {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+.lp-world {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 16px;
+  row-gap: 4px;
+  padding: 16px 18px 18px;
+  border-radius: 28px;
+  color: var(--night);
+}
+.lp-figure {
+  width: 96px;
+  height: 92px;
+  grid-row: span 2;
+}
+.lp-world h3 {
+  align-self: end;
+}
+.lp-world p {
+  color: #3b3570;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.lp-world > .lp-pill {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+}
+
+/* ---------- koraki, večer, mirna glava ---------- */
+.lp-steps,
+.lp-care {
+  display: grid;
+  gap: 22px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-steps li {
+  display: flex;
+  gap: 16px;
+}
+.lp-steps svg {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+.lp-steps p,
+.lp-care p {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.lp-care > div {
+  background: #3a3288;
+  border-radius: 24px;
+  padding: 22px;
+}
+.lp-evening {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+.lp-ticks {
+  display: grid;
+  gap: 14px;
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  font-size: 18px;
+}
+.lp-ticks li {
+  position: relative;
+  padding-left: 34px;
+}
+.lp-ticks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--night);
+  border: 6px solid var(--moon);
+  box-sizing: border-box;
+}
+.lp-device {
+  width: min(300px, 100%);
+  justify-self: center;
+  box-sizing: border-box;
+  border-radius: 40px;
+  background: #0f0c2b;
+  padding: 12px;
+  box-shadow: 0 0 0 2px #3b3580;
+}
+.lp-device-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+.lp-device-top svg {
+  width: 24px;
+  height: 24px;
+}
+.lp-chat {
+  display: grid;
+  gap: 6px;
+  background: #e9e3d6;
+  border-radius: 28px;
+  padding: 16px 14px 18px;
+  color: #1d1b26;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.lp-chat-time {
+  justify-self: center;
+  font-size: 12px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 2px 10px;
+  color: #54656f;
+}
+.lp-msg {
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.lp-msg small {
+  display: block;
+  margin-top: 4px;
+  color: #54656f;
+}
+.lp-reply {
+  background: #fff;
+  border-radius: 12px;
+  padding: 9px;
+  text-align: center;
+  font-weight: 700;
+  color: #1a6aa8;
+}
+
+/* ---------- vprašanja, zaključek ---------- */
+.lp-faq {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  margin-top: 28px;
+}
+.lp-faq details {
+  background: #2a2466;
+  border-radius: 20px;
+}
+.lp-faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 18px;
+  list-style: none;
+  border-radius: 20px;
+}
+.lp-faq summary::-webkit-details-marker {
+  display: none;
+}
+.lp-faq summary::after {
+  content: "+";
+  color: var(--moon);
+  font-size: 22px;
+  line-height: 1.2;
+}
+.lp-faq details[open] summary::after {
+  content: "–";
+}
+.lp-faq summary:focus-visible {
+  outline: 3px solid var(--lavender);
+  outline-offset: 3px;
+}
+.lp-faq p {
+  padding: 0 22px 18px;
+  font-size: 16px;
+}
+.lp-final {
+  background: #15123a;
+}
+.lp-final .lp-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.lp-final h2 {
+  font-size: clamp(34px, 4vw, 52px);
+  margin-bottom: 22px;
+}
+.lp-moon {
+  width: 140px;
+  height: 140px;
+}
+.lp-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 20px calc(112px + env(safe-area-inset-bottom));
+  font-size: 14px;
+  color: var(--lavender);
+}
+.lp .lp-foot a {
+  color: inherit;
+  padding: 12px 0;
+}
+
+/* ---------- gumb na dnu telefona ---------- */
+.lp-sticky {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  padding: 28px 18px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #15123a 45%);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.lp-sticky[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+.lp-sticky[data-shown="true"] a {
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-sticky {
+    transition: none;
+  }
+}
+
+/* ---------- okno s QR kodo ---------- */
+.lp-dialog {
+  margin: auto;
+  border: 0;
+  padding: 0;
+  border-radius: 28px;
+  background: #2a2466;
+  color: var(--cream);
+  width: min(380px, calc(100vw - 32px));
+}
+.lp-dialog::backdrop {
+  background: rgba(10, 8, 34, 0.75);
+}
+.lp-dialog-in {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 26px 22px;
+  text-align: center;
+}
+.lp-dialog .lp-dialog-in > h2 {
+  font-size: 30px;
+}
+.lp-dialog .lp-qr {
+  width: min(260px, 100%);
+}
+.lp .lp-dialog p {
+  color: #e4e0fa;
+  font-size: 16px;
+}
+.lp-dialog button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 22px;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* ---------- širok zaslon ---------- */
+@media (min-width: 821px) {
+  .lp-worlds,
+  .lp-steps,
+  .lp-care {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lp-world {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 22px 24px;
+    gap: 8px;
+  }
+  .lp-world h3 {
+    align-self: flex-start;
+    font-size: 26px;
+  }
+  .lp-figure {
+    width: 132px;
+    height: 126px;
+  }
+  .lp-world > .lp-pill {
+    margin-top: auto;
+  }
+  .lp-world p {
+    margin-bottom: 10px;
+  }
+  .lp-evening {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 56px;
+  }
+  .lp-moon {
+    width: 200px;
+    height: 200px;
+  }
+  .lp-foot {
+    padding-bottom: 32px;
+  }
+}
+@media (min-width: 821px) and (min-height: 600px) {
+  .lp-hero {
+    min-height: min(800px, 100dvh);
+  }
+  .lp-top nav {
+    display: flex;
+  }
+  .lp-scene.lp-phone {
+    display: none;
+  }
+  .lp-scene.lp-desk,
+  .lp-hills {
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .lp-scene.lp-desk {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .lp-intro {
+    max-width: 560px;
+    padding-block: clamp(12px, 4vh, 56px) 64px;
+  }
+  .lp .lp-lead {
+    font-size: 20px;
+    margin: 16px 0 26px;
+  }
+}
