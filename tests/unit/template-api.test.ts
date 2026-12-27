@@ -35,6 +35,20 @@ describe("večerna predloga pri Meti", () => {
     expect(url).toBe("https://graph.facebook.com/v26.0/9/message_templates");
     expect(JSON.parse(init.body as string)).toMatchObject({ name: row.name, language: "sl" });
   });
+  it("povezava računa: samo naša aplikacija šteje, brez vrstic ni povezan", async () => {
+    const app = (id: string) => ({ whatsapp_business_api_data: { id, name: "x" } });
+    expect(await api({ data: [] }).t.connected("7")).toBe(false);
+    expect(await api({ data: [app("70")] }).t.connected("7")).toBe(false);
+    expect(await api({ data: [app("70"), app("7")] }).t.connected("7")).toBe(true);
+  });
+  it("poveže račun z aplikacijo in zavrne nepotrjen odgovor", async () => {
+    const { f, t } = api({ success: true });
+    await t.connect();
+    const [url, init] = f.mock.calls[0];
+    expect(url).toBe("https://graph.facebook.com/v26.0/9/subscribed_apps");
+    expect(init.method).toBe("POST");
+    await expect(api({}).t.connect()).rejects.toThrow("ni potrdila");
+  });
   it("potekel žeton vrne razumljivo napako", async () => {
     const { t } = api({ error: { code: 190, message: "Session has expired" } }, 401);
     await expect(t.status()).rejects.toThrow("Meta 190: Session has expired");

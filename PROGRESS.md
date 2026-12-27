@@ -68,6 +68,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Meta (26. 12.):** webhook je v Meti potrjen in naročen na `messages`. Dodana oddaja in stanje večerne predloge v Nastavitvah ter stran `/zasebnost`. Testi: 92 unit, 12 e2e. Čaka: objava aplikacije pri Meti (potrebuje `/zasebnost` na produkciji), oddaja predloge, prvo pravo sporočilo. Besedilo zasebnosti še ni pravno pregledano.
 
+**Prvi preizkus s pravim sporočilom (27. 12.):** sporočili z lastnikovega telefona sta bili dostavljeni Meti, na naš webhook pa ni prišel noben POST (Vercel: samo GET preverjanje). Verjeten vzrok: račun WhatsApp ni povezan z aplikacijo. Nastavitve zdaj pokažejo stanje povezave in jo vklopijo. Začasni žeton je potekel 26. 12. ob 23:00.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |
