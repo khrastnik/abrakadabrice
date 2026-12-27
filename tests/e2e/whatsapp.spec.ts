@@ -74,6 +74,14 @@ test("landing → simuliran WhatsApp → prva pravljica → predvajalnik → MEN
   await page.getByRole("button", { name: "Pošlji", exact: true }).click();
   await expect(body).toContainText("Lahko noč, Zala! 🌙");
 
+  // Pozdrav: povezava do pravljice in gumb Meni v istem sporočilu
+  await page.getByLabel("Sporočilo").fill("Živjo");
+  await page.getByRole("button", { name: "Pošlji", exact: true }).click();
+  await expect(body).toContainText("Živjo, lepo, da si tu!");
+  await expect(page.getByRole("link", { name: /\/p\/[A-Za-z0-9]{22}$/ }).last()).toBeVisible();
+  await page.getByRole("button", { name: "☰ Meni" }).last().click();
+  await expect(body).toContainText("Kaj želiš urediti?");
+
   // Admin: simuliran naslednji večer
   const admin = await context.newPage();
   await login(admin);
@@ -92,6 +100,20 @@ test("landing → simuliran WhatsApp → prva pravljica → predvajalnik → MEN
   );
   await expect(body).toContainText("Ustavi: STOP · Nastavitve: MENI");
   await expect(page.getByRole("link", { name: /Poslušaj pravljico/ })).toBeVisible();
+
+  // »Poslušaj spet« na spletni strani predvaja prejšnjo pravljico
+  const evening = await page
+    .getByRole("link", { name: /Poslušaj pravljico/ })
+    .last()
+    .getAttribute("href");
+  const again = await context.newPage();
+  await again.goto(evening!.replace(/^https?:\/\/[^/]+/, ""));
+  await again.locator(".precent a").first().click();
+  await expect(again).toHaveURL(/\?s=/);
+  await expect(again.locator("audio")).toHaveAttribute("src", /\/audio\?s=/);
+  const src = await again.locator("audio").getAttribute("src");
+  expect((await again.request.get(src!)).status()).toBe(200);
+  await again.close();
 
   // Pošlji kot zvok
   await page.getByRole("button", { name: "Pošlji kot zvok" }).last().click();

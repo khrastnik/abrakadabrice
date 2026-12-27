@@ -17,6 +17,10 @@ export const BTN = {
   pauseUntil: { id: "pause:until", title: "Do preklica" },
   deleteYes: { id: "delete:yes", title: "Da, izbriši vse" },
   deleteNo: { id: "delete:no", title: "Prekliči" },
+  menu: { id: "menu:open", title: "☰ Meni" },
+  listen: { id: "menu:listen", title: "Poslušaj zdaj" },
+  resume: { id: "resume:now", title: "Nadaljuj" },
+  startAgain: { id: "start:again", title: "Začni znova" },
 } as const;
 
 export const FOOTER_STOP = "Ustaviš z besedo STOP";
@@ -79,8 +83,20 @@ export function evening(name: string | null, title: string): string {
 }
 
 export const MENU_BODY = "Kaj želiš urediti?";
+/** Povezava je v besedilu, ker WhatsApp gumba s povezavo ne dovoli skupaj z drugimi gumbi. */
+export const LISTEN = (title: string, url: string) => `🎧 Zadnja pravljica »${title}«:\n${url}`;
+export const HELLO = "Živjo, lepo, da si tu!";
+export const TODAY_WAITING = (time: string | null) =>
+  time
+    ? `Današnja pravljica pride ob ${time}. Jo želiš že zdaj? Tapni »Poslušaj zdaj«.`
+    : "Današnjo pravljico lahko poslušaš takoj. Tapni »Poslušaj zdaj«.";
+export const TODAY_COMMAND = "Današnjo pravljico dobiš takoj, če napišeš POSLUŠAJ.";
+/** Današnja pravljica na ukaz; `time` = ura večernega sporočila, ki zato odpade. */
+export const todayStory = (title: string, teaser: string, time: string | null) =>
+  `🌙 Današnja pravljica: »${title}« ${teaser}${time ? ` Ob ${time} je zato ne pošljem še enkrat.` : ""}`;
+export const FOOTER_NOW = "Kot zvok: ZVOK · Nastavitve: MENI";
 export const MENU_ROWS = (time: string) => [
-  { id: "menu:skip", title: "Preskoči nocoč", description: "Nocoč ne pošljem pravljice" },
+  { id: "menu:skip", title: "Preskoči nocoj", description: "Nocoj ne pošljem pravljice" },
   { id: "menu:pause", title: "Premor", description: "Ustavim pravljice za nekaj dni" },
   { id: "menu:time", title: "Druga ura", description: `Zdaj: ${time}` },
   { id: "menu:theme", title: "Druga tema", description: "Izberi drug svet pravljic" },
@@ -96,7 +112,7 @@ export const MENU_ROWS = (time: string) => [
   },
 ];
 
-export const SKIPPED = (time: string) => `Nocoč bo tiho. Jutri spet ob ${time}.`;
+export const SKIPPED = (time: string) => `Nocoj bo tiho. Jutri spet ob ${time}.`;
 export const NOTHING_TO_SKIP = "Nocoj ni načrtovane pravljice.";
 export const PAUSE_ASK = "Za koliko časa ustavim pravljice?";
 export const PAUSED = (until: string | null) =>
@@ -123,8 +139,9 @@ export const RESTART_ASK = (name: string | null) =>
   `Najdem tvoje prejšnje nastavitve${name ? ` za ${name}` : ""}. Ali želiš, da ti z njimi spet vsak večer pošiljam pravljice?`;
 export const NOT_UNDERSTOOD = "Tega nisem razumela 🙂 Prosim, izberi eno od možnosti.";
 export const ASK_HELP = "Napiši POMOČ, če se je kaj zataknilo.";
-export const FREE_TEXT_THANKS = "Hvala za sporočilo! 🌙 Za nastavitve napiši MENI.";
+export const FREE_TEXT_THANKS = "Hvala za sporočilo! 🌙 Preberemo prav vsako.";
 export const NO_AUDIO = "Zaenkrat ti še nisem poslala pravljice.";
+export const STOPPED_INFO = "Pošiljanje je ustavljeno. Želiš spet prejemati pravljice?";
 export const PRICE =
   "V beti so pravljice brezplačne. Pozneje bo naročnina 4,99 € na mesec, ki jo lahko kadarkoli prekličeš.";
 export const PRIVACY =

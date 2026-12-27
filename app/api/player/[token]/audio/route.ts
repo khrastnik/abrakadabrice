@@ -6,11 +6,17 @@ import { apiError } from "@/server/api-errors";
 export const dynamic = "force-dynamic";
 
 /** Zvok pravljice prek žetona: preusmeritev na podpisan URL (60 min, podpira Range). */
-export async function GET(_: Request, { params }: { params: Promise<{ token: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
     const { token } = await params;
     const ctx = await getSystemCtx();
-    const data = await resolvePlayerToken(ctx.repo, ctx.families, token, new Date());
+    const data = await resolvePlayerToken(
+      ctx.repo,
+      ctx.families,
+      token,
+      new Date(),
+      new URL(request.url).searchParams.get("s"),
+    );
     if (!data) return NextResponse.json({ error: "Povezava je potekla" }, { status: 404 });
     await ctx.families.tokens.touch(data.token.id);
     if (ctx.env.backend === "memory") {

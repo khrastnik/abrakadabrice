@@ -2,7 +2,14 @@
 
 import { useActionState } from "react";
 import type { TemplateInfo } from "@/infrastructure/whatsapp/template-api";
-import { connectWhatsApp, submitTemplate, type ConnectState, type TemplateState } from "./actions";
+import {
+  connectWhatsApp,
+  submitTemplate,
+  updateProfile,
+  type ConnectState,
+  type ProfileState,
+  type TemplateState,
+} from "./actions";
 
 const STATUS: Record<string, string> = {
   APPROVED: "odobrena",
@@ -22,6 +29,7 @@ export function WhatsAppCard(props: {
 }) {
   const [state, action, pending] = useActionState<TemplateState, FormData>(submitTemplate, {});
   const [link, connect, connecting] = useActionState<ConnectState, FormData>(connectWhatsApp, {});
+  const [profile, saveProfile, saving] = useActionState<ProfileState, FormData>(updateProfile, {});
   const connected = link.connected ?? props.connected;
   const template = state.template ?? props.template;
   const error = state.error ?? link.error ?? props.error;
@@ -63,6 +71,22 @@ export function WhatsAppCard(props: {
           <button className="btnp" type="submit" disabled={connecting}>
             Vklopi prejem sporočil
           </button>
+        </form>
+      ) : null}
+      {props.sending ? (
+        <form action={saveProfile} style={{ marginTop: 12 }}>
+          <button className="btnp" type="submit" disabled={saving}>
+            Uredi profil in ukaze
+          </button>
+          <p style={{ fontSize: 13, margin: "6px 0 0" }}>
+            Vpiše sliko, opis, spletno stran in seznam ukazov, ki ga starš odpre z znakom »/«.
+          </p>
+          {profile.ok ? <p role="status">Profil in ukazi so posodobljeni.</p> : null}
+          {profile.error ? (
+            <p className="err" role="alert">
+              {profile.error}
+            </p>
+          ) : null}
         </form>
       ) : null}
       {props.configured && !template && !error ? (

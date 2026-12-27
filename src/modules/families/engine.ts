@@ -4,8 +4,8 @@ import type { WhatsAppClient } from "../whatsapp/client";
 import { EVENING_TEMPLATE } from "../whatsapp/template";
 import * as C from "../whatsapp/copy";
 import type { FamilyRepo } from "./repo";
-import type { Child, Parent, Story, WaPayload } from "./types";
-import { DELIVERING_STATUSES } from "./types";
+import type { Child, Parent, Story, WaButton, WaPayload } from "./types";
+import { DELIVERING_STATUSES, PLAYABLE_STATUSES } from "./types";
 import { defaultWorld, eligibleWorlds, ensureStockedWorld, nextEpisodeFor } from "./library";
 import { hashPhone, hashToken, newPlayerToken, normalizePhone } from "./phone";
 import {
@@ -63,6 +63,7 @@ const CMD = {
   time: ["URA"],
   menu: ["MENI", "NASTAVITVE", "MENU"],
   audio: ["ZVOK"],
+  listen: ["POSLUSAJ"],
   help: ["POMOC", "HELP", "POMAGAJ"],
   start: ["ZACNI", "START"],
   delete: ["IZBRISI"],
@@ -70,6 +71,12 @@ const CMD = {
   privacy: ["ZASEBNOST"],
   whatIs: ["KAJ JE TO"],
 };
+
+/** Samo pozdrav brez vsebine; »Živjo, zvok ne dela« je povratna informacija. */
+const isGreeting = (text: string) =>
+  /^((ZIVJO|ZDRAVO|HEJ|HOJ|POZDRAVLJENI|DOBER DAN|DOBER VECER)( ABRAKADABRICA)?|ABRAKADABRICA)$/.test(
+    norm(text),
+  );
 
 type Ctx = EngineDeps & { parent: Parent };
 
@@ -253,7 +260,7 @@ async function consent(ctx: Ctx, worldId: string | null, opts: { restart?: boole
     errorCount: 0,
     context: {},
   });
-  if (!opts.restart) await sendFirstStory(ctx, child);
+  if (!opts.restart) await sendToday(ctx, child);
   return sendStep4(ctx, child);
 }
 
@@ -263,30 +270,58 @@ function isPastToday(ctx: Ctx, hhmm: string): boolean {
   return nowMin >= minutesOf(hhmm) || nowMin > minutesOf(LATEST_SEND);
 }
 
-async function sendFirstStory(ctx: Ctx, child: Child) {
+/** Pride današnja pravljica še ob izbrani uri? Vrne uro ali null (premor, preskok, prepozno). */
+async function eveningAhead(ctx: Ctx, child: Child): Promise<string | null> {
   const sched = await ctx.families.schedules.getByChild(child.id);
-  const time = sched?.localTime ?? "19:30";
+  if (!sched || !sched.isActive) return null;
+  const today = localDate(ctx.now());
+  const story = await ctx.families.stories.getByChildDate(child.id, today);
+  if (story && story.status !== "assigned") return null;
+  const at = story?.scheduledFor ?? zonedToUtc(today, sched.localTime);
+  if (at <= ctx.now().toISOString() || (sched.pausedUntil && sched.pausedUntil > at)) return null;
+  return localTime(new Date(at));
+}
+
+/**
+ * Današnja pravljica takoj (prva ob privolitvi ali na ukaz). Velja ena na dan: ista dostava
+ * zasede datum, zato je večerni runner ne pošlje še enkrat (DECISIONS #38).
+ */
+async function sendToday(ctx: Ctx, child: Child, buttons: WaButton[] = []) {
   const settings = await ctx.repo.settings.get();
   const worldId = await ensureStockedWorld(ctx.repo, ctx.families, child, settings.minWorldStock);
-  if (!worldId)
-    return send(ctx, { kind: "text", body: C.NO_STORY_YET(time, isPastToday(ctx, time)) });
-  const next = await nextEpisodeFor(ctx.repo, ctx.families, child.id, worldId);
-  if (!next) return send(ctx, { kind: "text", body: C.NO_STORY_YET(time, isPastToday(ctx, time)) });
+  const next = worldId && (await nextEpisodeFor(ctx.repo, ctx.families, child.id, worldId));
+  if (!next) {
+    const time = (await ctx.families.schedules.getByChild(child.id))?.localTime ?? "19:30";
+    return say(ctx, C.NO_STORY_YET(time, isPastToday(ctx, time)), buttons);
+  }
+  const first = !(await latestStory(ctx, child));
+  const evening = await eveningAhead(ctx, child);
   const today = localDate(ctx.now());
   const existing = await ctx.families.stories.getByChildDate(child.id, today);
-  const story =
-    existing ??
-    (await ctx.families.stories.create({
-      parentId: ctx.parent.id,
-      childId: child.id,
-      episodeId: next.episode.id,
-      deliveryDate: today,
-      scheduledFor: ctx.now().toISOString(),
-      kind: "pilot",
-      isRepeat: next.isRepeat,
+  // Stanje »sent« pred pošiljanjem: runner ob isti minuti ne more poslati druge.
+  const story = existing
+    ? await ctx.families.stories.update(existing.id, { status: "sent", nextAttemptAt: null })
+    : await ctx.families.stories.create({
+        parentId: ctx.parent.id,
+        childId: child.id,
+        episodeId: next.episode.id,
+        deliveryDate: today,
+        scheduledFor: ctx.now().toISOString(),
+        kind: next.episode.kind === "pilot" ? "pilot" : "regular",
+        isRepeat: next.isRepeat,
+        status: "sent",
+      });
+  try {
+    await deliverStory(ctx, story, first ? "pilot" : "now", evening);
+  } catch (e) {
+    // Neuspelo: pravljica naj pride ob običajni uri.
+    const sched = await ctx.families.schedules.getByChild(child.id);
+    await ctx.families.stories.update(story.id, {
       status: "assigned",
-    }));
-  return deliverStory(ctx, story, "pilot");
+      scheduledFor: existing?.scheduledFor ?? zonedToUtc(today, sched?.localTime ?? "19:30"),
+    });
+    throw e;
+  }
 }
 
 async function sendStep4(ctx: Ctx, child: Child) {
@@ -295,7 +330,7 @@ async function sendStep4(ctx: Ctx, child: Child) {
   return send(ctx, {
     kind: "buttons",
     body: C.step4(sched?.localTime ?? "19:30", world?.name ?? "pravljic"),
-    buttons: [C.BTN.otherTheme, C.BTN.otherTime],
+    buttons: [C.BTN.otherTheme, C.BTN.otherTime, C.BTN.menu],
   });
 }
 
@@ -305,17 +340,23 @@ async function sendStep4(ctx: Ctx, child: Child) {
 export async function deliverStory(
   ctx: EngineDeps & { parent: Parent },
   story: Story,
-  mode: "pilot" | "evening",
+  mode: "pilot" | "now" | "evening",
+  /** Ura večernega sporočila, ki zaradi te pravljice odpade. */
+  replacesEvening: string | null = null,
 ) {
   const episode = await ctx.repo.episodes.get(story.episodeId);
   const child = await ctx.families.children.get(story.childId);
   if (!episode || !child || !ctx.parent.phoneE164) return;
   const url = await playerUrl(ctx, story, episode);
-  if (mode === "pilot") {
+  if (mode !== "evening") {
     const teaser = story.isRepeat ? `Ponovitev: ${episode.teaser}` : episode.teaser;
     await send(ctx, {
       kind: "cta",
-      body: C.firstStory(episode.title, teaser),
+      body:
+        mode === "pilot"
+          ? C.firstStory(episode.title, teaser)
+          : C.todayStory(episode.title, teaser, replacesEvening),
+      footer: mode === "now" ? C.FOOTER_NOW : undefined,
       label: "Poslušaj",
       url,
       storyId: story.id,
@@ -387,7 +428,7 @@ async function stopped(ctx: Ctx, text: string, reply: string | null) {
     }
     return consent(ctx, null, { restart: true });
   }
-  if (hasWord(text, CMD.start) || reply === C.BTN.consentYes.id) {
+  if (hasWord(text, CMD.start) || reply === C.BTN.consentYes.id || reply === C.BTN.startAgain.id) {
     if (!children.length) {
       await ctx.families.parents.update(ctx.parent.id, { status: "onboarding" });
       ctx.parent.status = "onboarding";
@@ -399,10 +440,7 @@ async function stopped(ctx: Ctx, text: string, reply: string | null) {
       buttons: [C.BTN.restartYes, C.BTN.restartFresh],
     });
   }
-  return send(ctx, {
-    kind: "text",
-    body: "Pošiljanje je ustavljeno. Če želiš spet prejemati pravljice, napiši ZAČNI.",
-  });
+  return say(ctx, C.STOPPED_INFO, [C.BTN.startAgain]);
 }
 
 async function stop(ctx: Ctx) {
@@ -444,16 +482,16 @@ async function active(ctx: Ctx, text: string, reply: string | null) {
         await setState("active");
         return sendMenu(ctx, childFor(conv.childId));
       }
-      if (!validName(name)) return send(ctx, { kind: "text", body: C.NAME_INVALID });
+      if (!validName(name)) return say(ctx, C.NAME_INVALID, [C.BTN.menu]);
       await ctx.families.children.update(childFor(conv.childId).id, { nickname: name });
       await setState("active");
-      return send(ctx, { kind: "text", body: C.NAME_SAVED(name) });
+      return say(ctx, C.NAME_SAVED(name));
     }
     if (conv.state === "await_time") {
       const t = parseTime(text);
-      if (!t) return send(ctx, { kind: "text", body: C.TIME_INVALID });
+      if (!t) return say(ctx, C.TIME_INVALID, [C.BTN.menu]);
       if (minutesOf(t) < minutesOf(EARLIEST) || minutesOf(t) > minutesOf(LATEST_CHOICE)) {
-        return send(ctx, { kind: "text", body: C.TIME_OUT_OF_RANGE(t) });
+        return say(ctx, C.TIME_OUT_OF_RANGE(t), [C.BTN.menu]);
       }
       await setState("active");
       return changeTime(ctx, childFor(conv.childId), t);
@@ -470,7 +508,7 @@ async function active(ctx: Ctx, text: string, reply: string | null) {
         text: text.slice(0, 2000),
       });
       await setState("active");
-      return send(ctx, { kind: "text", body: C.FEEDBACK_THANKS });
+      return say(ctx, C.FEEDBACK_THANKS);
     }
   }
 
@@ -480,22 +518,30 @@ async function active(ctx: Ctx, text: string, reply: string | null) {
     if (kind === "theme" && a) return changeTheme(ctx, childFor(conv.childId), a);
     if (kind === "time" && a === "other") {
       await setState("await_time");
-      return send(ctx, { kind: "text", body: C.TIME_OTHER_PROMPT });
+      return say(ctx, C.TIME_OTHER_PROMPT, []);
     }
     if (kind === "time" && a) return changeTime(ctx, childFor(conv.childId), `${a}:${b}`);
     if (kind === "pause") return pause(ctx, a === "until" ? null : Number(a));
     if (kind === "delete") {
       if (a === "yes") return deleteAll(ctx);
-      return send(ctx, { kind: "text", body: C.DELETE_CANCELLED });
+      return say(ctx, C.DELETE_CANCELLED);
     }
     if (kind === "child" && a && b) {
       await setState(conv.state, conv.context, a);
       return menuAction(ctx, children, `menu:${b}`, a, setState);
     }
     if (reply === C.BTN.sendAudio.id) return sendAudio(ctx, childFor(conv.childId));
+    if (reply === C.BTN.resume.id) return resume(ctx);
+    if (reply === C.BTN.menu.id) {
+      // Meni prekine tudi čakajoči vnos (ime, ura, mnenje).
+      await setState("active");
+      return sendMenu(ctx, childFor(conv.childId));
+    }
     if (kind === "menu") return menuAction(ctx, children, reply, null, setState);
     if (kind === "consent") return sendStep4(ctx, childFor(conv.childId));
   }
+
+  if (isGreeting(text)) return hello(ctx, children, childFor(conv.childId));
 
   // Ukazi v prostem besedilu
   if (hasWord(text, CMD.menu)) return sendMenu(ctx, childFor(conv.childId));
@@ -504,11 +550,12 @@ async function active(ctx: Ctx, text: string, reply: string | null) {
   if (hasWord(text, CMD.skip)) return skipTonight(ctx, children);
   if (hasWord(text, CMD.time)) return menuAction(ctx, children, "menu:time", null, setState);
   if (hasWord(text, CMD.audio)) return sendAudio(ctx, childFor(conv.childId));
-  if (hasWord(text, CMD.help)) return send(ctx, { kind: "text", body: C.HELP });
+  if (hasWord(text, CMD.listen)) return menuAction(ctx, children, "menu:listen", null, setState);
+  if (hasWord(text, CMD.help)) return say(ctx, C.HELP);
   if (hasWord(text, CMD.delete)) return menuAction(ctx, children, "menu:delete", null, setState);
   if (hasWord(text, CMD.start)) return sendStep4(ctx, childFor(conv.childId));
   const answer = keywordAnswer(text);
-  if (answer) return send(ctx, { kind: "text", body: answer });
+  if (answer) return say(ctx, answer);
 
   // Drugo prosto besedilo: povratna informacija (PRD: brez odgovora AI)
   await ctx.families.feedback.create({
@@ -521,7 +568,7 @@ async function active(ctx: Ctx, text: string, reply: string | null) {
     reasons: [],
     text: text.slice(0, 2000),
   });
-  return send(ctx, { kind: "text", body: C.FREE_TEXT_THANKS });
+  return say(ctx, C.FREE_TEXT_THANKS);
 }
 
 type SetState = (
@@ -540,7 +587,7 @@ async function menuAction(
   setState: SetState,
 ) {
   const action = id.split(":")[1];
-  const perChild = ["theme", "name", "time"].includes(action);
+  const perChild = ["theme", "name", "time", "listen"].includes(action);
   if (perChild && children.length > 1 && !childId) {
     return send(ctx, {
       kind: "buttons",
@@ -573,19 +620,22 @@ async function menuAction(
         ],
       });
     }
+    case "listen":
+      await setState("active", {}, child.id);
+      return listen(ctx, child);
     case "theme":
       await setState("active", {}, child.id);
       return sendThemes(ctx, child);
     case "name":
       await setState("await_name", {}, child.id);
-      return send(ctx, { kind: "text", body: C.NAME_ASK });
+      return say(ctx, C.NAME_ASK, []);
     case "addchild":
       return addChild(ctx, children);
     case "feedback":
       await setState("await_feedback");
-      return send(ctx, { kind: "text", body: C.FEEDBACK_ASK });
+      return say(ctx, C.FEEDBACK_ASK, []);
     case "help":
-      return send(ctx, { kind: "text", body: C.HELP });
+      return say(ctx, C.HELP);
     case "delete":
       return send(ctx, {
         kind: "buttons",
@@ -599,9 +649,15 @@ async function menuAction(
 
 async function sendMenu(ctx: Ctx, child: Child | undefined) {
   const sched = child ? await ctx.families.schedules.getByChild(child.id) : null;
+  const latest = child ? await latestStory(ctx, child) : null;
+  const intro = [
+    latest && C.LISTEN(latest.episode.title, await playerUrl(ctx, latest.story, latest.episode)),
+    child && !(await sentToday(ctx, child)) && C.TODAY_COMMAND,
+    C.MENU_BODY,
+  ];
   return send(ctx, {
     kind: "list",
-    body: C.MENU_BODY,
+    body: intro.filter(Boolean).join("\n\n"),
     button: "Odpri meni",
     rows: C.MENU_ROWS(sched?.localTime ?? "19:30"),
   });
@@ -611,7 +667,7 @@ async function sendThemes(ctx: Ctx, child: Child) {
   const settings = await ctx.repo.settings.get();
   const worlds = (await eligibleWorlds(ctx.repo, settings.minWorldStock)).slice(0, 10);
   const current = child.currentWorldId ? await ctx.repo.worlds.get(child.currentWorldId) : null;
-  if (!worlds.length) return send(ctx, { kind: "text", body: C.NO_OTHER_THEMES });
+  if (!worlds.length) return say(ctx, C.NO_OTHER_THEMES);
   return send(ctx, {
     kind: "list",
     body: C.chooseTheme(current?.name ?? null),
@@ -650,10 +706,7 @@ async function changeTheme(ctx: Ctx, child: Child, worldId: string) {
     }
   }
   const sched = await ctx.families.schedules.getByChild(child.id);
-  return send(ctx, {
-    kind: "text",
-    body: C.THEME_CHANGED(sched?.localTime ?? "19:30", world.name),
-  });
+  return say(ctx, C.THEME_CHANGED(sched?.localTime ?? "19:30", world.name));
 }
 
 /** Druga ura: velja od jutri, če je do nocojšnje dostave manj kot 4 ure (PRD). */
@@ -662,7 +715,7 @@ async function changeTime(ctx: Ctx, child: Child, hhmm: string) {
     !C.TIMES.includes(hhmm) &&
     (minutesOf(hhmm) < minutesOf(EARLIEST) || minutesOf(hhmm) > minutesOf(LATEST_CHOICE))
   ) {
-    return send(ctx, { kind: "text", body: C.TIME_INVALID });
+    return say(ctx, C.TIME_INVALID, [C.BTN.menu]);
   }
   const sched = await ctx.families.schedules.getByChild(child.id);
   await ctx.families.schedules.upsert({
@@ -683,7 +736,7 @@ async function changeTime(ctx: Ctx, child: Child, hhmm: string) {
   } else if (tonight || isPastToday(ctx, hhmm)) {
     fromTomorrow = true;
   }
-  return send(ctx, { kind: "text", body: C.TIME_CHANGED(hhmm, fromTomorrow) });
+  return say(ctx, C.TIME_CHANGED(hhmm, fromTomorrow));
 }
 
 async function skipTonight(ctx: Ctx, children: Child[]) {
@@ -706,10 +759,7 @@ async function skipTonight(ctx: Ctx, children: Child[]) {
     }
   }
   const sched = children[0] ? await ctx.families.schedules.getByChild(children[0].id) : null;
-  return send(ctx, {
-    kind: "text",
-    body: skipped ? C.SKIPPED(sched?.localTime ?? "19:30") : C.NOTHING_TO_SKIP,
-  });
+  return say(ctx, skipped ? C.SKIPPED(sched?.localTime ?? "19:30") : C.NOTHING_TO_SKIP);
 }
 
 async function pause(ctx: Ctx, days: number | null) {
@@ -722,10 +772,10 @@ async function pause(ctx: Ctx, days: number | null) {
     if (s && s.status === "assigned")
       await ctx.families.stories.update(s.id, { status: "skipped" });
   }
-  return send(ctx, {
-    kind: "text",
-    body: C.PAUSED(days ? formatSlDate(addDays(today, days)) : null),
-  });
+  return say(ctx, C.PAUSED(days ? formatSlDate(addDays(today, days)) : null), [
+    C.BTN.resume,
+    C.BTN.menu,
+  ]);
 }
 
 async function resume(ctx: Ctx) {
@@ -737,11 +787,11 @@ async function resume(ctx: Ctx) {
       await ctx.families.schedules.upsert({ ...sched, pausedUntil: null });
     }
   }
-  return send(ctx, { kind: "text", body: C.RESUMED(time) });
+  return say(ctx, C.RESUMED(time));
 }
 
 async function addChild(ctx: Ctx, children: Child[]) {
-  if (children.length >= MAX_CHILDREN) return send(ctx, { kind: "text", body: C.CHILD_LIMIT });
+  if (children.length >= MAX_CHILDREN) return say(ctx, C.CHILD_LIMIT);
   const settings = await ctx.repo.settings.get();
   const world = await defaultWorld(ctx.repo, settings.minWorldStock);
   const firstSched = children[0] ? await ctx.families.schedules.getByChild(children[0].id) : null;
@@ -760,20 +810,53 @@ async function addChild(ctx: Ctx, children: Child[]) {
     isActive: true,
     pausedUntil: null,
   });
-  await send(ctx, { kind: "text", body: C.CHILD_ADDED });
+  await say(ctx, C.CHILD_ADDED, []);
   return sendStep4(ctx, child);
+}
+
+/** Zadnja poslana pravljica otroka. */
+async function latestStory(ctx: Ctx, child: Child) {
+  const story = (await ctx.families.stories.list({ childId: child.id }))
+    .filter((s) => PLAYABLE_STATUSES.includes(s.status))
+    .sort((a, b) => b.scheduledFor.localeCompare(a.scheduledFor))[0];
+  const episode = story && (await ctx.repo.episodes.get(story.episodeId));
+  return episode?.audioPath ? { story, episode } : null;
+}
+
+const sentToday = async (ctx: Ctx, child: Child) => {
+  const story = await ctx.families.stories.getByChildDate(child.id, localDate(ctx.now()));
+  return Boolean(story && PLAYABLE_STATUSES.includes(story.status));
+};
+
+/** »Poslušaj zdaj«: današnja pravljica takoj; če je že poslana, povezava do nje. */
+async function listen(ctx: Ctx, child: Child | undefined, intro?: string) {
+  if (!child) return say(ctx, C.NO_AUDIO, [C.BTN.menu]);
+  const latest = await latestStory(ctx, child);
+  if (!latest || !(await sentToday(ctx, child))) return sendToday(ctx, child, [C.BTN.menu]);
+  const link = C.LISTEN(latest.episode.title, await playerUrl(ctx, latest.story, latest.episode));
+  return say(ctx, intro ? `${intro}\n\n${link}` : link, [
+    C.BTN.menu,
+    C.BTN.sendAudio,
+    C.BTN.otherTheme,
+  ]);
+}
+
+/** Pozdrav ne porabi današnje pravljice: samo ponudi jo. */
+async function hello(ctx: Ctx, children: Child[], current: Child | undefined) {
+  for (const child of children) {
+    if (!(await sentToday(ctx, child)))
+      return say(ctx, `${C.HELLO} ${C.TODAY_WAITING(await eveningAhead(ctx, child))}`);
+  }
+  return listen(ctx, current, C.HELLO);
 }
 
 /** ZVOK / »Pošlji kot zvok«: MP3 zadnje poslane pravljice kot zvočno sporočilo. */
 async function sendAudio(ctx: Ctx, child: Child | undefined) {
-  if (!child) return send(ctx, { kind: "text", body: C.NO_AUDIO });
-  const sent = (await ctx.families.stories.list({ childId: child.id }))
-    .filter((s) => s.status === "sent" || s.status === "delivered" || s.status === "listened")
-    .sort((a, b) => b.scheduledFor.localeCompare(a.scheduledFor))[0];
-  if (!sent) return send(ctx, { kind: "text", body: C.NO_AUDIO });
-  const episode = await ctx.repo.episodes.get(sent.episodeId);
-  if (!episode) return send(ctx, { kind: "text", body: C.NO_AUDIO });
-  const url = await playerUrl(ctx, sent, episode);
+  if (!child) return say(ctx, C.NO_AUDIO, [C.BTN.menu]);
+  const latest = await latestStory(ctx, child);
+  if (!latest) return say(ctx, C.NO_AUDIO, [C.BTN.menu]);
+  const { story, episode } = latest;
+  const url = await playerUrl(ctx, story, episode);
   return send(ctx, {
     kind: "audio",
     url: `${url.replace("/p/", "/api/player/")}/audio`,
@@ -782,7 +865,7 @@ async function sendAudio(ctx: Ctx, child: Child | undefined) {
 }
 
 async function deleteAll(ctx: Ctx) {
-  await send(ctx, { kind: "text", body: C.DELETED });
+  await say(ctx, C.DELETED, []);
   await ctx.families.consents.revokeAll(ctx.parent.id);
   await ctx.families.parents.remove(ctx.parent.id);
 }
@@ -792,6 +875,13 @@ async function deleteAll(ctx: Ctx) {
 const BAD_NAME = /(https?:|www\.|\d|@|kurac|pizda|jebi|fuck|shit)/i;
 export function validName(name: string): boolean {
   return /^[\p{L}][\p{L}\s'-]{0,19}$/u.test(name) && !BAD_NAME.test(name);
+}
+
+/** Stalna gumba pod odgovori: WhatsApp pripetega menija nima, zato gre z vsakim odgovorom. */
+export const NAV = [C.BTN.listen, C.BTN.menu];
+
+async function say(ctx: Ctx, body: string, buttons: WaButton[] = NAV) {
+  return send(ctx, buttons.length ? { kind: "buttons", body, buttons } : { kind: "text", body });
 }
 
 async function send(ctx: Ctx | (EngineDeps & { parent: Parent }), payload: WaPayload) {

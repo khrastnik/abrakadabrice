@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { handleInbound, type EngineDeps, type Inbound } from "../families/engine";
+import { handleInbound, NAV, type EngineDeps, type Inbound } from "../families/engine";
 import { applyDeliveryStatus } from "../families/delivery";
 import { hashPhone, normalizePhone } from "../families/phone";
 import { TZ } from "../families/time";
@@ -91,8 +91,7 @@ export function parseWebhook(p: MetaWebhook): {
   return { messages, statuses };
 }
 
-export const UNSUPPORTED_REPLY =
-  "Zaenkrat razumem samo besedilo in gumbe. Napiši MENI za nastavitve ali POMOČ.";
+export const UNSUPPORTED_REPLY = "Zaenkrat razumem samo besedilo in gumbe.";
 
 const STATUS_ORDER = ["accepted", "sent", "delivered", "read", "failed"];
 const rank = (status: string | null) => STATUS_ORDER.indexOf(status ?? "");
@@ -139,7 +138,13 @@ export async function processWebhook(
           body: `[${m.input.unsupported}]`,
           payload: { kind: "text", body: `[${m.input.unsupported}]` },
         });
-        await deps.wa.send(parent.id, m.phone, { kind: "text", body: UNSUPPORTED_REPLY });
+        await deps.wa.send(
+          parent.id,
+          m.phone,
+          ["onboarding", "stopped", "deleted"].includes(parent.status)
+            ? { kind: "text", body: `${UNSUPPORTED_REPLY} Napiši ZAČNI ali POMOČ.` }
+            : { kind: "buttons", body: UNSUPPORTED_REPLY, buttons: NAV },
+        );
       } else {
         await handleInbound(deps, parent.id, {
           ...m.input,

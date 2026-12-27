@@ -10,15 +10,17 @@ const fmt = (s: number) =>
 
 type Props = {
   token: string;
+  /** Izbrana prejšnja pravljica; null = tista iz povezave. */
+  storyId: string | null;
   title: string;
   subtitle: string;
   worldName: string;
   name: string | null;
-  recent: { title: string; worldName: string }[];
+  recent: { storyId: string; title: string; worldName: string }[];
 };
 
 /** Nočni predvajalnik (PRD: Predvajalnik): en gumb, ±15 s, zatemnitev, ocena po koncu. */
-export function Player({ token, title, subtitle, worldName, name, recent }: Props) {
+export function Player({ token, storyId, title, subtitle, worldName, name, recent }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
@@ -32,20 +34,21 @@ export function Player({ token, title, subtitle, worldName, name, recent }: Prop
   const [sent, setSent] = useState(false);
   const [resumeAt, setResumeAt] = useState<number | null>(null);
   const sentMarks = useRef(new Set<string>());
-  const key = `abk-pos-${token}`;
+  const query = storyId ? `?s=${encodeURIComponent(storyId)}` : "";
+  const key = `abk-pos-${token}${storyId ? `-${storyId}` : ""}`;
 
   const event = useCallback(
     (e: string, position?: number) => {
       if (sentMarks.current.has(e) && e !== "play") return;
       sentMarks.current.add(e);
-      void fetch(`/api/player/${token}/event`, {
+      void fetch(`/api/player/${token}/event${query}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ event: e, position }),
         keepalive: true,
       }).catch(() => {});
     },
-    [token],
+    [token, query],
   );
 
   useEffect(() => {
@@ -114,7 +117,7 @@ export function Player({ token, title, subtitle, worldName, name, recent }: Prop
   };
 
   const sendFeedback = async (r: 1 | -1, rs: string[] = [], t = "") => {
-    await fetch(`/api/player/${token}/feedback`, {
+    await fetch(`/api/player/${token}/feedback${query}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ rating: r, reasons: rs, text: t || undefined }),
@@ -140,7 +143,7 @@ export function Player({ token, title, subtitle, worldName, name, recent }: Prop
 
       <audio
         ref={audio}
-        src={`/api/player/${token}/audio`}
+        src={`/api/player/${token}/audio${query}`}
         preload="metadata"
         onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
         onTimeUpdate={onTime}
@@ -290,9 +293,12 @@ export function Player({ token, title, subtitle, worldName, name, recent }: Prop
       {recent.length ? (
         <ul className="precent">
           <li style={{ color: "#8f88c8", fontSize: 13 }}>Poslušaj spet</li>
-          {recent.map((r, i) => (
-            <li key={i}>
-              {r.title} <span style={{ color: "#8f88c8" }}>· {r.worldName}</span>
+          {recent.map((r) => (
+            <li key={r.storyId}>
+              <a href={`/p/${token}?s=${r.storyId}`}>
+                <span aria-hidden="true">▶</span> {r.title}{" "}
+                <span style={{ color: "#8f88c8" }}>· {r.worldName}</span>
+              </a>
             </li>
           ))}
         </ul>

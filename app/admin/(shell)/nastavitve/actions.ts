@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getAdminCtx } from "@/server/context";
 import { parseAllowlist } from "@/modules/families/allowlist";
+import { applyProfile } from "@/infrastructure/whatsapp/profile-api";
 import { templateApi, type TemplateInfo } from "@/infrastructure/whatsapp/template-api";
 
 export type SettingsState = { ok?: boolean; error?: string };
@@ -60,6 +61,22 @@ export async function connectWhatsApp(): Promise<ConnectState> {
   try {
     await templateApi(env.whatsappTemplates).connect();
     return { connected: true };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+export type ProfileState = { ok?: boolean; error?: string };
+
+/** Vpiše sliko, opis, spletni strani in ukaze v poslovni profil številke. */
+export async function updateProfile(): Promise<ProfileState> {
+  const { env } = await getAdminCtx();
+  if (!env.whatsapp || !env.whatsappAppId || !env.siteUrl) {
+    return { error: "Manjka nastavitev WHATSAPP_* ali NEXT_PUBLIC_SITE_URL." };
+  }
+  try {
+    await applyProfile({ ...env.whatsapp, appId: env.whatsappAppId, siteUrl: env.siteUrl });
+    return { ok: true };
   } catch (e) {
     return { error: (e as Error).message };
   }
