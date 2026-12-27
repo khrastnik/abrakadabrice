@@ -18,6 +18,9 @@ Ocena časa zate: ~45 minut aktivnega dela + čakanje na odobritev predloge (min
 +1 555 676 0316, javni ID-ji v Vercelu), B4, B5, C1–C3 (webhook potrjen, `messages` naročen), D1 (začasni žeton) ter koda iz
 razdelka »Kaj agent naredi v kodi« razen točke 5 (`wa.me`). Odprto: C4, C5, D2, E, F.
 
+**Stanje 27. 12. 2026:** narejeno še C3a, C4, C5, D2, E1 in F4 (sistemski uporabnik `wa-api`, trajni žeton).
+E2: Meta je predlogo med pregledom uvrstila v **Marketing** → STOP, čaka na odločitev lastnika (`PROGRESS.md`). Odprto: E2, F1–F3, F5–F7.
+
 Neobjavljeni aplikaciji Meta ne pošilja pravih sporočil, tudi lastnikovih ne. Zato je pred C4 potreben korak C5.
 
 ---
@@ -62,7 +65,7 @@ Neobjavljeni aplikaciji Meta ne pošilja pravih sporočil, tudi lastnikovih ne. 
 
 | # | Kdo | Korak |
 |---|---|---|
-| E1 | AGENT | Odda predlogo `abrakadabrica_pravljica_v1` (kategorija **Utility**, jezik sl, besedilo s spremenljivkami {{1}} ime, {{2}} naslov, {{3}} napoved, gumb URL `…/p/{{1}}`, hitra odgovora »Pošlji kot zvok« in »Druga tema«) v adminu: **Nastavitve → WhatsApp → Oddaj predlogo v odobritev** ✋. (WhatsApp Manager je bil 26. 12. za ta račun nedostopen.) Žeton v Vercelu mora biti veljaven. |
+| E1 | AGENT | Odda predlogo `abrakadabrica_pravljica_v2` (kategorija **Utility**, jezik sl, besedilo s spremenljivkami {{1}} ime, {{2}} naslov, gumb URL `…/p/{{1}}`, hitra odgovora »Pošlji kot zvok« in »Druga tema«) v adminu: **Nastavitve → WhatsApp → Oddaj predlogo v odobritev** ✋. (WhatsApp Manager je bil 26. 12. za ta račun nedostopen.) Žeton v Vercelu mora biti veljaven. |
 | E2 | AGENT | Spremlja status. **Odobrena** → nadaljujemo. **Zavrnjena ali uvrščena v Marketing** → STOP (CLAUDE.md): agent napiše poročilo z razlogom in predlogom popravka. |
 
 ## Del F – Produkcija (pred beto)
@@ -72,7 +75,7 @@ Neobjavljeni aplikaciji Meta ne pošilja pravih sporočil, tudi lastnikovih ne. 
 | F1 | TI | Prava telefonska številka, ki **ni** registrirana na WhatsAppu (nova SIM ali virtualna številka, ki prejme SMS/klic). |
 | F2 | SKUPAJ | **WhatsApp Manager → Phone numbers → Add**: agent izpolni obrazec ✋ (prikazno ime »Abrakadabrica«, kategorija), **TI** vpišeš kodo SMS/klica. Prikazno ime Meta odobri (pri nepreverjenem podjetju lahko traja ali ostane le številka). |
 | F3 | TI | **Plačilno sredstvo** v WhatsApp Managerju (Payment settings). Agent ga ne vnaša. |
-| F4 | SKUPAJ | **Business settings → Users → System users → Add** (Admin) → **Assign assets**: aplikacija in WABA (agent ✋) → **Generate token** z `whatsapp_business_messaging` in `whatsapp_business_management`, brez izteka → **TI** skopiraš trajni žeton v Vercel kot `WHATSAPP_ACCESS_TOKEN` (zamenja začasnega). |
+| F4 | SKUPAJ | **Business settings → Users → System users → Add** (Admin) → **Assign assets**: aplikacija, **WhatsApp account** (številka) in **Messaging account** (WABA, predloge); brez zadnjega Graph API vrne napako 100 (agent ✋) → **Generate token** z `whatsapp_business_messaging` in `whatsapp_business_management`, brez izteka → **TI** skopiraš trajni žeton v Vercel kot `WHATSAPP_ACCESS_TOKEN` (zamenja začasnega). |
 | F5 | AGENT | Zamenja `WHATSAPP_PHONE_NUMBER_ID` na produkcijsko številko, nastavi `wa.me` povezavo na landing, preveri webhook in predlogo za novo številko. |
 | F6 | TI | Domena (npr. abrakadabrica.si) in podatki podjetja za politiko zasebnosti (`docs/company.md`) – faza 8. |
 | F7 | TI | Sprejemni test: s telefona napišeš ZAČNI, prejmeš prvo pravljico in naslednji večer predlogo ob svoji uri. |

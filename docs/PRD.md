@@ -44,7 +44,7 @@ Ključne značilnosti:
 **Naslednji koraki:**
 
 1. Posneti in objaviti pilotne epizode (epizoda 1) vseh treh svetov, nato zalogo do 14 na svet.
-2. Meta: račun, aplikacija, testna številka, webhook, predloga `abrakadabrica_pravljica_v1` (po `docs/META-SETUP.md`).
+2. Meta: račun, aplikacija, testna številka, webhook, predloga `abrakadabrica_pravljica_v2` (po `docs/META-SETUP.md`).
 3. Pravi Cloud API odjemalec (pošiljanje, okno 24 ur, zvok, stanja v dostavo) proti lažnemu Graph API.
 4. Faza 8: Sentry, PostHog, izvoz podatkov, izbris z datotekami, nočno brisanje zvočnih komentarjev, pravne strani, domena.
 
@@ -189,21 +189,21 @@ Pogovor je eksplicitni avtomat stanj v `conversation_state` (stanje, trenutni ot
 
 Vsak večer ob izbrani uri gre ena predloga na otroka. Predlogo vedno pošljemo kot predlogo, tudi ko je 24-urno okno odprto, ker je od 1. 10. 2026 cena enaka.
 
-**Predloga `abrakadabrica_pravljica_v1`** (jezik `sl`, zahtevana kategorija Utility):
+**Predloga `abrakadabrica_pravljica_v2`** (jezik `sl`, zahtevana kategorija Utility):
 
 | Del | Vsebina | Omejitev |
 | --- | --- | --- |
-| Telo | Lahko noč, {{1}}! 🌙 Nocojšnja pravljica se imenuje »{{2}}«. {{3}} Udobno se namestita in pritisnita spodnji gumb. | 3 spremenljivke |
+| Telo | Lahko noč, {{1}}! 🌙 Naročena pravljica za danes je pripravljena: »{{2}}«. Odpreš jo s spodnjim gumbom. | 2 spremenljivki |
 | Noga | Ustavi: STOP · Nastavitve: MENI | 60 znakov |
 | Gumb 1 (URL) | Poslušaj pravljico → `https://<domena>/p/{{1}}` | spremenljivka samo na koncu URL-ja |
 | Gumb 2 (hitri odgovor) | Pošlji kot zvok | najprej URL, nato hitri odgovori |
 | Gumb 3 (hitri odgovor) | Druga tema | odpre seznam svetov; deluje tudi več dni pozneje |
 
-Spremenljivke: `{{1}}` ime (brez imena „malček“), `{{2}}` naslov (≤ 40 znakov), `{{3}}` napoved (≤ 120 znakov, en stavek). Gumb nosi žeton predvajalnika. Do domene je osnova URL-ja `https://abrakadabrice.vercel.app`.
+Spremenljivke: `{{1}}` ime (brez imena „malček“), `{{2}}` naslov (≤ 40 znakov, pri ponovitvi z dodatkom „(ponovitev)“). Napoved zgodbe je samo v sporočilu s prvo pravljico. Gumb nosi žeton predvajalnika. Do domene je osnova URL-ja `https://abrakadabrice.vercel.app`.
 
 **Primer ob 19:30:**
 
-> Lahko noč, Zala! 🌙 Nocojšnja pravljica se imenuje »Lisička Zvezdana in izgubljena lučka«. Zvezdana opazi, da je kresnička Mila pozabila, kako se sveti. Udobno se namestita in pritisnita spodnji gumb.
+> Lahko noč, Zala! 🌙 Naročena pravljica za danes je pripravljena: »Lisička Zvezdana in izgubljena lučka«. Odpreš jo s spodnjim gumbom.
 >
 > Ustavi: STOP · Nastavitve: MENI
 >
@@ -218,7 +218,7 @@ Spremenljivke: `{{1}}` ime (brez imena „malček“), `{{2}}` naslov (≤ 40 zn
 - **Ponovni poskusi** po 5, 15 in 30 minutah (3 v 60 min), nikoli po 21:45. Stanje `failed` z `next_attempt_at`; brez njega je napaka končna.
 - **Runner** `POST /api/internal/jobs/run` (Bearer `CRON_SECRET`) kliče `pg_cron` job `abk-delivery-runner` vsako minuto 13:00–21:59 UTC (pokrije 15:30–21:45 po Ljubljani pozimi in poleti). URL in skrivnost sta v Supabase Vault (`abk_runner_url`, `abk_cron_secret`). Zgodovina klicev: `net._http_response`, `cron.job_run_details`.
 - Zamenjava skrivnosti: nova vrednost v Vercel `CRON_SECRET` + `vault.update_secret`, nato Redeploy.
-- ⏳ Če Meta predlogo uvrsti v Marketing ali zavrne: rezervna predloga brez napovedi in ponovna oddaja; če tudi ta ne gre skozi, se projekt ustavi pred beto (go/no-go).
+- ⏳ Prvo predlogo (`v1`, z napovedjo) je Meta uvrstila v Marketing. `v2` je rezervna predloga brez napovedi; če tudi ta ne gre skozi, se projekt ustavi pred beto (go/no-go).
 
 ## Meni in ukazi ✅
 
@@ -571,7 +571,7 @@ PostHog bo tekel brez piškotkov in brez osebnih podatkov; identiteta je hash `c
 
 ## Odprta vprašanja
 
-- [ ] Kategorija predloge `abrakadabrica_pravljica_v1` pri Meti (Utility ali Marketing) — odloči ekonomiko.
+- [ ] Kategorija predloge `abrakadabrica_pravljica_v2` pri Meti (Utility ali Marketing) — odloči ekonomiko.
 - [ ] Ali Meta odobri predlogo z dinamičnim imenom in napovedjo; rezerva je predloga brez napovedi.
 - [ ] Prava telefonska številka za WhatsApp (ne sme biti že registrirana) in prikazno ime pri nepreverjenem podjetju.
 - [ ] Ilustracije naslovnic 3 svetov: kdo jih nariše in s kakšno licenco.

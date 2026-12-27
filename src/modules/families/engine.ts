@@ -311,8 +311,8 @@ export async function deliverStory(
   const child = await ctx.families.children.get(story.childId);
   if (!episode || !child || !ctx.parent.phoneE164) return;
   const url = await playerUrl(ctx, story, episode);
-  const teaser = story.isRepeat ? `Ponovitev: ${episode.teaser}` : episode.teaser;
   if (mode === "pilot") {
+    const teaser = story.isRepeat ? `Ponovitev: ${episode.teaser}` : episode.teaser;
     await send(ctx, {
       kind: "cta",
       body: C.firstStory(episode.title, teaser),
@@ -321,11 +321,12 @@ export async function deliverStory(
       storyId: story.id,
     });
   } else {
+    const title = story.isRepeat ? `${episode.title} (ponovitev)` : episode.title;
     await send(ctx, {
       kind: "template",
       template: EVENING_TEMPLATE,
-      body: C.evening(child.nickname, episode.title, teaser),
-      params: [child.nickname ?? C.NO_NAME, episode.title, teaser],
+      body: C.evening(child.nickname, title),
+      params: [child.nickname ?? C.NO_NAME, title],
       footer: C.FOOTER_EVENING,
       url: { label: C.EVENING_URL_LABEL, url },
       buttons: [C.BTN.sendAudio, C.BTN.otherTheme],

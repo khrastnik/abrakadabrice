@@ -20,9 +20,9 @@ const env = parseEnv({
 });
 const TEMPLATE: WaPayload = {
   kind: "template",
-  template: "abrakadabrica_pravljica_v1",
+  template: "abrakadabrica_pravljica_v2",
   body: "x",
-  params: ["Zala", "Naslov", "Napoved."],
+  params: ["Zala", "Naslov"],
   footer: "f",
   url: { label: "Poslušaj pravljico", url: "https://a.si/p/zeton" },
   buttons: [C.BTN.sendAudio, C.BTN.otherTheme],
@@ -113,12 +113,12 @@ describe("oblika sporočil", () => {
   it("predloga: spremenljivke, žeton v gumbu in ID-ji hitrih odgovorov", async () => {
     await client().send(await parentWith(OWNER), OWNER, TEMPLATE);
     expect(bodyAt(0).template).toEqual({
-      name: "abrakadabrica_pravljica_v1",
+      name: "abrakadabrica_pravljica_v2",
       language: { code: "sl" },
       components: [
         {
           type: "body",
-          parameters: ["Zala", "Naslov", "Napoved."].map((text) => ({ type: "text", text })),
+          parameters: ["Zala", "Naslov"].map((text) => ({ type: "text", text })),
         },
         {
           type: "button",
@@ -188,7 +188,7 @@ describe("oblika sporočil", () => {
     const d = eveningTemplateDefinition("https://a.si/");
     expect(d).toMatchObject({ category: "UTILITY", language: "sl" });
     expect(d.components[0].text).toBe(
-      "Lahko noč, {{1}}! 🌙 Nocojšnja pravljica se imenuje »{{2}}«. {{3}} Udobno se namestita in pritisnita spodnji gumb.",
+      "Lahko noč, {{1}}! 🌙 Naročena pravljica za danes je pripravljena: »{{2}}«. Odpreš jo s spodnjim gumbom.",
     );
     expect(d.components[2].buttons!.map((b) => b.type)).toEqual([
       "URL",

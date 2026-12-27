@@ -223,8 +223,8 @@ export function WorldForm({ world, coverUrl }: { world: World; coverUrl: string 
         <div className="card card-pad">
           <div className="lbl">Večerno sporočilo</div>
           <p className="hint" style={{ margin: 0 }}>
-            Lahko noč, {"{{1}}"}! 🌙 Nocošnja pravljica se imenuje »{"{{2}}"}«. {"{{3}}"} Udobno se
-            namestita in pritisnita spodnji gumb. Ime otroka je samo v sporočilu, nikoli v posnetku.
+            Lahko noč, {"{{1}}"}! 🌙 Naročena pravljica za danes je pripravljena: »{"{{2}}"}«.
+            Odpreš jo s spodnjim gumbom. Ime otroka je samo v sporočilu, nikoli v posnetku.
           </p>
         </div>
         {state.error ? (

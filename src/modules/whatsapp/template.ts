@@ -1,7 +1,7 @@
 import * as C from "./copy";
 
 /** Ime večerne predloge pri Meti (PRD: Dnevno sporočilo s pravljico). */
-export const EVENING_TEMPLATE = "abrakadabrica_pravljica_v1";
+export const EVENING_TEMPLATE = "abrakadabrica_pravljica_v2";
 export const TEMPLATE_LANGUAGE = "sl";
 
 /**
@@ -17,15 +17,9 @@ export function eveningTemplateDefinition(siteUrl: string) {
     components: [
       {
         type: "BODY",
-        text: C.evening("{{1}}", "{{2}}", "{{3}}"),
+        text: C.evening("{{1}}", "{{2}}"),
         example: {
-          body_text: [
-            [
-              "Zala",
-              "Lisička Zvezdana in izgubljena lučka",
-              "Zvezdana opazi, da je kresnička Mila pozabila, kako se sveti.",
-            ],
-          ],
+          body_text: [["Zala", "Lisička Zvezdana in izgubljena lučka"]],
         },
       },
       { type: "FOOTER", text: C.FOOTER_EVENING },
