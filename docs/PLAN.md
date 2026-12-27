@@ -149,7 +149,7 @@ Agent v pasu dela brez tebe. Meto urejaš od danes, snemanje začnete po fazi 4;
 ### Faza 9 — Produkcija in Meta go-live
 
 - Preklop adapterjev na prave storitve, produkcijski deploy, domena.
-- Prijava webhooka in oddaja predloge `abrakadabrica_pravljica_v1` (sl, gumb z URL `{{1}}` = žeton; hitra odgovora Pošlji kot zvok in Druga tema) prek Graph API; spremljanje statusa.
+- Prijava webhooka in oddaja predloge `abrakadabrica_pravljica_v2` (sl, gumb z URL `{{1}}` = žeton; hitra odgovora Pošlji kot zvok in Druga tema) prek Graph API; spremljanje statusa.
 - **Vrata 1 – predloga:** če Meta predlogo zavrne ali jo uvrsti v Marketing, se agent ustavi in napiše poročilo s stroškom na naročnika.
 - **Vrata 2 – vsebina:** v knjižnici je vsaj 14 objavljenih epizod v vsakem od 3 svetov; agent preveri in sicer počaka.
 - Meritev stroška AI na osnutek in prepisa v `COSTS.md`; testna dostava na tvojo številko.

@@ -73,8 +73,9 @@ export const TIME_INVALID = "Te ure ne razumem. Napiši uro med 18:00 in 21:30, 
 export const TIME_OUT_OF_RANGE = (time: string) =>
   `Ob ${time} pravljic ne pošiljam. Izberi uro med 18:00 in 21:30, npr. 19.40.`;
 
-export function evening(name: string | null, title: string, teaser: string): string {
-  return `Lahko noč, ${name ?? NO_NAME}! 🌙 Nocojšnja pravljica se imenuje »${title}«. ${teaser} Udobno se namestita in pritisnita spodnji gumb.`;
+/** Nevtralno besedilo brez napovedi zgodbe, da ga Meta uvrsti v Utility (DECISIONS #36). */
+export function evening(name: string | null, title: string): string {
+  return `Lahko noč, ${name ?? NO_NAME}! 🌙 Naročena pravljica za danes je pripravljena: »${title}«. Odpreš jo s spodnjim gumbom.`;
 }
 
 export const MENU_BODY = "Kaj želiš urediti?";

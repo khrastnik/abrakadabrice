@@ -84,9 +84,12 @@ test("landing → simuliran WhatsApp → prva pravljica → predvajalnik → MEN
   await expect(admin.getByText(/poslanih [1-9]/)).toBeVisible({ timeout: 15000 });
   await admin.close();
 
-  await expect(body).toContainText("Lahko noč, Zala! 🌙 Nocojšnja pravljica se imenuje", {
-    timeout: 10000,
-  });
+  await expect(body).toContainText(
+    "Lahko noč, Zala! 🌙 Naročena pravljica za danes je pripravljena",
+    {
+      timeout: 10000,
+    },
+  );
   await expect(body).toContainText("Ustavi: STOP · Nastavitve: MENI");
   await expect(page.getByRole("link", { name: /Poslušaj pravljico/ })).toBeVisible();
 

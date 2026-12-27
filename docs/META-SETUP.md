@@ -65,7 +65,7 @@ Neobjavljeni aplikaciji Meta ne pošilja pravih sporočil, tudi lastnikovih ne. 
 
 | # | Kdo | Korak |
 |---|---|---|
-| E1 | AGENT | Odda predlogo `abrakadabrica_pravljica_v1` (kategorija **Utility**, jezik sl, besedilo s spremenljivkami {{1}} ime, {{2}} naslov, {{3}} napoved, gumb URL `…/p/{{1}}`, hitra odgovora »Pošlji kot zvok« in »Druga tema«) v adminu: **Nastavitve → WhatsApp → Oddaj predlogo v odobritev** ✋. (WhatsApp Manager je bil 26. 12. za ta račun nedostopen.) Žeton v Vercelu mora biti veljaven. |
+| E1 | AGENT | Odda predlogo `abrakadabrica_pravljica_v2` (kategorija **Utility**, jezik sl, besedilo s spremenljivkami {{1}} ime, {{2}} naslov, gumb URL `…/p/{{1}}`, hitra odgovora »Pošlji kot zvok« in »Druga tema«) v adminu: **Nastavitve → WhatsApp → Oddaj predlogo v odobritev** ✋. (WhatsApp Manager je bil 26. 12. za ta račun nedostopen.) Žeton v Vercelu mora biti veljaven. |
 | E2 | AGENT | Spremlja status. **Odobrena** → nadaljujemo. **Zavrnjena ali uvrščena v Marketing** → STOP (CLAUDE.md): agent napiše poročilo z razlogom in predlogom popravka. |
 
 ## Del F – Produkcija (pred beto)

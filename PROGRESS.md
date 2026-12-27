@@ -9,7 +9,7 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 - Oddana 26. 12. kot Utility; 27. 12. ob 18:56 stanje »čaka na odobritev · kategorija MARKETING«.
 - Strošek na otroka na mesec (30 večerov, PRD): Utility 0,64 USD, Marketing 2,58 USD, torej okoli polovica naročnine 4,99 €.
 - Verjeten razlog (Meta ga ne navede): napoved zgodbe in vabilo »Udobno se namestita in pritisnita spodnji gumb« delujeta prepričevalno. Utility mora biti brez promocije in vezan na uporabnikovo naročilo.
-- Predlog (PRD, Motor dostave): rezervna predloga brez napovedi, z nevtralnim besedilom, nova oddaja. Če tudi ta pade v Marketing, go/no-go pred beto. Čaka na odločitev lastnika.
+- Predlog (PRD, Motor dostave): rezervna predloga brez napovedi, z nevtralnim besedilom, nova oddaja. Če tudi ta pade v Marketing, go/no-go pred beto. Lastnik je predlog potrdil 27. 12.; `v2` je v kodi (DECISIONS #36), sledi oddaja.
 - Dokler ni odobrene predloge, prava večerna dostava na testno številko ne uspe.
 
 **WhatsApp v obe smeri deluje (27. 12., 18:57):** »Živjo Abrakadabrica« s pravega WhatsAppa → webhook → odgovor v 3 s, stanje `delivered`. Številka je že imela profil, zato je prišel odgovor za znane starše; pozdrav z gumbi na pravem WhatsAppu še ni preizkušen.

@@ -369,7 +369,7 @@ describe("dostava (celoten dan)", () => {
       seen.push(bodyOf(msg.payload));
     }
     expect(seen[0]).toContain("»Šepetajoči gozd 2«");
-    expect(seen[1]).toContain("Ponovitev");
+    expect(seen[1]).toContain("(ponovitev)«");
   });
 });
 

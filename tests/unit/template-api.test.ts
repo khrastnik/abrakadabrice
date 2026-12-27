@@ -10,11 +10,11 @@ const api = (body: unknown, status = 200) => {
     t: templateApi({ accessToken: "tok", wabaId: "9", fetch: f as unknown as typeof fetch }),
   };
 };
-const row = { name: "abrakadabrica_pravljica_v1", language: "sl", category: "UTILITY" };
+const row = { name: "abrakadabrica_pravljica_v2", language: "sl", category: "UTILITY" };
 
 describe("večerna predloga pri Meti", () => {
   it("stanje: natančno ime, brez predloge null, razlog zavrnitve", async () => {
-    const other = { ...row, name: "abrakadabrica_pravljica_v10", status: "APPROVED" };
+    const other = { ...row, name: "abrakadabrica_pravljica_v20", status: "APPROVED" };
     expect(await api({ data: [other] }).t.status()).toBeNull();
     const rejected = { ...row, status: "REJECTED", rejected_reason: "INVALID_FORMAT" };
     expect(await api({ data: [other, rejected] }).t.status()).toEqual({
