@@ -22,6 +22,8 @@ const STATUS: Record<string, string> = {
 export function WhatsAppCard(props: {
   configured: boolean;
   sending: boolean;
+  /** Številka, na katero vodita gumb in QR koda na spletni strani. */
+  publicNumber: string;
   /** null = ni znano (manjka WHATSAPP_APP_ID ali Meta ne odgovori). */
   connected: boolean | null;
   template: TemplateInfo | null;
@@ -38,6 +40,7 @@ export function WhatsAppCard(props: {
       <div className="lbl">WhatsApp</div>
       <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14 }}>
         <li>Pošiljanje: {props.sending ? "pravo, samo na testnega prejemnika" : "simulirano"}</li>
+        <li>Številka na spletni strani: +{props.publicNumber}</li>
         {connected !== null ? (
           <li>
             Prejem sporočil:{" "}

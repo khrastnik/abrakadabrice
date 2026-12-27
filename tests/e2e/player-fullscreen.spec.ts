@@ -4,9 +4,9 @@ test.setTimeout(120_000);
 
 /** Naroči novo družino in vrne pot do predvajalnika prve pravljice. */
 async function playerPath(page: Page, phone: string) {
-  await page.goto("/landing");
+  await page.goto("/chat");
   await page.getByLabel("Tvoja telefonska številka").fill(phone);
-  await page.getByRole("button", { name: "Začni v WhatsAppu" }).click();
+  await page.getByRole("button", { name: "Odpri klepet" }).click();
   await page.getByRole("button", { name: "Da, začni ✨" }).last().click();
   await expect(page.getByTestId("wa-body")).toContainText("Tvoja prva pravljica");
   const href = await page

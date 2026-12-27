@@ -114,9 +114,9 @@ export function nextActions(i: OverviewInput): NextAction[] {
     out.push({
       key: "no-families",
       tone: "info",
-      text: "Še ni naročenih družin. Preizkusi naročilo na spletni strani.",
-      href: "/landing",
-      cta: "Odpri landing",
+      text: "Še ni naročenih družin. Preizkusi naročilo v simuliranem klepetu.",
+      href: "/chat",
+      cta: "Odpri simulacijo",
     });
   } else {
     const t = i.tonight;

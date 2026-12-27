@@ -31,7 +31,7 @@ Ključne značilnosti:
 | Faza 5 – predvajalnik `/p/[žeton]` | ✅ | `app/p/[token]/*` |
 | Faza 6 – motor dostave, ponovni poskusi, samodejni cron | ✅ | `src/modules/families/delivery.ts`, migracija `delivery_cron` |
 | Faza 7 – pogovorni avtomat, webhook, simulator | ✅ | `src/modules/families/engine.ts`, `app/api/webhooks/whatsapp` |
-| Simuliran WhatsApp (`/landing` → `/chat`) | 🟡 | nadomešča pravi WhatsApp do faze 9 |
+| Simuliran WhatsApp (`/chat`) | 🟡 | nadomešča pravi WhatsApp do faze 9 |
 | Pravi WhatsApp Cloud API odjemalec, okno 24 ur, predloga | 🟡 zgrajeno, s pravo Meto še nepreizkušeno | `src/infrastructure/whatsapp/*`, `scripts/whatsapp-template.ts` |
 | Faza 8 – monitoring (Sentry, PostHog), izvoz in izbris po GDPR, pravne strani | ⏳ (zgrajena samo `/zasebnost`) | `app/zasebnost` |
 | Faza 9 – Meta go-live | ⏳ | `docs/META-SETUP.md` |
@@ -102,7 +102,7 @@ Uporabnik je utrujen starš, ki ima ob 19:30 v eni roki telefon, v drugi pižamo
 | Pot | Namen |
 | --- | --- |
 | `/` | preusmeri na `/landing` |
-| `/landing` | spletna stran; v simulaciji vpis številke ali »Začni v tem svetu« |
+| `/landing` | spletna stran: na telefonu gumb v WhatsApp, na računalniku in tablici QR koda |
 | `/chat` | simuliran WhatsApp (videz WhatsAppa, osvežitev na 2,5 s) |
 | `/p/[žeton]` | predvajalnik |
 | `/admin/*` | admin (magic link, samo `ADMIN_EMAILS`) |
@@ -121,7 +121,7 @@ Od prvega sporočila do prve pravljice je en tap in nekaj sekund; nato se ponavl
 5. Vsak večer ob uri: predloga → predvajalnik ali zvok v WhatsAppu → ocena.
 6. Kadarkoli: MENI, PAVZA, PRESKOČI, STOP, IZBRIŠI.
 
-Dokler WhatsApp ni povezan, isto pot omogoča **simulacija**: `/landing` → vpis številke → `/chat`. Simuliran klepet odprejo samo številke s seznama Nastavitve → Testne številke za simulacijo (prazen seznam = odprto, Pregled pa opozarja).
+Dokler WhatsApp ni povezan, isto pot omogoča **simulacija**: vpis številke na `/chat`. Simuliran klepet odprejo samo številke s seznama Nastavitve → Testne številke za simulacijo (prazen seznam = odprto, Pregled pa opozarja).
 
 ## WhatsApp onboarding: skripta ✅
 
@@ -423,7 +423,7 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 Vsebina: obljuba in gumb „Začni v WhatsAppu“ z oznakami (brezplačno v beti, brez aplikacije, 3–7 let) · Izberi svet (3 kartice) · Tako preprosto je (3 koraki) · Takole izgleda večer · Za mirno glavo (posnamemo sami, skoraj nič podatkov, brez zaslona za otroka) · 4 vprašanja staršev · zaključni gumb in noga. Brez omembe AI.
 
-Zdaj gumbi odprejo simulacijo (vpis številke → `/chat`); v fazi 9 bodo odprli `wa.me/<številka>`. Politika zasebnosti je na `/zasebnost` (pravni pregled še ni opravljen). ⏳ Domena `abrakadabrica.si`, `/pogoji`.
+Vnosa številke ni. Na telefonu gumb odpre `wa.me/<številka>` z napisanim pozdravom in ostane pri roki med branjem; na računalniku in tablici prvi zaslon pokaže QR kodo z isto povezavo, gumb sveta pa kodo za ta svet. Številka je v `WHATSAPP_PUBLIC_NUMBER` (privzeto Metina testna). Politika zasebnosti je na `/zasebnost` (pravni pregled še ni opravljen). ⏳ Domena `abrakadabrica.si`, `/pogoji`.
 
 ## Admin ✅
 

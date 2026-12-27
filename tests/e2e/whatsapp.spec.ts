@@ -3,16 +3,15 @@ import { login } from "./helpers";
 
 test.setTimeout(180_000);
 
-test("landing → simuliran WhatsApp → prva pravljica → predvajalnik → MENI → večer → STOP", async ({
+test("prijava → simuliran WhatsApp → prva pravljica → predvajalnik → MENI → večer → STOP", async ({
   page,
   context,
 }) => {
-  // Naročilo na spletni strani
-  await page.goto("/landing");
-  await expect(page.locator("body")).not.toContainText(/\bAI\b/);
+  // Prijava v simulacijo
+  await page.goto("/chat");
   await page.getByLabel("Tvoja telefonska številka").fill("040 555 111");
-  await page.getByRole("button", { name: "Začni v WhatsAppu" }).click();
-  await expect(page).toHaveURL(/\/chat$/);
+  await page.getByRole("button", { name: "Odpri klepet" }).click();
+  await expect(page.getByTestId("wa-body")).toBeVisible();
   const body = page.getByTestId("wa-body");
   await expect(body).toContainText("Živjo Abrakadabrica ✨");
   await expect(body).toContainText("Živjo! ✨ Sem Abrakadabrica");
@@ -128,18 +127,18 @@ test("landing → simuliran WhatsApp → prva pravljica → predvajalnik → MEN
 test("obstoječe številke drug brskalnik ne more odpreti", async ({ browser }) => {
   const a = await browser.newContext();
   const pa = await a.newPage();
-  await pa.goto("/landing");
+  await pa.goto("/chat");
   await pa.getByLabel("Tvoja telefonska številka").fill("041 777 888");
-  await pa.getByRole("button", { name: "Začni v WhatsAppu" }).click();
-  await expect(pa).toHaveURL(/\/chat$/);
+  await pa.getByRole("button", { name: "Odpri klepet" }).click();
+  await expect(pa.getByTestId("wa-body")).toBeVisible();
   const b = await browser.newContext();
   const pb = await b.newPage();
-  await pb.goto("/landing");
-  await pb.getByLabel("Tvoja telefonska številka").fill("041 777 888");
-  await pb.getByRole("button", { name: "Začni v WhatsAppu" }).click();
-  await expect(pb.getByText(/že prijavljena/)).toBeVisible();
   await pb.goto("/chat");
-  await expect(pb).toHaveURL(/\/landing$/);
+  await pb.getByLabel("Tvoja telefonska številka").fill("041 777 888");
+  await pb.getByRole("button", { name: "Odpri klepet" }).click();
+  await expect(pb.getByText(/že prijavljena/)).toBeVisible();
+  await pb.reload();
+  await expect(pb.getByRole("button", { name: "Odpri klepet" })).toBeVisible();
   await a.close();
   await b.close();
 });
@@ -153,15 +152,15 @@ test("seznam testnih številk: neznana številka ne odpre simulacije", async ({ 
 
   const guest = await browser.newPage();
   try {
-    await guest.goto("/landing");
+    await guest.goto("/chat");
     await guest.getByLabel("Tvoja telefonska številka").fill("040 777 002");
-    await guest.getByRole("button", { name: "Začni v WhatsAppu" }).click();
+    await guest.getByRole("button", { name: "Odpri klepet" }).click();
     await expect(guest.getByText(/zaprtem preizkusu/)).toBeVisible();
-    await expect(guest).toHaveURL(/\/landing/);
+    await expect(guest.getByTestId("wa-body")).toHaveCount(0);
 
     await guest.getByLabel("Tvoja telefonska številka").fill("040 777 001");
-    await guest.getByRole("button", { name: "Začni v WhatsAppu" }).click();
-    await expect(guest).toHaveURL(/\/chat$/);
+    await guest.getByRole("button", { name: "Odpri klepet" }).click();
+    await expect(guest.getByTestId("wa-body")).toBeVisible();
   } finally {
     await guest.close();
     // Seznam izprazni, da drugi testi ostanejo odprti.

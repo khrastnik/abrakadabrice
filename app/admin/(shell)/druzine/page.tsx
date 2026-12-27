@@ -60,7 +60,7 @@ export default async function Druzine({ searchParams }: { searchParams: Promise<
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="hint">
-                  Še ni družin. Prijavi se na /landing s svojo številko.
+                  Še ni družin. Za preizkus se prijavi na /chat s svojo številko.
                 </td>
               </tr>
             ) : null}

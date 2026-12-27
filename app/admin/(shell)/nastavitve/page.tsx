@@ -47,6 +47,7 @@ export default async function Nastavitve() {
       <WhatsAppCard
         configured={Boolean(env.whatsappTemplates)}
         sending={Boolean(env.whatsapp)}
+        publicNumber={env.whatsappNumber}
         connected={connected}
         template={template}
         error={templateError}

@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { normalizePhone } from "@/modules/families/phone";
+
+/** Metina testna številka; velja, dokler ni nastavljena prava (docs/META-SETUP.md, F5). */
+const TEST_WHATSAPP_NUMBER = "15556760316";
 
 const optionalString = z
   .string()
@@ -43,6 +47,7 @@ const schema = z.object({
   WHATSAPP_APP_ID: optionalString,
   WHATSAPP_PHONE_NUMBER_ID: optionalString,
   WHATSAPP_TEST_RECIPIENT: optionalString,
+  WHATSAPP_PUBLIC_NUMBER: optionalString,
   ABK_SEED_DEMO: optionalString,
 });
 
@@ -75,6 +80,8 @@ export type AppEnv = {
   whatsappTemplates?: { accessToken: string; wabaId: string };
   /** Pravo pošiljanje; brez vseh treh vrednosti ostane simulacija. Pred fazo 9 samo na testRecipient. */
   whatsapp?: { accessToken: string; phoneNumberId: string; testRecipient: string };
+  /** Številka za povezave in QR kode na spletni strani: samo števke z državno kodo. */
+  whatsappNumber: string;
   seedDemo: boolean;
   /** Ključi zunanjih storitev, ki manjkajo in so zato zamenjani s fake adapterji. */
   missing: string[];
@@ -129,6 +136,8 @@ export function parseEnv(source: Record<string, string | undefined>): AppEnv {
             testRecipient: e.WHATSAPP_TEST_RECIPIENT,
           }
         : undefined,
+    whatsappNumber:
+      normalizePhone(e.WHATSAPP_PUBLIC_NUMBER ?? "")?.slice(1) ?? TEST_WHATSAPP_NUMBER,
     seedDemo: e.ABK_SEED_DEMO === "1",
     missing,
   };

@@ -2,6 +2,7 @@ import type { Repo } from "../repo";
 import type { Episode } from "../episodes/types";
 import type { WhatsAppClient } from "../whatsapp/client";
 import { EVENING_TEMPLATE } from "../whatsapp/template";
+import { startText } from "../whatsapp/link";
 import * as C from "../whatsapp/copy";
 import type { FamilyRepo } from "./repo";
 import type { Child, Parent, Story, WaButton, WaPayload } from "./types";
@@ -105,7 +106,7 @@ export async function registerFromLanding(
     ? (await deps.repo.worlds.list()).find((w) => w.slug === input.worldSlug)
     : null;
   await handleInbound(deps, parent.id, {
-    text: world ? `Začni: ${world.name}` : "Živjo Abrakadabrica ✨",
+    text: startText(world?.name),
   });
   return { parent, created: true };
 }
