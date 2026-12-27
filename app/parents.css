@@ -22,6 +22,56 @@
   text-align: center;
   gap: 14px;
 }
+/* Safari vrstice obarva po ozadju strani, zato mora biti temno tudi pod vsebino. */
+html:has(.player),
+html:has(.player) body {
+  background: var(--night);
+}
+.player-full {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  max-width: none;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--night);
+  padding: calc(20px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    calc(20px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+/* Sredinska poravnava, ki se pri nizkem zaslonu umakne drsenju. */
+.player-full > .player-cover {
+  margin-top: auto;
+}
+.player-full > * {
+  flex-shrink: 0;
+}
+/* Po koncu naj bo ocena vidna brez drsenja. */
+.player-full:has(> section) > .player-cover {
+  display: none;
+}
+.player-full > :last-child:not(.dim-overlay),
+.player-full > :nth-last-child(2):has(+ .dim-overlay) {
+  margin-bottom: auto;
+}
+.player-full > .prange,
+.player-full > .ptime {
+  max-width: 420px;
+}
+html:has(.player-full) body {
+  overflow: hidden;
+}
+@media (max-height: 560px) {
+  .player-full > .player-cover {
+    display: none;
+  }
+}
+.player-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
 .player-brand {
   display: flex;
   gap: 6px;

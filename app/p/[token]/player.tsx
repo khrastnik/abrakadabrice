@@ -1,6 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  FULLSCREEN_EVENTS,
+  canFullscreen,
+  enterFullscreen,
+  exitFullscreen,
+  isFullscreen,
+} from "./fullscreen";
 
 const REASONS = ["Prestrašljivo", "Predolgo", "Dolgočasno", "Zvok", "Glas", "Drugo"];
 const fmt = (s: number) =>
@@ -33,6 +40,9 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
   const [text, setText] = useState("");
   const [sent, setSent] = useState(false);
   const [resumeAt, setResumeAt] = useState<number | null>(null);
+  const [full, setFull] = useState(false);
+  /** Starš je cel zaslon zaprl; ob naslednjem predvajanju ga ne vsiljujemo. */
+  const fullDeclined = useRef(false);
   const sentMarks = useRef(new Set<string>());
   const query = storyId ? `?s=${encodeURIComponent(storyId)}` : "";
   const key = `abk-pos-${token}${storyId ? `-${storyId}` : ""}`;
@@ -82,6 +92,38 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
     return () => window.clearTimeout(t);
   }, [playing]);
 
+  // Izhod s potezo ali tipko sistema mora vrniti običajno razporeditev
+  useEffect(() => {
+    const onChange = () => {
+      const on = isFullscreen(document);
+      setFull(on);
+      if (!on) fullDeclined.current = true;
+    };
+    for (const e of FULLSCREEN_EVENTS) document.addEventListener(e, onChange);
+    return () => {
+      for (const e of FULLSCREEN_EVENTS) document.removeEventListener(e, onChange);
+    };
+  }, []);
+
+  /** Ob dotiku predvajanja, samo na napravah na dotik in kjer brskalnik to zmore. */
+  const autoFull = () => {
+    if (fullDeclined.current || full || !canFullscreen(document)) return;
+    if (window.matchMedia("(pointer: coarse)").matches) void enterFullscreen(document);
+  };
+
+  const toggleFull = () => {
+    if (full) {
+      fullDeclined.current = true;
+      setFull(false);
+      void exitFullscreen(document);
+    } else {
+      // Brez podpore (iPhone) ostane razporeditev čez ves vidni del strani.
+      setFull(true);
+      window.scrollTo(0, 0);
+      void enterFullscreen(document);
+    }
+  };
+
   const skip = (d: number) => {
     const a = audio.current;
     if (a) a.currentTime = Math.max(0, Math.min(a.duration || 0, a.currentTime + d));
@@ -94,7 +136,10 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
       if (resumeAt && a.currentTime < 1) a.currentTime = resumeAt;
       setResumeAt(null);
       try {
-        await a.play();
+        // Oboje v istem dotiku: po await brskalnik celega zaslona ne dovoli več.
+        const started = a.play();
+        autoFull();
+        await started;
         event("play", a.currentTime);
       } catch {
         setError((n) => n + 1);
@@ -126,7 +171,7 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
   };
 
   return (
-    <div className="player">
+    <div className={full ? "player player-full" : "player"}>
       <div className="player-brand">
         <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
           <path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#8f88c8" />
@@ -219,9 +264,14 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
         <span>{fmt(pos)}</span>
         <span>−{fmt(Math.max(0, dur - pos))}</span>
       </div>
-      <button type="button" className="pdim" onClick={() => setDim(true)}>
-        Zatemni zaslon
-      </button>
+      <div className="player-actions">
+        <button type="button" className="pdim" onClick={toggleFull}>
+          {full ? "Zapri cel zaslon" : "Cel zaslon"}
+        </button>
+        <button type="button" className="pdim" onClick={() => setDim(true)}>
+          Zatemni zaslon
+        </button>
+      </div>
 
       {ended ? (
         <section aria-live="polite" style={{ width: "100%", marginTop: 12 }}>
@@ -290,7 +340,7 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
         </section>
       ) : null}
 
-      {recent.length ? (
+      {recent.length && !full ? (
         <ul className="precent">
           <li style={{ color: "#8f88c8", fontSize: 13 }}>Poslušaj spet</li>
           {recent.map((r) => (
