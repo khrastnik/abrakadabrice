@@ -8,6 +8,7 @@ import { encodeMp3 } from "@/modules/audio/mp3";
 import { normalizeTo } from "@/modules/audio/assemble";
 import { highPass } from "@/modules/audio/filters";
 import { analyzeTake, rateTake, type TakeRating } from "@/modules/audio/quality";
+import { cutPoints, nearest, sentenceStarts } from "@/modules/audio/pauses";
 import { peakDb, rmsDb } from "@/modules/audio/loudness";
 import { RecorderEngine, listMicrophones, type Level } from "@/ui/studio/recorder-engine";
 import { listPending, removePending, savePending } from "@/ui/studio/pending-takes";
@@ -23,8 +24,14 @@ import {
 } from "@/ui/use-media-recorder";
 import { resetSessionAction } from "./actions";
 
-type TakeInfo = { id: string; sectionKey: string; isCurrent: boolean; isStale: boolean };
-type Phase = "init" | "idle" | "noise" | "countdown" | "recording" | "paused" | "error";
+type TakeInfo = {
+  id: string;
+  sectionKey: string;
+  isCurrent: boolean;
+  isStale: boolean;
+  url: string;
+};
+type Phase = "init" | "idle" | "noise" | "countdown" | "recording" | "paused" | "fixing" | "error";
 
 const PHASE_LABEL: Record<Phase, string> = {
   init: "pripravljam mikrofon",
@@ -33,11 +40,18 @@ const PHASE_LABEL: Record<Phase, string> = {
   countdown: "odštevanje",
   recording: "snemanje",
   paused: "pavza",
+  fixing: "popravek",
   error: "napaka",
 };
 
 /** Krajši zavržen poskus je spodrsljaj na začetku in ga ne hranimo. */
 const KEEP_DISCARDED_S = 5;
+
+/** Koliko posnetka pred rezom slišiš, preden nadaljuješ. */
+const LEAD_IN_S = 3;
+
+/** Popravek od stavka: možni rezi in besede na začetku popravka. */
+type Fix = { cuts: number[]; at: number; total: number; words: number };
 
 const plural = (n: number) =>
   n === 0
@@ -49,7 +63,6 @@ export function Studio(props: {
   sections: Section[];
   takes: TakeInfo[];
   wpm: number;
-  targetSeconds: number;
   startKey: SectionKey | null;
 }) {
   const { episode, sections } = props;
@@ -77,7 +90,11 @@ export function Studio(props: {
   const [wpm, setWpm] = useState(props.wpm);
   const [autoScroll, setAutoScroll] = useState(true);
   const [wordPos, setWordPos] = useState(0);
+  /** Dolžina trenutnega posnetka odseka. */
   const [elapsed, setElapsed] = useState(0);
+  const [fix, setFix] = useState<Fix | null>(null);
+  const [listening, setListening] = useState<string | null>(null);
+  const player = useRef<HTMLAudioElement>(null);
   const [takes, setTakes] = useState<TakeInfo[]>(props.takes);
   const [message, setMessage] = useState<string | null>(null);
   const [micTest, setMicTest] = useState<"idle" | "recording" | "playing">("idle");
@@ -89,11 +106,13 @@ export function Studio(props: {
   const recordedNow = useRef<Set<string>>(new Set());
   const phaseRef = useRef<Phase>("init");
   const idxRef = useRef(idx);
+  const wordPosRef = useRef(0);
   const quietSince = useRef<number | null>(null);
   const noiseMeasured = useRef(false);
 
   phaseRef.current = phase;
   idxRef.current = idx;
+  wordPosRef.current = wordPos;
 
   const words = useMemo(() => sections.map((s) => s.text.split(/\s+/).filter(Boolean)), [sections]);
   const takeCount = (key: string) => takes.filter((t) => t.sectionKey === key).length;
@@ -103,7 +122,7 @@ export function Studio(props: {
   isRecorded.current = (key) => recordedNow.current.has(key) || hasCurrent(key);
 
   useLeaveGuard(
-    phase === "recording" || phase === "paused",
+    phase === "recording" || phase === "paused" || fix !== null,
     "Snemanje teče. Če odideš, trenutni odsek ne bo shranjen. Želiš oditi?",
   );
 
@@ -173,6 +192,7 @@ export function Studio(props: {
         sectionKey: t.sectionKey,
         isCurrent: !t.extra,
         isStale: t.version != null && t.version !== episode.version,
+        url: URL.createObjectURL(t.blob),
       },
     ]);
   });
@@ -228,9 +248,20 @@ export function Studio(props: {
   );
 
   /* ---------- snemanje ---------- */
+  const countDown = useCallback(async () => {
+    setPhase("countdown");
+    for (let n = 3; n >= 1; n--) {
+      setCountdown(n);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    setCountdown(0);
+  }, []);
+
   const beginRecording = useCallback(async () => {
     const e = engine.current;
     if (!e?.ready) return;
+    player.current?.pause();
+    setListening(null);
     setMessage(null);
     if (e.trackMuted) {
       setDeadMic(true);
@@ -247,17 +278,13 @@ export function Studio(props: {
       setNoiseDb(Math.round(rmsDb(silence)));
       noiseMeasured.current = true;
     }
-    setPhase("countdown");
-    for (let n = 3; n >= 1; n--) {
-      setCountdown(n);
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-    setCountdown(0);
+    await countDown();
     setWordPos(0);
+    setElapsed(0);
     setClipped(false);
     e.start();
     setPhase("recording");
-  }, []);
+  }, [countDown]);
 
   const next = useCallback(() => {
     const p = phaseRef.current;
@@ -268,6 +295,7 @@ export function Studio(props: {
       if (following && !isRecorded.current(following.key)) {
         setIdx(i + 1);
         setWordPos(0);
+        setElapsed(0);
         engine.current!.start();
         setPhase("recording");
       } else {
@@ -275,13 +303,14 @@ export function Studio(props: {
         setPhase("idle");
         setMessage(
           following
-            ? `Odsek »${sections[i].label}« je posnet. Naslednji že ima posnetek, zato se je snemanje ustavilo. Za poslušanje pritisni Stop.`
-            : "Zadnji odsek je posnet. Za poslušanje in objavo pritisni Stop.",
+            ? `Odsek »${sections[i].label}« je posnet. Naslednji že ima posnetek, zato se je snemanje ustavilo. Poslušaj ga s tipko L ali pojdi na objavo.`
+            : "Zadnji odsek je posnet. Pojdi na »Poslušanje in objava«.",
         );
       }
     } else if (p === "idle" && i < sections.length - 1) {
       setIdx(i + 1);
       setWordPos(0);
+      setElapsed(0);
     }
   }, [finishTake, sections]);
 
@@ -308,6 +337,99 @@ export function Studio(props: {
     }
   }, []);
 
+  /* ---------- popravek od stavka ---------- */
+  const playLeadIn = useCallback((cut: number) => {
+    const e = engine.current!;
+    const all = e.captured();
+    void e.play(
+      all.slice(
+        Math.round(Math.max(0, cut - LEAD_IN_S) * e.sampleRate),
+        Math.round(cut * e.sampleRate),
+      ),
+    );
+  }, []);
+
+  const moveCut = useCallback(
+    (f: Fix, at: number, word?: number) => {
+      const cut = f.cuts[at];
+      const starts = sentenceStarts(words[idxRef.current]);
+      setFix({ ...f, at });
+      setWordPos(word ?? (starts.length ? nearest(starts, (f.words * cut) / f.total) : 0));
+      playLeadIn(cut);
+    },
+    [playLeadIn, words],
+  );
+
+  /** Brez besede: zadnji premor pred napako. Z besedo: premor najbližje začetku njene povedi. */
+  const startFix = useCallback(
+    (word?: number) => {
+      const p = phaseRef.current;
+      const e = engine.current;
+      if (!e || !["recording", "paused", "fixing"].includes(p)) return;
+      e.pause();
+      setPhase("fixing");
+      const all = e.captured();
+      const f: Fix = fix ?? {
+        cuts: cutPoints(all, e.sampleRate),
+        at: 0,
+        total: Math.max(0.1, all.length / e.sampleRate),
+        words: wordPosRef.current,
+      };
+      if (word === undefined) {
+        moveCut(f, fix ? Math.max(0, fix.at - 1) : f.cuts.length - 1);
+        return;
+      }
+      const start = sentenceStarts(words[idxRef.current])
+        .filter((s) => s <= word)
+        .pop()!;
+      const time = f.words > 0 ? (f.total * start) / f.words : 0;
+      moveCut(f, f.cuts.indexOf(nearest(f.cuts, time)), start);
+    },
+    [fix, moveCut, words],
+  );
+
+  const cancelFix = useCallback(() => {
+    if (!fix) return;
+    engine.current!.stopPlayback();
+    setWordPos(fix.words);
+    setFix(null);
+    setPhase("paused");
+  }, [fix]);
+
+  const continueFix = useCallback(async () => {
+    if (!fix || phaseRef.current !== "fixing") return;
+    const e = engine.current!;
+    e.stopPlayback();
+    const cut = fix.cuts[fix.at];
+    await countDown();
+    e.keep(cut);
+    setElapsed(cut);
+    setFix(null);
+    e.resume();
+    setPhase("recording");
+  }, [countDown, fix]);
+
+  /* ---------- poslušanje v studiu ---------- */
+  const listen = useCallback(
+    (key: string) => {
+      const a = player.current;
+      const take = takes.find((t) => t.sectionKey === key && t.isCurrent && !t.isStale);
+      if (!a || !take || phaseRef.current !== "idle" || micTest !== "idle") return;
+      if (listening === key) {
+        a.pause();
+        setListening(null);
+        return;
+      }
+      a.src = take.url;
+      setListening(key);
+      a.play().catch(() => {
+        setListening(null);
+        setMessage("Posnetka ni bilo mogoče predvajati. Osveži stran in poskusi znova.");
+      });
+    },
+    [listening, micTest, takes],
+  );
+
   const toStart = useCallback(async () => {
     if (!window.confirm("Zavržem posnetke te seje in začnem pri 1. odseku?")) return;
     engine.current?.discard();
@@ -329,6 +451,7 @@ export function Studio(props: {
     }
     setIdx(0);
     setWordPos(0);
+    setElapsed(0);
   }, [episode.id, flush]);
 
   const stop = useCallback(async () => {
@@ -350,9 +473,28 @@ export function Studio(props: {
       if (["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
       // Med šumom ozadja in odštevanjem so gumbi zaklenjeni; enako velja za tipke.
       const locked = phaseRef.current === "noise" || phaseRef.current === "countdown";
+      if (phaseRef.current === "fixing") {
+        const inFix: Record<string, () => void> = {
+          p: () => startFix(),
+          P: () => startFix(),
+          r: () => void continueFix(),
+          R: () => void continueFix(),
+          " ": () => void continueFix(),
+          Escape: cancelFix,
+        };
+        if (inFix[ev.key]) {
+          ev.preventDefault();
+          inFix[ev.key]();
+        }
+        return;
+      }
       const map: Record<string, () => void> = {
         r: () => phaseRef.current === "idle" && void beginRecording(),
         R: () => phaseRef.current === "idle" && void beginRecording(),
+        p: () => startFix(),
+        P: () => startFix(),
+        l: () => listen(sections[idxRef.current].key),
+        L: () => listen(sections[idxRef.current].key),
         " ": togglePause,
         ArrowRight: next,
         Backspace: retake,
@@ -367,7 +509,19 @@ export function Studio(props: {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [beginRecording, next, retake, stop, toStart, togglePause]);
+  }, [
+    beginRecording,
+    cancelFix,
+    continueFix,
+    listen,
+    next,
+    retake,
+    sections,
+    startFix,
+    stop,
+    toStart,
+    togglePause,
+  ]);
 
   /* ---------- teleprompter in čas ---------- */
   useEffect(() => {
@@ -392,6 +546,8 @@ export function Studio(props: {
   const testMic = async () => {
     const e = engine.current;
     if (!e?.ready || phase !== "idle") return;
+    player.current?.pause();
+    setListening(null);
     setMicTest("recording");
     const raw = await e.measure(10);
     const m = analyzeTake(raw, e.sampleRate);
@@ -406,7 +562,8 @@ export function Studio(props: {
   };
 
   const busy = phase === "noise" || phase === "countdown";
-  const recordedSeconds = elapsed;
+  const sectionSeconds = (words[idx].length / wpm) * 60;
+  const live = phase === "recording" || phase === "paused";
   const levelPct = Math.min(
     100,
     Math.max(0, ((20 * Math.log10(level.peak || 1e-5) + 60) / 60) * 100),
@@ -427,8 +584,8 @@ export function Studio(props: {
         <span>
           Odsek {idx + 1} / {sections.length}
         </span>
-        <span title="Čas posnetka proti ciljnemu">
-          {fmtTime(recordedSeconds)} / {fmtTime(props.targetSeconds)}
+        <span title="Čas odseka proti predvidenemu">
+          {fmtTime(elapsed)} / {fmtTime(sectionSeconds)}
         </span>
         <label style={{ display: "flex", gap: 6, alignItems: "center", marginLeft: "auto" }}>
           Mikrofon
@@ -549,6 +706,8 @@ export function Studio(props: {
                       key={j}
                       ref={j === Math.floor(wordPos) ? currentWordRef : undefined}
                       className={j < Math.floor(wordPos) ? "w-read" : undefined}
+                      data-tap={live || phase === "fixing" ? "" : undefined}
+                      onClick={live || phase === "fixing" ? () => startFix(j) : undefined}
                     >
                       {w}{" "}
                     </span>
@@ -564,29 +723,44 @@ export function Studio(props: {
             Odseki
           </div>
           {sections.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              className={`sec-item ${i === idx ? "current" : ""}`}
-              disabled={!["idle", "init", "error"].includes(phase)}
-              onClick={() => {
-                setIdx(i);
-                setWordPos(0);
-              }}
-            >
-              <div>
-                {i + 1}. {s.label}
-              </div>
-              <div
-                data-testid={`sec-status-${s.key}`}
-                style={{ fontSize: 12, color: hasCurrent(s.key) ? "#7fd8a4" : "#8d89b8" }}
+            <div key={s.key} style={{ display: "flex", gap: 6 }}>
+              <button
+                type="button"
+                className={`sec-item ${i === idx ? "current" : ""}`}
+                disabled={!["idle", "init", "error"].includes(phase)}
+                style={{ flex: 1 }}
+                onClick={() => {
+                  setIdx(i);
+                  setWordPos(0);
+                  setElapsed(0);
+                }}
               >
-                {plural(takeCount(s.key))}
-                {takes.some((t) => t.sectionKey === s.key && t.isCurrent && t.isStale)
-                  ? " · ni aktualen"
-                  : ""}
-              </div>
-            </button>
+                <div>
+                  {i + 1}. {s.label}
+                </div>
+                <div
+                  data-testid={`sec-status-${s.key}`}
+                  style={{ fontSize: 12, color: hasCurrent(s.key) ? "#7fd8a4" : "#8d89b8" }}
+                >
+                  {plural(takeCount(s.key))}
+                  {takes.some((t) => t.sectionKey === s.key && t.isCurrent && t.isStale)
+                    ? " · ni aktualen"
+                    : ""}
+                </div>
+              </button>
+              {hasCurrent(s.key) ? (
+                <button
+                  type="button"
+                  className="sbtn"
+                  style={{ height: "auto" }}
+                  aria-label={`${listening === s.key ? "Ustavi" : "Poslušaj"} ${s.label}`}
+                  disabled={phase !== "idle"}
+                  onClick={() => listen(s.key)}
+                >
+                  {listening === s.key ? "■" : "▶"}
+                </button>
+              ) : null}
+            </div>
           ))}
           <label style={{ fontSize: 13, marginTop: 12 }}>
             Velikost besedila: {fontSize} px
@@ -622,48 +796,89 @@ export function Studio(props: {
       </div>
 
       <div className="studio-btns">
-        <button
-          type="button"
-          className="sbtn rec"
-          onClick={() => void beginRecording()}
-          disabled={phase !== "idle"}
-        >
-          ● Snemaj <kbd>R</kbd>
-        </button>
-        <button
-          type="button"
-          className="sbtn"
-          onClick={togglePause}
-          disabled={phase !== "recording" && phase !== "paused"}
-        >
-          {phase === "paused" ? "Nadaljuj" : "Pavza"} <kbd>preslednica</kbd>
-        </button>
-        <button
-          type="button"
-          className="sbtn"
-          onClick={next}
-          disabled={busy || (idx >= sections.length - 1 && phase === "idle")}
-        >
-          Naslednji odsek <kbd>→</kbd>
-        </button>
-        <button
-          type="button"
-          className="sbtn"
-          onClick={retake}
-          disabled={busy || phase === "init" || phase === "error"}
-        >
-          Ponovi odsek <kbd>⌫</kbd>
-        </button>
-        <button type="button" className="sbtn" onClick={() => void toStart()} disabled={busy}>
-          Na začetek <kbd>Home</kbd>
-        </button>
-        <button type="button" className="sbtn" onClick={() => void stop()} disabled={busy}>
-          ■ Stop <kbd>Esc</kbd>
-        </button>
+        {phase === "fixing" && fix ? (
+          <>
+            <button type="button" className="sbtn rec" onClick={() => void continueFix()}>
+              ● Nadaljuj od tu <kbd>preslednica</kbd>
+            </button>
+            <button
+              type="button"
+              className="sbtn"
+              onClick={() => startFix()}
+              disabled={fix.at === 0}
+            >
+              Še malo nazaj <kbd>P</kbd>
+            </button>
+            <button type="button" className="sbtn" onClick={() => playLeadIn(fix.cuts[fix.at])}>
+              Poslušaj še enkrat
+            </button>
+            <button type="button" className="sbtn" onClick={cancelFix}>
+              Prekliči popravek <kbd>Esc</kbd>
+            </button>
+          </>
+        ) : live ? (
+          <>
+            <button type="button" className="sbtn" onClick={togglePause}>
+              {phase === "paused" ? "Nadaljuj" : "Pavza"} <kbd>preslednica</kbd>
+            </button>
+            <button type="button" className="sbtn" onClick={() => startFix()}>
+              Popravi <kbd>P</kbd>
+            </button>
+            <button type="button" className="sbtn" onClick={next}>
+              {idx < sections.length - 1 ? "Naslednji odsek" : "Zaključi odsek"} <kbd>→</kbd>
+            </button>
+            <button type="button" className="sbtn" onClick={retake}>
+              Ponovi cel odsek <kbd>⌫</kbd>
+            </button>
+            <button type="button" className="sbtn" onClick={() => void stop()}>
+              ■ Končaj <kbd>Esc</kbd>
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="sbtn rec"
+              onClick={() => void beginRecording()}
+              disabled={phase !== "idle"}
+            >
+              ● {hasCurrent(sections[idx].key) ? "Snemaj znova" : "Snemaj"} <kbd>R</kbd>
+            </button>
+            {hasCurrent(sections[idx].key) ? (
+              <button
+                type="button"
+                className="sbtn"
+                onClick={() => listen(sections[idx].key)}
+                disabled={phase !== "idle"}
+              >
+                {listening === sections[idx].key ? "■ Ustavi" : "▶ Poslušaj odsek"} <kbd>L</kbd>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="sbtn"
+              onClick={next}
+              disabled={busy || idx >= sections.length - 1}
+            >
+              Naslednji odsek <kbd>→</kbd>
+            </button>
+            <button type="button" className="sbtn" onClick={() => void toStart()} disabled={busy}>
+              Na začetek <kbd>Home</kbd>
+            </button>
+            <button type="button" className="sbtn" onClick={() => void stop()} disabled={busy}>
+              Poslušanje in objava <kbd>Esc</kbd>
+            </button>
+          </>
+        )}
         <span style={{ marginLeft: "auto", fontSize: 13, color: "#b9b2f0" }}>
-          Vsak odsek se shrani takoj; zaprt zavihek ne izgubi posnetih odsekov.
+          {phase === "fixing"
+            ? "Slišiš zadnje 3 sekunde pred rezom. Nadaljuj z naslednjim stavkom."
+            : live
+              ? "Zmota? Pritisni P ali tapni stavek, od katerega želiš ponoviti."
+              : "Vsak odsek se shrani takoj."}
         </span>
       </div>
+      <audio ref={player} hidden onEnded={() => setListening(null)} />
       {countdown ? <div className="countdown">{countdown}</div> : null}
     </div>
   );

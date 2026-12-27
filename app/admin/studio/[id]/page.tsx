@@ -28,18 +28,21 @@ export default async function StudioPage({
   }
   const settings = await ctx.repo.settings.get();
   const startKey = SECTION_KEYS.includes(odsek as SectionKey) ? (odsek as SectionKey) : null;
+  const takes = await Promise.all(
+    withValidity(bundle.takes, bundle.versions, approved.version).map(async (t) => ({
+      id: t.id,
+      sectionKey: t.sectionKey,
+      isCurrent: t.isCurrent,
+      isStale: t.isStale,
+      url: await ctx.storage.signedUrl("takes", t.audioPath, 12 * 3600),
+    })),
+  );
   return (
     <Studio
       episode={{ id: episode.id, title: episode.title, version: approved.version }}
       sections={approved.sections}
-      takes={withValidity(bundle.takes, bundle.versions, approved.version).map((t) => ({
-        id: t.id,
-        sectionKey: t.sectionKey,
-        isCurrent: t.isCurrent,
-        isStale: t.isStale,
-      }))}
+      takes={takes}
       wpm={settings.teleprompterWpm}
-      targetSeconds={bundle.input?.targetSeconds ?? 300}
       startKey={startKey}
     />
   );
