@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource/baloo-2/700.css";
 import "@fontsource/baloo-2/800.css";
 import "../../parents.css";
@@ -8,6 +8,7 @@ import { Player } from "./player";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pravljica · Abrakadabrica", robots: { index: false } };
+export const viewport: Viewport = { themeColor: "#1e1a4d", viewportFit: "cover" };
 
 function Expired() {
   return (

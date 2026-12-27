@@ -82,6 +82,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Meni in poslušanje (27. 12.):** gumba »Poslušaj zdaj« in »☰ Meni« pod odgovori, današnja pravljica takoj na ukaz (večerna ta dan odpade, DECISIONS #38), povezava do zadnje pravljice v meniju, »Poslušaj spet« v predvajalniku predvaja, ukazi »/« in poslovni profil (DECISIONS #37). Testi: 107 unit, 12 e2e, proti lažnemu Graph API. Čaka: po objavi klikni Nastavitve → WhatsApp → »Uredi profil in ukaze«; s pravo Meto še nepreizkušeno (testna številka morda ne dovoli vseh sprememb). Ime namesto številke pride šele s pravo številko (META-SETUP F1–F2).
 
+**Cel zaslon v predvajalniku (27. 12.):** samodejno ob predvajanju (Android, iPad), gumb povsod, na iPhonu razporeditev čez vidni del strani (DECISIONS #39). Testi: `tests/e2e/player-fullscreen.spec.ts`. Nepreizkušeno na pravih napravah in v vgrajenem brskalniku WhatsAppa.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |
