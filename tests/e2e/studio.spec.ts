@@ -5,7 +5,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { login } from "./helpers";
 
-test.setTimeout(240_000);
+test.setTimeout(360_000);
 
 async function approvedEpisode(page: Page, world: string) {
   await page.goto("/admin/ustvari");
@@ -30,6 +30,14 @@ test("studio: 6 odsekov, ponovitev, zaprt zavihek, objava in glasnost", async ({
   await page.goto(`/admin/studio/${id}`);
   await expect(page.getByRole("button", { name: /Snemaj/ })).toBeEnabled({ timeout: 15000 });
   await expect(page.getByText("Odsek 1 / 6")).toBeVisible();
+
+  // Preizkus mikrofona predvaja studijski zvok, kot bo ob objavi
+  await page.getByRole("button", { name: "Preizkus mikrofona" }).click();
+  await expect(page.getByRole("button", { name: "Predvajam …" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Studijski zvok ni na voljo")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Preizkus mikrofona" })).toBeEnabled({
+    timeout: 30_000,
+  });
 
   // Prvi odsek: šum ozadja (2 s) + odštevanje 3-2-1, nato snemanje
   await page.keyboard.press("r");
@@ -93,6 +101,19 @@ test("studio: 6 odsekov, ponovitev, zaprt zavihek, objava in glasnost", async ({
   await expect(page2.getByTestId("take-tezava-2")).toBeVisible({ timeout: 20000 });
   await expect(page2.getByLabel("Posnetek 2 odseka Težava")).toBeChecked();
 
+  // Studijski zvok: predogled da izvirnik in obdelan posnetek; brez njega samo enega
+  await expect(page2.getByLabel("Studijski zvok", { exact: true })).toBeChecked();
+  await page2.getByRole("button", { name: "Predogled celote" }).click();
+  const before = page2.getByLabel("Prej (izvirni posnetek)");
+  const after = page2.getByLabel("Potem (studijski zvok)");
+  await expect(after).toBeVisible({ timeout: 90_000 });
+  await expect(before).toBeVisible();
+  await page2.getByLabel("Studijski zvok", { exact: true }).uncheck();
+  await expect(after).toBeHidden();
+  await page2.getByRole("button", { name: "Predogled celote" }).click();
+  await expect(page2.getByLabel("Predogled", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page2.getByLabel("Studijski zvok", { exact: true }).check();
+
   // Objava
   await page2.getByLabel("Pripovedovalec").selectOption("Maja");
   await page2.getByRole("button", { name: "Objavi v knjižnico" }).click();
@@ -136,4 +157,12 @@ test("studio: 6 odsekov, ponovitev, zaprt zavihek, objava in glasnost", async ({
     },
   );
   expect(info.trim()).toMatch(/^1,6\d{4}$/);
+
+  // Že objavljena pravljica: zamenja se samo zvok
+  await page2.getByRole("link", { name: "Izboljšaj zvok" }).click();
+  await expect(page2).toHaveURL(/\/objava$/);
+  await expect(page2.getByRole("link", { name: /Ponovi odsek/ })).toHaveCount(0);
+  page2.once("dialog", (d) => void d.accept());
+  await page2.getByRole("button", { name: "Zamenjaj zvok v knjižnici" }).click();
+  await expect(page2).toHaveURL(new RegExp(`/admin/pravljice/${id}$`), { timeout: 60000 });
 });

@@ -132,10 +132,10 @@ export class RecorderEngine {
     });
   }
 
-  async play(samples: Float32Array) {
+  async play(samples: Float32Array, sampleRate = this.sampleRate) {
     this.stopPlayback();
     if (!this.ctx || !samples.length) return;
-    const buf = this.ctx.createBuffer(1, samples.length, this.sampleRate);
+    const buf = this.ctx.createBuffer(1, samples.length, sampleRate);
     buf.copyToChannel(new Float32Array(samples), 0);
     const src = this.ctx.createBufferSource();
     src.buffer = buf;

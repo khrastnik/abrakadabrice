@@ -133,6 +133,26 @@ describe("studio", () => {
     ).rejects.toThrow(/pilot/i);
   });
 
+  it("objavljeni epizodi zamenja zvok; številka in datum objave ostaneta", async () => {
+    const id = await approvedEpisode();
+    await recordAll(id);
+    const first = await publishEpisode(deps(), id, {
+      audio: mp3(),
+      narrator: "Maja",
+      durationS: 280,
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    const audio = new Uint8Array([0xff, 0xfb, 9]).buffer;
+    const again = await publishEpisode(deps(), id, { audio, narrator: "Maja", durationS: 281 });
+    expect(again).toMatchObject({
+      status: "published",
+      number: first.number,
+      publishedAt: first.publishedAt,
+      durationS: 281,
+    });
+    expect((await storage.download("episode-audio", again.audioPath!))!.data.byteLength).toBe(3);
+  });
+
   it("objava zahteva posnete vse odseke in pripovedovalca", async () => {
     const id = await approvedEpisode();
     await recordTake(deps(), id, { sectionKey: "uvod", audio: mp3(), durationS: 30, peakDb: -3 });
