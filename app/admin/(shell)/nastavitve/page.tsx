@@ -9,10 +9,15 @@ export default async function Nastavitve() {
   const settings = await ctx.repo.settings.get();
   const { env } = ctx;
   let template: TemplateInfo | null = null;
+  let connected: boolean | null = null;
   let templateError: string | null = null;
   if (env.whatsappTemplates) {
     try {
-      template = await templateApi(env.whatsappTemplates).status();
+      const api = templateApi(env.whatsappTemplates);
+      [template, connected] = await Promise.all([
+        api.status(),
+        env.whatsappAppId ? api.connected(env.whatsappAppId) : null,
+      ]);
     } catch (e) {
       templateError = (e as Error).message;
     }
@@ -42,6 +47,7 @@ export default async function Nastavitve() {
       <WhatsAppCard
         configured={Boolean(env.whatsappTemplates)}
         sending={Boolean(env.whatsapp)}
+        connected={connected}
         template={template}
         error={templateError}
       />

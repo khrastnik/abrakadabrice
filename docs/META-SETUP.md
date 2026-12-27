@@ -47,6 +47,7 @@ Neobjavljeni aplikaciji Meta ne pošilja pravih sporočil, tudi lastnikovih ne. 
 | C1 | AGENT | Ustvari naključni `WHATSAPP_VERIFY_TOKEN`, ga vpiše v Vercel (API) in sproži redeploy. Vrednost ti pokaže samo enkrat, za korak C2. |
 | C2 | SKUPAJ | **WhatsApp → Configuration → Webhook → Edit**: agent vpiše Callback URL `https://abrakadabrice.vercel.app/api/webhooks/whatsapp`, **TI** prilepiš verify token iz C1, agent klikne **Verify and save** (✋). Meta pokliče GET; strežnik vrne challenge. |
 | C3 | AGENT ✋ | **Webhook fields → messages → Subscribe**. |
+| C3a | AGENT ✋ | Admin **Nastavitve → WhatsApp → Vklopi prejem sporočil** (poveže WABA z aplikacijo, `subscribed_apps`). Brez tega Meta sporočil ne pošlje na webhook, čeprav je potrjen. |
 | C5 | SKUPAJ | Pred C4: **App settings → Basic → Privacy policy URL** = `https://abrakadabrice.vercel.app/zasebnost` (stran mora biti na produkciji), nato **Publish** ✋. |
 | C4 | AGENT | Preizkus: s svojega WhatsAppa pošlješ testni številki »Živjo Abrakadabrica« → agent v adminu Družine preveri, da je prišlo (podpis preverjen, starš ustvarjen). |
 

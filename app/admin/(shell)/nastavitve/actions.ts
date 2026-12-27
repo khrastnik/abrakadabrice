@@ -49,6 +49,22 @@ export async function saveSettings(_: SettingsState, form: FormData): Promise<Se
 
 export type TemplateState = { template?: TemplateInfo; error?: string };
 
+export type ConnectState = { connected?: boolean; error?: string };
+
+/** Poveže račun WhatsApp z aplikacijo, da Meta prejeta sporočila pošilja na naš webhook. */
+export async function connectWhatsApp(): Promise<ConnectState> {
+  const { env } = await getAdminCtx();
+  if (!env.whatsappTemplates) {
+    return { error: "Manjka WHATSAPP_ACCESS_TOKEN ali WHATSAPP_WABA_ID." };
+  }
+  try {
+    await templateApi(env.whatsappTemplates).connect();
+    return { connected: true };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
 /** Odda večerno predlogo Meti v odobritev. */
 export async function submitTemplate(): Promise<TemplateState> {
   const { env } = await getAdminCtx();

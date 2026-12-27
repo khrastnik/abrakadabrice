@@ -14,8 +14,9 @@ type Row = {
   category: string;
   rejected_reason?: string;
 };
-type Response_ = Partial<Row> & {
-  data?: Row[];
+type Response_<T = Row> = Partial<Row> & {
+  data?: T[];
+  success?: boolean;
   error?: { code?: number; message?: string; error_user_msg?: string };
 };
 
@@ -25,10 +26,18 @@ const toInfo = (r: Partial<Row>): TemplateInfo => ({
   rejectedReason: r.rejected_reason && r.rejected_reason !== "NONE" ? r.rejected_reason : null,
 });
 
-/** Večerna predloga pri Meti: stanje in oddaja v odobritev (Graph API, META-SETUP del E). */
+/** Vrstica iz `subscribed_apps`: aplikacija, ki prejema dogodke računa WhatsApp. */
+type SubscribedApp = { whatsapp_business_api_data?: { id?: string } };
+
+/**
+ * Račun WhatsApp Business (WABA) pri Meti: večerna predloga (stanje, oddaja) in povezava računa
+ * z aplikacijo. Brez povezave Meta sporočil ne pošlje na webhook, čeprav je ta potrjen in
+ * naročen na `messages` (META-SETUP C3).
+ */
 export function templateApi(o: { accessToken: string; wabaId: string; fetch?: typeof fetch }) {
   const base = `${GRAPH_URL}/${o.wabaId}/message_templates`;
-  async function call(url: string, body?: unknown): Promise<Response_> {
+  const apps = `${GRAPH_URL}/${o.wabaId}/subscribed_apps`;
+  async function call<T = Row>(url: string, body?: unknown): Promise<Response_<T>> {
     const res = await (o.fetch ?? fetch)(url, {
       method: body ? "POST" : "GET",
       headers: { authorization: `Bearer ${o.accessToken}`, "content-type": "application/json" },
@@ -36,7 +45,7 @@ export function templateApi(o: { accessToken: string; wabaId: string; fetch?: ty
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
-    const json = (await res.json().catch(() => ({}))) as Response_;
+    const json = (await res.json().catch(() => ({}))) as Response_<T>;
     if (!res.ok || json.error) {
       const e = json.error;
       throw new Error(
@@ -57,6 +66,16 @@ export function templateApi(o: { accessToken: string; wabaId: string; fetch?: ty
     },
     async submit(siteUrl: string): Promise<TemplateInfo> {
       return toInfo(await call(base, eveningTemplateDefinition(siteUrl)));
+    },
+    /** Ali Meta sporočila tega računa pošilja aplikaciji `appId`. */
+    async connected(appId: string): Promise<boolean> {
+      const r = await call<SubscribedApp>(apps);
+      return Boolean(r.data?.some((a) => a.whatsapp_business_api_data?.id === appId));
+    },
+    /** Poveže račun z aplikacijo, ki ji pripada žeton. */
+    async connect(): Promise<void> {
+      const r = await call(apps, {});
+      if (!r.success) throw new Error("Meta povezave ni potrdila.");
     },
   };
 }

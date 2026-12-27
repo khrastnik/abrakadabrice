@@ -40,6 +40,7 @@ const schema = z.object({
   WHATSAPP_VERIFY_TOKEN: optionalString,
   WHATSAPP_ACCESS_TOKEN: optionalString,
   WHATSAPP_WABA_ID: optionalString,
+  WHATSAPP_APP_ID: optionalString,
   WHATSAPP_PHONE_NUMBER_ID: optionalString,
   WHATSAPP_TEST_RECIPIENT: optionalString,
   ABK_SEED_DEMO: optionalString,
@@ -68,6 +69,8 @@ export type AppEnv = {
   whatsappAppSecret?: string;
   /** Žeton, ki ga vpišeš v Meta pri prijavi webhooka (GET preverjanje). */
   whatsappVerifyToken?: string;
+  /** Javni ID aplikacije pri Meti; z njim admin preveri, ali aplikacija prejema sporočila. */
+  whatsappAppId?: string;
   /** Upravljanje predlog pri Meti (admin → Nastavitve). */
   whatsappTemplates?: { accessToken: string; wabaId: string };
   /** Pravo pošiljanje; brez vseh treh vrednosti ostane simulacija. Pred fazo 9 samo na testRecipient. */
@@ -113,6 +116,7 @@ export function parseEnv(source: Record<string, string | undefined>): AppEnv {
     cronSecret: e.CRON_SECRET,
     whatsappAppSecret: e.WHATSAPP_APP_SECRET,
     whatsappVerifyToken: e.WHATSAPP_VERIFY_TOKEN,
+    whatsappAppId: e.WHATSAPP_APP_ID,
     whatsappTemplates:
       e.WHATSAPP_ACCESS_TOKEN && e.WHATSAPP_WABA_ID
         ? { accessToken: e.WHATSAPP_ACCESS_TOKEN, wabaId: e.WHATSAPP_WABA_ID }
