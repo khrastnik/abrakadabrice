@@ -228,7 +228,7 @@ describe("večerno obvestilo", () => {
       {
         title: "Lahko noč, Zala! 🌙",
         body: "Nova pravljica te že čaka: »Šepetajoči gozd 2«",
-        url: `/poslusaj?otrok=${child}`,
+        url: `/app?child=${child}`,
       },
     ]);
   });

@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   return new Response(null, {
     status: 303,
     headers: {
-      location: "/poslusaj",
+      location: "/app",
       "referrer-policy": "no-referrer",
       "x-robots-tag": "noindex",
       "cache-control": "no-store",

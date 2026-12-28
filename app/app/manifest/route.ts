@@ -8,13 +8,13 @@ export function GET(request: Request) {
   const valid = readWebKey(key);
   return Response.json(
     {
-      id: "/poslusaj",
+      id: "/app",
       name: "Abrakadabrica",
       short_name: "Abrakadabrica",
       description: "Vsak večer nova pravljica za lahko noč.",
       lang: "sl",
-      start_url: valid ? `/poslusaj/odpri?k=${encodeURIComponent(key!)}` : "/poslusaj",
-      scope: "/poslusaj",
+      start_url: valid ? `/app/open?k=${encodeURIComponent(key!)}` : "/app",
+      scope: "/app",
       display: "standalone",
       background_color: "#1f1a55",
       theme_color: "#1f1a55",

@@ -17,7 +17,7 @@ import { StartLink, StickyStart } from "./start";
 /** Pot za starše brez WhatsAppa. */
 const WebLink = () => (
   <p className="lp-web">
-    Brez WhatsAppa? <a href="/poslusaj">Poslušaj v brskalniku</a>
+    Brez WhatsAppa? <a href="/app">Poslušaj v brskalniku</a>
   </p>
 );
 
@@ -262,8 +262,8 @@ export default async function Landing() {
           <details>
             <summary>Nimam WhatsAppa ali ga ne želim uporabljati.</summary>
             <p>
-              Pravljice lahko <a href="/poslusaj">poslušaš v brskalniku</a>. Vklopiš obvestila in
-              vsak večer izveš, da te čaka nova.
+              Pravljice lahko <a href="/app">poslušaš v brskalniku</a>. Vklopiš obvestila in vsak
+              večer izveš, da te čaka nova.
             </p>
           </details>
           <details>

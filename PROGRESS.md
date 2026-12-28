@@ -16,7 +16,7 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 
 ## Spletna aplikacija brez WhatsAppa ✅ (2026-12-28)
 
-- `/poslusaj`: en tap do pravljice, ena na dan, večerno obvestilo Web Push, ikona na iPhonu, nastavitve, izbris (PRD »Spletna aplikacija brez WhatsAppa«, DECISIONS #45–46).
+- `/app`: en tap do pravljice, ena na dan, večerno obvestilo Web Push, ikona na iPhonu, nastavitve, izbris (PRD »Spletna aplikacija brez WhatsAppa«, DECISIONS #45–46).
 - Testi: 19 unit (`tests/unit/web.test.ts`), 2 za migracijo, 4 e2e (`tests/e2e/web-app.spec.ts`, potisna storitev je v testu nadomeščena).
 - **Na produkciji od 28. 12. 2026** (PR 12), migracija `web_app` uveljavljena. Novih spremenljivk okolja ni, potreben je obstoječi `ABK_CHAT_SECRET`.
 - Nepreizkušeno: pravo obvestilo na Androidu in iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).

@@ -22,11 +22,11 @@ export function pushNeeds(): "ask" | "granted" | "denied" | "iphone" | "unsuppor
 const keyBytes = (key: string) =>
   Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-const registration = () => navigator.serviceWorker.getRegistration("/poslusaj");
+const registration = () => navigator.serviceWorker.getRegistration("/app");
 
 /** Obstoječa ali nova naročnina; ob zamenjanem ključu strežnika naredi novo. */
 export async function subscribeDevice(serverKey: string): Promise<PushSubscription> {
-  await navigator.serviceWorker.register("/sw.js", { scope: "/poslusaj" });
+  await navigator.serviceWorker.register("/sw.js", { scope: "/app" });
   const { pushManager } = await navigator.serviceWorker.ready;
   const options = { userVisibleOnly: true, applicationServerKey: keyBytes(serverKey) };
   try {

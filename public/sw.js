@@ -1,4 +1,4 @@
-// Večerno obvestilo spletne aplikacije /poslusaj. Strani in zvoka ne shranjuje.
+// Večerno obvestilo spletne aplikacije /app. Strani in zvoka ne shranjuje.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
@@ -16,7 +16,7 @@ self.addEventListener("push", (e) => {
       badge: "/icons/badge-96.png",
       lang: "sl",
       tag: "pravljica",
-      data: { url: d.url || "/poslusaj" },
+      data: { url: d.url || "/app" },
     }),
   );
 });
@@ -27,7 +27,7 @@ self.addEventListener("notificationclick", (e) => {
   e.waitUntil(
     (async () => {
       const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      const app = open.find((c) => new URL(c.url).pathname === "/poslusaj");
+      const app = open.find((c) => new URL(c.url).pathname === "/app");
       if (app) {
         try {
           await app.focus();

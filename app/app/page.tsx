@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Poslušaj v brskalniku · Abrakadabrica",
     description: "Vsak večer nova pravljica za lahko noč. Pet minut, posneto z živim glasom.",
-    manifest: `/poslusaj/manifest${id ? `?k=${encodeURIComponent(webKey(id))}` : ""}`,
+    manifest: `/app/manifest${id ? `?k=${encodeURIComponent(webKey(id))}` : ""}`,
     appleWebApp: { capable: true, title: "Abrakadabrica", statusBarStyle: "default" },
     icons: { apple: "/icons/app-180.png" },
   };
@@ -37,7 +37,7 @@ async function load(): Promise<Initial | null> {
       repo.settings.get(),
       // Brez ključa delujejo pravljice naprej, le obvestil ni mogoče vklopiti.
       push.publicKey().catch((e) => {
-        console.error("poslusaj: ključ za obvestila", e);
+        console.error("app: ključ za obvestila", e);
         return "";
       }),
     ]);
@@ -48,7 +48,7 @@ async function load(): Promise<Initial | null> {
       pushKey,
     };
   } catch (e) {
-    console.error("poslusaj", e);
+    console.error("app", e);
     return null;
   }
 }
@@ -56,9 +56,9 @@ async function load(): Promise<Initial | null> {
 export default async function WebPage({
   searchParams,
 }: {
-  searchParams: Promise<{ otrok?: string | string[]; korak?: string | string[] }>;
+  searchParams: Promise<{ child?: string | string[]; step?: string | string[] }>;
 }) {
-  const [initial, { otrok, korak }] = await Promise.all([load(), searchParams]);
+  const [initial, { child, step }] = await Promise.all([load(), searchParams]);
   return (
     <main className="np webapp">
       {initial ? (
@@ -67,14 +67,14 @@ export default async function WebPage({
           start={initial.start}
           defaultTime={initial.time}
           pushKey={initial.pushKey}
-          openChild={typeof otrok === "string" ? otrok : null}
-          openIphone={korak === "ikona"}
+          openChild={typeof child === "string" ? child : null}
+          openIphone={step === "icon"}
         />
       ) : (
         <div className="w-plain">
           <h1>Pravljica se je malo zataknila</h1>
           <p className="w-lead">Počakaj trenutek in osveži stran.</p>
-          <a className="w-pill" href="/poslusaj">
+          <a className="w-pill" href="/app">
             Poskusi znova
           </a>
         </div>
