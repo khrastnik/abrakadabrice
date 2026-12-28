@@ -101,6 +101,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Studijski zvok (27. 12., DECISIONS #44):** predogled, objava in preizkus mikrofona odstranijo odmev in šum ter uravnajo glas, vse v brskalniku; predogled ima Prej in Potem, obdelavo lahko izklopiš, objavljeni pravljici lahko zamenjaš zvok (»Izboljšaj zvok«). Testi: 126 unit, 29 e2e. Preizkušeno na angleškem govoru v simulirani sobi, z lastnikovim glasom in mikrofonom še ne. Priprava 2,3 min zvoka je v testnem okolju trajala 44 s; prvič se prenese model (stisnjen ~13 MB).
 
+**Studijski zvok, drugi model (28. 12., DECISIONS #50):** lastnik je v prvi različici še slišal šum in »tunel«. Nov model je na njegovem posnetku boljši od izvirnika in od prve različice; ocena na izsečku 18 s, ne poslušanje. E2E uporablja model, ki zvok samo prepusti (`tests/fixtures/identity.onnx`), zato pravega modela ne preverja.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |

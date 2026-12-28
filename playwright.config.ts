@@ -68,6 +68,10 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
       ANTHROPIC_API_KEY: "",
       OPENAI_API_KEY: "",
+      // Model, ki zvok samo prepusti: testi ne prenašajo pravega (36 MB) z interneta.
+      NEXT_PUBLIC_STUDIO_MODEL_URL: `http://localhost:${PORT}/test-model.onnx`,
+      NEXT_PUBLIC_STUDIO_MODEL_SHA256:
+        "2588f3db7f1b7205f2ead9f9fd71b604308e656913ccd6e42a8c57042ed8e3f1",
     },
   },
 });
