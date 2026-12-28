@@ -27,7 +27,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("delete") }),
 ]);
 
-/** Spletna aplikacija /poslusaj: eno dejanje starša, odgovor je novo stanje. */
+/** Spletna aplikacija /app: eno dejanje starša, odgovor je novo stanje. */
 export async function POST(request: Request) {
   try {
     const body = Body.parse(await request.json());

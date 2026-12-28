@@ -19,16 +19,16 @@ export function eveningPush(waiting: { id: string; name: string | null; title: s
     return {
       title: `${hello(c.name)} 🌙`,
       body: `Nova pravljica te že čaka: »${c.title}«`,
-      url: `/poslusaj?otrok=${c.id}`,
+      url: `/app?child=${c.id}`,
     };
   }
   const names = waiting.map((c) => c.name);
   const all = names.every(Boolean) ? `, ${names.slice(0, -1).join(", ")} in ${names.at(-1)}` : "";
-  return { title: `Lahko noč${all}! 🌙`, body: "Nove pravljice že čakajo.", url: "/poslusaj" };
+  return { title: `Lahko noč${all}! 🌙`, body: "Nove pravljice že čakajo.", url: "/app" };
 }
 
 export const welcomePush = (when: string, time: string) => ({
   title: "Obvestila so vklopljena 🌙",
   body: `Tako te obvestim ${when} ob ${time}.`,
-  url: "/poslusaj",
+  url: "/app",
 });

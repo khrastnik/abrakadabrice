@@ -33,7 +33,7 @@ Ključne značilnosti:
 | Faza 7 – pogovorni avtomat, webhook, simulator | ✅ | `src/modules/families/engine.ts`, `app/api/webhooks/whatsapp` |
 | Simuliran WhatsApp (`/chat`) | 🟡 | nadomešča pravi WhatsApp do faze 9 |
 | Pravi WhatsApp Cloud API odjemalec, okno 24 ur, predloga | 🟡 zgrajeno, s pravo Meto še nepreizkušeno | `src/infrastructure/whatsapp/*`, `scripts/whatsapp-template.ts` |
-| Spletna aplikacija `/poslusaj` za starše brez WhatsAppa, obvestila Web Push | ✅ (na pravih telefonih še nepreizkušeno) | `app/poslusaj/*`, `src/modules/web/*` |
+| Spletna aplikacija `/app` za starše brez WhatsAppa, obvestila Web Push | ✅ (na pravih telefonih še nepreizkušeno) | `app/app/*`, `src/modules/web/*` |
 | Faza 8 – monitoring (Sentry, PostHog), izvoz in izbris po GDPR, pravne strani | ⏳ (zgrajena samo `/zasebnost`) | `app/zasebnost` |
 | Faza 9 – Meta go-live | ⏳ | `docs/META-SETUP.md` |
 | Plačila (Stripe, trial, naročnina) | ⏳ | po beti |
@@ -422,7 +422,7 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 ## Spletna aplikacija brez WhatsAppa ✅
 
-`/poslusaj` je druga pot za starše, ki WhatsAppa nimajo ali ga ne želijo uporabljati. Brez prijave, številke in vprašanj. WhatsApp ostane glavna pot in se ne spremeni; starš uporablja enega od njiju, profila nista povezana.
+`/app` je druga pot za starše, ki WhatsAppa nimajo ali ga ne želijo uporabljati. Brez prijave, številke in vprašanj. WhatsApp ostane glavna pot in se ne spremeni; starš uporablja enega od njiju, profila nista povezana.
 
 **Začetek:** en tap na »Poslušaj prvo pravljico« (ali na svet) je privolitev (`consent_logs`, `web-v1`) in hkrati začne predvajanje. Svet in ura sta privzeta. Starš dobi `source = web` in nima številke.
 
@@ -446,7 +446,7 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 `/landing` (na `/` preusmeritev). Cilj je en: odpreti WhatsApp s pripravljenim pozdravom (splošni gumb ali gumb posameznega sveta z `Začni: {svet}`). Videz „slikanica za lahko noč“: nočno nebo, speča luna in liki treh svetov na griču; pisavi Baloo 2 in Nunito (iz paketa, ne Google Fonts). Najprej telefon.
 
-Vsebina: obljuba in gumb „Začni v WhatsAppu“ z oznakami (brezplačno v beti, brez aplikacije, 3–7 let) · Izberi svet (3 kartice) · Tako preprosto je (3 koraki) · Takole izgleda večer · Za mirno glavo (posnamemo sami, skoraj nič podatkov, brez zaslona za otroka) · 5 vprašanj staršev · zaključni gumb in noga. Pod glavnim in zaključnim gumbom ter v vprašanjih je povezava »Brez WhatsAppa? Poslušaj v brskalniku« na `/poslusaj`. Brez omembe AI.
+Vsebina: obljuba in gumb „Začni v WhatsAppu“ z oznakami (brezplačno v beti, brez aplikacije, 3–7 let) · Izberi svet (3 kartice) · Tako preprosto je (3 koraki) · Takole izgleda večer · Za mirno glavo (posnamemo sami, skoraj nič podatkov, brez zaslona za otroka) · 5 vprašanj staršev · zaključni gumb in noga. Pod glavnim in zaključnim gumbom ter v vprašanjih je povezava »Brez WhatsAppa? Poslušaj v brskalniku« na `/app`. Brez omembe AI.
 
 Vnosa številke ni. Na telefonu gumb odpre `wa.me/<številka>` z napisanim pozdravom in ostane pri roki med branjem; na računalniku in tablici prvi zaslon pokaže QR kodo z isto povezavo, gumb sveta pa kodo za ta svet. Številka je v `WHATSAPP_PUBLIC_NUMBER` (privzeto Metina testna). Politika zasebnosti je na `/zasebnost` (pravni pregled še ni opravljen). ⏳ Domena `abrakadabrica.si`, `/pogoji`.
 

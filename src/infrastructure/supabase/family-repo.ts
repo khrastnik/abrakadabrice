@@ -579,7 +579,11 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
             .from("server_keys")
             .upsert({ name, value: make() }, { onConflict: "name", ignoreDuplicates: true }),
         );
-        return (await read())!.value as T;
+        // Drugačna poizvedba kot zgoraj: React med izrisom strani enak GET vrne iz pomnilnika.
+        const row: Row = check(
+          await db.from("server_keys").select("name, value").eq("name", name).single(),
+        );
+        return row.value as T;
       },
     },
   };

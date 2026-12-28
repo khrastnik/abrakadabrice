@@ -16,7 +16,7 @@ export async function GET(
     const { deps, env, storage } = await getSystemCtx();
     const episode = await webEpisode(deps, await getWebParent(deps, await getWebParentId()), {
       episodeId,
-      childId: new URL(request.url).searchParams.get("otrok"),
+      childId: new URL(request.url).searchParams.get("child"),
     });
     if (!episode?.audioPath)
       return NextResponse.json({ error: "Pravljica ni na voljo" }, { status: 404 });

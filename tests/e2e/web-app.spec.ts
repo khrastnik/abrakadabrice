@@ -33,7 +33,7 @@ const toast = (page: Page) => page.getByRole("status");
 
 /** Prvi tap in poslušanje do konca (vzorčne epizode trajajo 3 sekunde). */
 async function firstStory(page: Page) {
-  await page.goto("/poslusaj");
+  await page.goto("/app");
   await page.getByRole("button", { name: "Poslušaj prvo pravljico" }).click();
   await expect(page.getByRole("button", { name: "Pavza" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Lahko noč, malček/ })).toBeVisible();
@@ -51,7 +51,7 @@ test("en tap do pravljice, vklop obvestil, nastavitve in izbris", async ({ page 
 
   await page.goto("/landing");
   await page.getByRole("link", { name: "Poslušaj v brskalniku" }).first().click();
-  await expect(page).toHaveURL(/\/poslusaj$/);
+  await expect(page).toHaveURL(/\/app$/);
   await expect(page.locator("body")).not.toContainText(/\bAI\b/);
   await expect(page.locator("input")).toHaveCount(0);
 
@@ -129,7 +129,7 @@ test("zavrnjena obvestila dobijo navodila, »Ne zdaj« ne nadleguje", async ({ p
 
 test("obvestilo odpre pravljico otroka, tuji ključ in tuj zvok ne", async ({ page, context }) => {
   await stubPush(page, "granted");
-  await page.goto("/poslusaj");
+  await page.goto("/app");
   const first = await page.evaluate(async () => {
     const r = await fetch("/api/web", {
       method: "POST",
@@ -139,7 +139,7 @@ test("obvestilo odpre pravljico otroka, tuji ključ in tuj zvok ne", async ({ pa
     return (await r.json()).state;
   });
   const child = first.children[0];
-  await page.goto(`/poslusaj?otrok=${child.id}`);
+  await page.goto(`/app?child=${child.id}`);
   await expect(heading(page, child.today.title)).toBeVisible();
   await page.getByRole("button", { name: "Predvajaj" }).click();
   await expect(page.getByRole("button", { name: "Pavza" })).toBeVisible();
@@ -147,12 +147,12 @@ test("obvestilo odpre pravljico otroka, tuji ključ in tuj zvok ne", async ({ pa
   // Ikona na začetnem zaslonu nima piškotkov, prepozna jo osebni naslov
   const manifest = await page.locator('link[rel="manifest"]').getAttribute("href");
   const { start_url, display, scope } = await (await page.request.get(manifest!)).json();
-  expect({ display, scope }).toEqual({ display: "standalone", scope: "/poslusaj" });
+  expect({ display, scope }).toEqual({ display: "standalone", scope: "/app" });
   await context.clearCookies();
-  await page.goto("/poslusaj/odpri?k=ponarejen.kljuc");
+  await page.goto("/app/open?k=ponarejen.kljuc");
   await expect(page.getByRole("button", { name: "Poslušaj prvo pravljico" })).toBeVisible();
   await page.goto(start_url);
-  await expect(page).toHaveURL(/\/poslusaj$/);
+  await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole("button", { name: "Nastavitve" })).toBeVisible();
 
   expect((await page.request.get("/api/web/audio/neznana")).status()).toBe(404);
@@ -172,7 +172,7 @@ test.describe("iPhone", () => {
     await expect(heading(page, "Še trije koraki do obvestil")).toBeVisible();
     const manifest = await page.locator('link[rel="manifest"]').getAttribute("href");
     const { start_url } = await (await page.request.get(manifest!)).json();
-    expect(start_url).toMatch(/^\/poslusaj\/odpri\?k=.+/);
+    expect(start_url).toMatch(/^\/app\/open\?k=.+/);
 
     const icon = await (
       await context.browser()!.newContext({

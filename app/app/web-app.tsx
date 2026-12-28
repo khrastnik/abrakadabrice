@@ -115,7 +115,7 @@ export function WebApp({
       if (next) setState(next);
       return next;
     } catch (e) {
-      if (e instanceof Gone) window.location.assign("/poslusaj");
+      if (e instanceof Gone) window.location.assign("/app");
       throw e;
     }
   }, []);
@@ -154,7 +154,7 @@ export function WebApp({
 
       const target = initial.children.findIndex((c) => c.id === openChild);
       const story = initial.children[target]?.today;
-      if (openChild || openIphone) window.history.replaceState(null, "", "/poslusaj");
+      if (openChild || openIphone) window.history.replaceState(null, "", "/app");
       if (target >= 0) setCur(target);
       if (story && story.status !== "done") open(initial.children[target], story, false);
       else if (openIphone && needs === "iphone") go("iphone");
@@ -267,7 +267,7 @@ export function WebApp({
     const needs = pushNeeds();
     if (needs === "iphone") {
       // Poln prenos strani, da ikona dobi osebni začetni naslov iz manifesta.
-      window.location.assign("/poslusaj?korak=ikona");
+      window.location.assign("/app?step=icon");
       return;
     }
     if (needs === "unsupported" || !pushKey) return go("unsupported");
@@ -347,7 +347,7 @@ export function WebApp({
         name={playing.name ?? "malček"}
         recent={[]}
         web={{
-          audioSrc: `/api/web/audio/${story.episodeId}${childId ? `?otrok=${childId}` : ""}`,
+          audioSrc: `/api/web/audio/${story.episodeId}${childId ? `?child=${childId}` : ""}`,
           positionKey: playing.key,
           autoPlay: playing.autoPlay,
           art: <Figure slug={story.worldSlug} />,
@@ -485,7 +485,7 @@ export function WebApp({
             const sub = await currentSubscription().catch(() => null);
             await sub?.unsubscribe().catch(() => {});
             clearLocal();
-            window.location.assign("/poslusaj");
+            window.location.assign("/app");
           }}
         />
       ) : null}
@@ -496,7 +496,7 @@ export function WebApp({
   );
 }
 
-const personalLink = (state: WebState) => `/poslusaj/odpri?k=${encodeURIComponent(state.key)}`;
+const personalLink = (state: WebState) => `/app/open?k=${encodeURIComponent(state.key)}`;
 
 /** Po izbrisu na napravi ne ostane mesto poslušanja ali izbira obvestil. */
 function clearLocal() {
