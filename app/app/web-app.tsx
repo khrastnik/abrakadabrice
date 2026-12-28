@@ -12,6 +12,7 @@ import {
   dropOldRegistrations,
   isIos,
   isStandalone,
+  PushSetupError,
   pushArrival,
   pushNeeds,
   readInvite,
@@ -21,10 +22,10 @@ import {
   writeInvite,
   type Invite,
 } from "./device";
-import { AskView, BlockedView, IphoneView, UnsupportedView } from "./notify-views";
+import { AskView, BlockedView, FailedView, IphoneView, UnsupportedView } from "./notify-views";
 import { Sheets, type SheetName } from "./sheets";
 
-type View = "home" | "settings" | "play" | "ask" | "iphone" | "blocked" | "unsupported";
+type View = "home" | "settings" | "play" | "ask" | "iphone" | "blocked" | "failed" | "unsupported";
 type Playing = {
   story: WebStory;
   childId: string | null;
@@ -97,6 +98,7 @@ export function WebApp({
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   /** Obvestila na tej napravi; null, dokler brskalnik tega ne pove. */
   const [device, setDevice] = useState<{ on: boolean; denied: boolean; invite: Invite } | null>(
     null,
@@ -341,8 +343,20 @@ export function WebApp({
         if (push !== "sent" || !ok)
           say("Potrditveno obvestilo še ni prišlo. Preizkusi ga v nastavitvah pod Obvestila.");
       });
-    } catch {
-      say("Obvestil ni bilo mogoče vklopiti. Poskusi znova.");
+    } catch (e) {
+      const { step, cause } =
+        e instanceof PushSetupError ? e : { step: "server", cause: e as Error };
+      void post({
+        action: "pushProblem",
+        step,
+        name: String(cause.name).slice(0, 60),
+        message: String(cause.message).slice(0, 300),
+      }).catch(() => {});
+      if (step === "server") say(cause.message);
+      else {
+        setProblem(`${step}: ${cause.name}`);
+        go("failed");
+      }
     } finally {
       setBusy(false);
     }
@@ -449,6 +463,8 @@ export function WebApp({
         }}
       />
     );
+  } else if (view === "failed") {
+    body = <FailedView code={problem} busy={busy} onBack={() => go("home")} onRetry={enablePush} />;
   } else if (view === "unsupported") {
     body = <UnsupportedView link={personalLink(state)} say={say} onBack={() => go("home")} />;
   } else if (view === "settings") {

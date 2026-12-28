@@ -28,6 +28,12 @@ const Body = z.discriminatedUnion("action", [
     // Obisk ali zamenjava v ozadju: samo osveži zapis, brez potrditvenega obvestila
     silent: z.boolean().default(false),
   }),
+  z.object({
+    action: z.literal("pushProblem"),
+    step: z.enum(["sw", "subscribe", "server"]),
+    name: z.string().max(60),
+    message: z.string().max(300),
+  }),
   z.object({ action: z.literal("unsubscribe"), endpoint: z.string().max(2000) }),
   z.object({ action: z.literal("feedback"), text: z.string().trim().min(1).max(2000) }),
   z.object({ action: z.literal("delete") }),
@@ -82,6 +88,18 @@ export async function POST(request: Request) {
         }
         break;
       }
+      case "pushProblem":
+        // Vklop pade v brskalniku, zato je to edina sled; brez podatkov o staršu.
+        console.error(
+          "api/web: vklop obvestil ni uspel",
+          JSON.stringify([
+            body.step,
+            body.name,
+            body.message,
+            request.headers.get("user-agent")?.slice(0, 200),
+          ]),
+        );
+        break;
       case "unsubscribe":
         await web.unsubscribeWeb(deps, parent, body.endpoint);
         break;

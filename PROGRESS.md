@@ -20,7 +20,8 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 - Testi: 23 unit (`tests/unit/web.test.ts`), 2 za migracijo, 7 e2e (`tests/e2e/web-app.spec.ts`, `web-push.spec.ts`). Naročnina je v testu nadomeščena, obvestilo pa prejme in prikaže pravi `sw.js`.
 - Zanesljivost obvestil pregledana 28. 12. (DECISIONS #48): poskusno obvestilo, samodejna obnova naročnine, ponovni poskusi.
 - **Na produkciji od 28. 12. 2026** (PR 12), migracija `web_app` uveljavljena. Novih spremenljivk okolja ni, potreben je obstoječi `ABK_CHAT_SECRET`.
-- Nepreizkušeno: pravo obvestilo na Androidu in iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).
+- **Odprto:** 28. 12. ob 13:06 vklop na lastnikovem Androidu (Chrome 159) ni uspel: `sw.js` se je prenesel, zahteve za vpis naprave ni bilo, torej je padlo v brskalniku. Na Windows z isto kodo deluje. Dodani ponovni poskusi in zapis vzroka (DECISIONS #49).
+- Nepreizkušeno: pravo obvestilo na iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).
 
 ## Fake adapterji (manjkajoči ključi)
 
