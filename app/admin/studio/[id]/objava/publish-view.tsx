@@ -9,7 +9,7 @@ import { integratedLoudness } from "@/modules/audio/loudness";
 import { highPass } from "@/modules/audio/filters";
 import { analyzeTake, rateTake, type TakeMetrics } from "@/modules/audio/quality";
 import { encodeMp3 } from "@/modules/audio/mp3";
-import { balanceTone, evenOut } from "@/modules/audio/voice-polish";
+import { evenOut } from "@/modules/audio/voice-polish";
 import { decodeToMono } from "@/ui/studio/recorder-engine";
 import { StudioSound } from "@/ui/studio/studio-sound";
 import { fmtTime } from "@/ui/use-media-recorder";
@@ -98,21 +98,14 @@ export function PublishView(props: {
     );
   };
 
-  /** Odstrani odmev in šum vsakega odseka, nato uravna barvo in glasnost celote. */
+  /** Obnovi glas v vsakem odseku brez šuma in odmeva, nato izenači glasnost stavkov. */
   const master = async (parts: { id: string; key: string; samples: Float32Array }[]) => {
-    const cleaner = (sound.current ??= new StudioSound());
-    let done = 0;
-    const progress = () => setStatus(`Pripravljam studijski zvok … ${done} / ${parts.length}`);
-    progress();
+    const cleaner = (sound.current ??= new StudioSound(setStatus));
+    setStatus("Pripravljam studijski zvok …");
     const cleaned = await Promise.all(
-      parts.map(async (p) => {
-        const samples = await cleaner.clean(p.id, p.samples);
-        done++;
-        progress();
-        return { key: p.key, samples };
-      }),
+      parts.map(async (p) => ({ key: p.key, samples: await cleaner.clean(p.id, p.samples) })),
     );
-    return evenOut(balanceTone(assembleEpisode(cleaned, SR), SR), SR);
+    return evenOut(assembleEpisode(cleaned, SR), SR);
   };
 
   /** Brez studijskega zvoka: samo filter 80 Hz proti ropotu (ventilator, miza). */
@@ -337,7 +330,7 @@ export function PublishView(props: {
           </button>
           <div className="hint" style={{ flexBasis: "100%" }}>
             {studioSound
-              ? "Studijski zvok odstrani šum in odmev prostora ter uravna glas. Obdelava teče v tem brskalniku, izvirni posnetki ostanejo shranjeni."
+              ? "Studijski zvok obnovi glas brez šuma in odmeva prostora. Obdelava teče v tem brskalniku in za celo pravljico traja približno 10 minut; naslednjič je že pripravljena. Izvirni posnetki ostanejo shranjeni."
               : "Brez studijskega zvoka: samo filter proti ropotu in izenačena glasnost."}
             {missing.length ? ` Manjka: ${missing.map((m) => m.label).join(", ")}.` : ""}
           </div>

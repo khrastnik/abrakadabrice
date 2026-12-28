@@ -1,61 +1,104 @@
 "use client";
 
-import type { CleanRequest, CleanResponse } from "./studio-sound.worker";
+import { highPass } from "@/modules/audio/filters";
+import { rebuildVoice, VOICE_RATE } from "@/modules/audio/rebuild-voice";
+import { loadModels, ModelPool } from "./voice-models";
+import { savedVoice, saveVoice } from "./voice-store";
 
 const LOAD_ERROR =
   "Studijskega zvoka ni bilo mogoče pripraviti. Poskusi znova ali izklopi »Studijski zvok«.";
 
-type Waiting = { resolve: (samples: Float32Array) => void; reject: (e: Error) => void };
+type Pools = { read: ModelPool; speak: ModelPool };
 
 /**
- * Studijski zvok: odstrani odmev prostora in šum. Teče v tem brskalniku, posnetek ne gre nikamor.
- * Rezultate hrani po ključu, da predogled in objava ne računata dvakrat.
+ * Studijski zvok: glas brez šuma in odmeva prostora. Teče v tem brskalniku, posnetek ne gre
+ * nikamor. Rezultate hrani po ključu, da predogled in objava ne računata dvakrat.
  */
 export class StudioSound {
-  private worker: Worker | null = null;
-  private waiting = new Map<number, Waiting>();
-  private cache = new Map<string, Promise<Float32Array>>();
-  private nextId = 1;
+  private pools: Promise<Pools> | null = null;
+  private results = new Map<string, Promise<Float32Array>>();
+  private total = 0;
+  private done = 0;
+  private started = 0;
+  private closed = false;
 
-  /** Vzorci morajo biti mono pri 48 kHz. */
-  clean(key: string, samples: Float32Array): Promise<Float32Array> {
-    const known = this.cache.get(key);
+  /** `onStatus` dobi besedilo o napredku. */
+  constructor(private onStatus: (text: string) => void = () => {}) {}
+
+  /** Vzorci morajo biti mono pri 48 kHz. `keep`: rezultat preživi osvežitev strani. */
+  clean(key: string, samples: Float32Array, keep = true): Promise<Float32Array> {
+    const known = this.results.get(key);
     if (known) return known;
-    const job = new Promise<Float32Array>((resolve, reject) => {
-      const worker = (this.worker ??= this.open());
-      const id = this.nextId++;
-      this.waiting.set(id, { resolve, reject });
-      worker.postMessage({ id, samples } satisfies CleanRequest);
+    const job = this.process(key, samples, keep).catch((e) => {
+      this.results.delete(key);
+      if (!this.closed) console.error("Studijski zvok:", e);
+      this.stop();
+      throw new Error(LOAD_ERROR);
     });
-    this.cache.set(key, job);
-    job.catch(() => this.cache.delete(key));
+    this.results.set(key, job);
     return job;
   }
 
   close() {
-    this.worker?.terminate();
-    this.worker = null;
-    this.waiting.clear();
-    this.cache.clear();
+    this.closed = true;
+    this.stop();
+    this.results.clear();
   }
 
-  private open(): Worker {
-    const worker = new Worker(new URL("./studio-sound.worker.ts", import.meta.url));
-    worker.onmessage = (e: MessageEvent<CleanResponse>) => {
-      const w = this.waiting.get(e.data.id);
-      this.waiting.delete(e.data.id);
-      if ("error" in e.data) {
-        console.error("Studijski zvok:", e.data.error);
-        w?.reject(new Error(LOAD_ERROR));
-      } else w?.resolve(e.data.samples);
+  private async process(key: string, samples: Float32Array, keep: boolean) {
+    const saved = keep ? await savedVoice(key, samples.length) : null;
+    if (saved) return saved;
+    this.total += samples.length;
+    const { read, speak } = await (this.pools ??= this.open());
+    this.started ||= performance.now();
+    this.report();
+    const out = await rebuildVoice(
+      highPass(samples, VOICE_RATE, 80),
+      { read: (x, n) => read.run(x, n), speak: (x, n) => speak.run(x, n) },
+      (n) => {
+        this.done += n;
+        this.report();
+      },
+    );
+    if (keep) await saveVoice(key, out);
+    return out;
+  }
+
+  private async open(): Promise<Pools> {
+    const [read, speak] = await loadModels((percent) =>
+      this.onStatus(`Prenašam model za studijski zvok (samo prvič) … ${percent} %`),
+    );
+    if (this.closed) throw new Error("Studijski zvok je zaprt");
+    // Vsaka nit ima svojo kopijo modela, zato jih je na šibkejšem računalniku manj.
+    const cores = navigator.hardwareConcurrency || 4;
+    const memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
+    const threads = Math.min(memory < 8 ? 2 : 6, Math.max(1, Math.floor(cores / 2) - 1));
+    return {
+      read: new ModelPool(read, threads >= 5 ? 2 : 1),
+      speak: new ModelPool(speak, threads),
     };
-    worker.onerror = (e) => {
-      console.error("Studijski zvok:", e.message);
-      worker.terminate();
-      if (this.worker === worker) this.worker = null;
-      for (const w of this.waiting.values()) w.reject(new Error(LOAD_ERROR));
-      this.waiting.clear();
-    };
-    return worker;
+  }
+
+  private report() {
+    const part = this.done / this.total;
+    const elapsed = performance.now() - this.started;
+    // Prvi kosi so vsi hkrati v delu, zato je ocena smiselna šele po desetini.
+    const left = part >= 0.1 && part < 1 ? Math.ceil((elapsed * (1 / part - 1)) / 60_000) : 0;
+    const eta = left ? `, še približno ${left} min` : "";
+    this.onStatus(`Pripravljam studijski zvok … ${Math.floor(100 * part)} %${eta}`);
+  }
+
+  private stop() {
+    void this.pools?.then(
+      (p) => {
+        p.read.close();
+        p.speak.close();
+      },
+      () => {},
+    );
+    this.pools = null;
+    this.total = 0;
+    this.done = 0;
+    this.started = 0;
   }
 }
