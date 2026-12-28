@@ -114,7 +114,12 @@ export interface FamilyRepo {
   notices: {
     get(parentId: string, date: string): Promise<WebNotice | null>;
     /** Zasede dan; false, če je že zaseden (vzporeden zagon). */
-    claim(parentId: string, date: string, status: "sending" | "skipped"): Promise<boolean>;
+    claim(
+      parentId: string,
+      date: string,
+      status: "sending" | "skipped",
+      nextAttemptAt?: string,
+    ): Promise<boolean>;
     update(
       parentId: string,
       date: string,

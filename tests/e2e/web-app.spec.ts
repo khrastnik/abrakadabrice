@@ -108,6 +108,99 @@ test("en tap do pravljice, vklop obvestil, nastavitve in izbris", async ({ page 
   expect(errors).toEqual([]);
 });
 
+/** Potisna storitev v testu: obvestilo preda pravemu sw.js prek razvijalskega vmesnika. */
+async function pushService(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const ids: { id: string; scope: string }[] = [];
+  cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => {
+    for (const r of e.registrations)
+      if (!r.isDeleted) ids.push({ id: r.registrationId, scope: new URL(r.scopeURL).pathname });
+  });
+  await cdp.send("ServiceWorker.enable");
+  return async (data: object) => {
+    await expect.poll(() => ids.some((r) => r.scope === "/app")).toBe(true);
+    await cdp.send("ServiceWorker.deliverPushMessage", {
+      origin: new URL(page.url()).origin,
+      registrationId: ids.findLast((r) => r.scope === "/app")!.id,
+      data: JSON.stringify(data),
+    });
+  };
+}
+const shown = (page: Page) =>
+  page.evaluate(async () => {
+    const r = await navigator.serviceWorker.getRegistration("/app");
+    return ((await r?.getNotifications()) ?? []).map((n) => ({
+      title: n.title,
+      body: n.body,
+      renotify: (n as unknown as { renotify: boolean }).renotify,
+      url: n.data.url,
+    }));
+  });
+
+test("obvestilo pride do naprave, poskusno to potrdi", async ({ page, context }) => {
+  await context.grantPermissions(["notifications"]);
+  await stubPush(page, "granted");
+  await firstStory(page);
+  const deliver = await pushService(page);
+  await page.getByRole("button", { name: "Vklopi obvestila" }).click();
+  await expect(toast(page)).toContainText("Obvestila so vklopljena");
+  await deliver({ title: "Obvestila so vklopljena 🌙", body: "Tako.", url: "/app" });
+  await expect.poll(() => shown(page)).toHaveLength(1);
+
+  // Večerno zamenja prejšnje in vseeno zazvoni
+  await deliver({ title: "Lahko noč, malček! 🌙", body: "Nova pravljica", url: "/app?child=x" });
+  await expect
+    .poll(() => shown(page))
+    .toEqual([
+      {
+        title: "Lahko noč, malček! 🌙",
+        body: "Nova pravljica",
+        renotify: true,
+        url: "/app?child=x",
+      },
+    ]);
+
+  await page.getByRole("button", { name: "Nastavitve" }).click();
+  await page.getByRole("button", { name: /^Obvestila/ }).click();
+  const answered = page.waitForResponse("**/api/web");
+  await page.getByRole("button", { name: "Pošlji poskusno obvestilo" }).click();
+  expect((await (await answered).json()).push).toBe("sent");
+  await deliver({ title: "Obvestila so vklopljena 🌙", body: "Tako.", url: "/app" });
+  await expect(page.getByText("Obvestilo je prišlo na to napravo.")).toBeVisible();
+});
+
+test("izgubljena naročnina se ob obisku sama obnovi, stari naslov se odjavi", async ({ page }) => {
+  await stubPush(page, "granted");
+  await firstStory(page);
+  await page.getByRole("button", { name: "Vklopi obvestila" }).click();
+  await expect(toast(page)).toContainText("Obvestila so vklopljena");
+
+  await page.evaluate(async () => {
+    localStorage.removeItem("t-sub");
+    await navigator.serviceWorker.register("/sw.js", { scope: "/poslusaj" });
+  });
+  const saved = page.waitForResponse(
+    async (r) => r.url().endsWith("/api/web") && (await r.json()).push === "new",
+  );
+  await page.reload();
+  await saved;
+  await expect(page.getByText(/Obvestim te ob/)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await navigator.serviceWorker.getRegistrations()).map((r) => new URL(r.scope).pathname),
+      ),
+    )
+    .toEqual(["/app"]);
+
+  // Dovoljenje izklopljeno v telefonu: aplikacija to pokaže in ne trdi, da obvestila delujejo
+  await page.evaluate(() => localStorage.setItem("t-perm", "denied"));
+  await page.reload();
+  await expect(page.getByText("Obvestila na tej napravi ne delujejo več")).toBeVisible();
+  await page.getByRole("button", { name: "Vklopi", exact: true }).click();
+  await expect(heading(page, "Obvestila so blokirana")).toBeVisible();
+});
+
 test("zavrnjena obvestila dobijo navodila, »Ne zdaj« ne nadleguje", async ({ page }) => {
   await stubPush(page, "denied");
   await firstStory(page);
@@ -161,6 +254,23 @@ test("obvestilo odpre pravljico otroka, tuji ključ in tuj zvok ne", async ({ pa
 test.describe("iPhone", () => {
   const iphone = devices["iPhone 14"];
   test.use({ viewport: iphone.viewport, userAgent: iphone.userAgent });
+
+  test("v brskalniku Instagrama napoti v Safari in ne na začetni zaslon", async ({ browser }) => {
+    const context = await browser.newContext({
+      ...devices["iPhone 15"],
+      defaultBrowserType: undefined,
+      userAgent: `${devices["iPhone 15"].userAgent} Instagram 350.0.0`,
+    } as object);
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      delete (window as { PushManager?: unknown }).PushManager;
+    });
+    await firstStory(page);
+    await page.getByRole("button", { name: "Vklopi", exact: true }).click();
+    await expect(heading(page, "Ta brskalnik ne pošilja obvestil")).toBeVisible();
+    await expect(page.getByText("odpri v Safariju")).toBeVisible();
+    await context.close();
+  });
 
   test("v Safariju tri koraki do ikone, z ikone vklop obvestil", async ({ page, context }) => {
     // Safari na iPhonu zunaj ikone nima PushManagerja

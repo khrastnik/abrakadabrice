@@ -9,15 +9,47 @@ self.addEventListener("push", (e) => {
   } catch {
     /* obvestilo brez vsebine */
   }
+  const shown = self.registration.showNotification(d.title || "Lahko noč! 🌙", {
+    body: d.body || "Nova pravljica te že čaka.",
+    icon: "/icons/app-192.png",
+    badge: "/icons/badge-96.png",
+    lang: "sl",
+    tag: "pravljica",
+    // Zamenja včerajšnje, a vseeno zazvoni; brez tega ga telefon zamenja potiho.
+    renotify: true,
+    data: { url: d.url || "/app" },
+  });
   e.waitUntil(
-    self.registration.showNotification(d.title || "Lahko noč! 🌙", {
-      body: d.body || "Nova pravljica te že čaka.",
-      icon: "/icons/app-192.png",
-      badge: "/icons/badge-96.png",
-      lang: "sl",
-      tag: "pravljica",
-      data: { url: d.url || "/app" },
-    }),
+    (async () => {
+      await shown;
+      // Odprta aplikacija staršu potrdi, da so obvestila prišla do naprave.
+      for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+        c.postMessage("obvestilo");
+    })(),
+  );
+});
+
+// Brskalnik je naročnino zamenjal: strežnik mora dobiti novo, sicer obvestila utihnejo.
+self.addEventListener("pushsubscriptionchange", (e) => {
+  e.waitUntil(
+    (async () => {
+      const options = e.oldSubscription?.options;
+      const sub =
+        e.newSubscription ??
+        (await self.registration.pushManager.getSubscription()) ??
+        (options && (await self.registration.pushManager.subscribe(options)));
+      if (!sub) return; // obnovi jo naslednji obisk aplikacije
+      const { endpoint, keys } = sub.toJSON();
+      await fetch("/api/web", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "subscribe",
+          silent: true,
+          subscription: { endpoint, p256dh: keys.p256dh, auth: keys.auth },
+        }),
+      });
+    })(),
   );
 });
 

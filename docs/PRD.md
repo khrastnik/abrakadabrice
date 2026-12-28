@@ -440,6 +440,8 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 **Nastavitve:** ime, svet, dodaj otroka, obvestila, ura, premor, sporočilo nam, pomoč z osebno povezavo za drugo napravo, izbris vseh podatkov.
 
+**Zanesljivost:** po vklopu pride potrditveno obvestilo in aplikacija pove, če ga v 20 sekundah ni bilo. V nastavitvah (Obvestila) je »Pošlji poskusno obvestilo«. Ob vsakem obisku aplikacija preveri dovoljenje in naročnino; izgubljeno obnovi sama, sicer pokaže »Obvestila na tej napravi ne delujejo več«. Prehodna napaka se ponovi takoj, nato čez 5, 15 in 30 minut. Ponovitev ni napovedana kot nova pravljica. Brskalnik v drugi aplikaciji (Instagram, Facebook) dobi napotek za Safari oziroma Chrome.
+
 ⏳ E-pošta kot rezerva za starše brez obvestil (potrebuje ponudnika in domeno) in preizkus na pravih telefonih.
 
 ## Spletna stran 🟡
