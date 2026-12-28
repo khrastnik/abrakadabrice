@@ -20,7 +20,8 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 - Testi: 23 unit (`tests/unit/web.test.ts`), 2 za migracijo, 7 e2e (`tests/e2e/web-app.spec.ts`, `web-push.spec.ts`). Naročnina je v testu nadomeščena, obvestilo pa prejme in prikaže pravi `sw.js`.
 - Zanesljivost obvestil pregledana 28. 12. (DECISIONS #48): poskusno obvestilo, samodejna obnova naročnine, ponovni poskusi.
 - **Na produkciji od 28. 12. 2026** (PR 12), migracija `web_app` uveljavljena. Novih spremenljivk okolja ni, potreben je obstoječi `ABK_CHAT_SECRET`.
-- Nepreizkušeno: pravo obvestilo na Androidu in iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).
+- **Odprto:** 28. 12. ob 13:06 vklop na lastnikovem Androidu (Chrome 159) ni uspel: `sw.js` se je prenesel, zahteve za vpis naprave ni bilo, torej je padlo v brskalniku. Na Windows z isto kodo deluje. Dodani ponovni poskusi in zapis vzroka (DECISIONS #49).
+- Nepreizkušeno: pravo obvestilo na iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).
 
 ## Fake adapterji (manjkajoči ključi)
 
@@ -100,7 +101,7 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Studijski zvok (27. 12., DECISIONS #44):** predogled, objava in preizkus mikrofona odstranijo odmev in šum ter uravnajo glas, vse v brskalniku; predogled ima Prej in Potem, obdelavo lahko izklopiš, objavljeni pravljici lahko zamenjaš zvok (»Izboljšaj zvok«). Testi: 126 unit, 29 e2e. Preizkušeno na angleškem govoru v simulirani sobi, z lastnikovim glasom in mikrofonom še ne. Priprava 2,3 min zvoka je v testnem okolju trajala 44 s; prvič se prenese model (stisnjen ~13 MB).
 
-**Studijski zvok, drugi model (28. 12., DECISIONS #45):** lastnik je v prvi različici še slišal šum in »tunel«. Nov model je na njegovem posnetku boljši od izvirnika in od prve različice; ocena na izsečku 18 s, ne poslušanje. E2E uporablja model, ki zvok samo prepusti (`tests/fixtures/identity.onnx`), zato pravega modela ne preverja.
+**Studijski zvok, drugi model (28. 12., DECISIONS #50):** lastnik je v prvi različici še slišal šum in »tunel«. Nov model je na njegovem posnetku boljši od izvirnika in od prve različice; ocena na izsečku 18 s, ne poslušanje. E2E uporablja model, ki zvok samo prepusti (`tests/fixtures/identity.onnx`), zato pravega modela ne preverja.
 
 ## Meritev stroška AI (produkcija, 30. 11.)
 

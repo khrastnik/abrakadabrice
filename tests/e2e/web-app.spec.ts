@@ -100,6 +100,34 @@ test("izgubljena naročnina se ob obisku sama obnovi, stari naslov se odjavi", a
   await expect(heading(page, "Obvestila so blokirana")).toBeVisible();
 });
 
+test("vklop premaga prehodno napako, trajno pojasni in javi strežniku", async ({ page }) => {
+  await stubPush(page, "granted");
+  await page.addInitScript(() => {
+    const ok = PushManager.prototype.subscribe;
+    PushManager.prototype.subscribe = async function (o) {
+      const left = Number(localStorage.getItem("t-fail") ?? 3);
+      if (!left) return ok.call(this, o);
+      localStorage.setItem("t-fail", String(left - 1));
+      throw new DOMException("Registration failed - push service error", "AbortError");
+    };
+  });
+  await firstStory(page);
+  const problem = page.waitForRequest((r) => r.postData()?.includes("pushProblem") ?? false);
+  await page.getByRole("button", { name: "Vklopi obvestila" }).click();
+  expect((await problem).postDataJSON()).toEqual({
+    action: "pushProblem",
+    step: "subscribe",
+    name: "AbortError",
+    message: "Registration failed - push service error",
+  });
+  await expect(heading(page, "Telefon obvestil še ni vklopil")).toBeVisible();
+  await expect(page.getByText("subscribe: AbortError")).toBeVisible();
+
+  await page.evaluate(() => localStorage.setItem("t-fail", "2"));
+  await page.getByRole("button", { name: "Poskusi znova" }).click();
+  await expect(toast(page)).toContainText("Obvestila so vklopljena");
+});
+
 test("zavrnjena obvestila dobijo navodila, »Ne zdaj« ne nadleguje", async ({ page }) => {
   await stubPush(page, "denied");
   await firstStory(page);

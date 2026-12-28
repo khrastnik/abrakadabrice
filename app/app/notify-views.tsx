@@ -153,6 +153,45 @@ export function BlockedView({ onBack, onCheck }: { onBack: () => void; onCheck: 
   );
 }
 
+/** Dovoljenje je, telefon pa se s potisno storitvijo ne poveže. Oznaka pomaga pri iskanju vzroka. */
+export function FailedView({
+  code,
+  busy,
+  onBack,
+  onRetry,
+}: {
+  code: string;
+  busy: boolean;
+  onBack: () => void;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="w-plain">
+      <Back onBack={onBack} />
+      <h1>Telefon obvestil še ni vklopil</h1>
+      <p className="w-lead">Poskusili smo trikrat. Preveri tole in poskusi znova:</p>
+      <ol className="w-steps">
+        {(isIos()
+          ? ["Povezava z internetom deluje", "Abrakadabrica je odprta z ikone na začetnem zaslonu"]
+          : [
+              "Povezava z internetom deluje, VPN je izklopljen",
+              "Stran ni odprta v zavihku brez beleženja zgodovine",
+              "Brskalnik ima v nastavitvah telefona dovoljena obvestila",
+            ]
+        ).map((s) => (
+          <li key={s}>
+            <span>{s}</span>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="w-pill" onClick={onRetry} disabled={busy}>
+        {busy ? "Vklapljam …" : "Poskusi znova"}
+      </button>
+      <p className="w-fine">Oznaka napake: {code}</p>
+    </div>
+  );
+}
+
 /** Kopira osebno povezavo; brez dovoljenja za odložišče jo pokaže. */
 export function CopyLink({ link, say }: { link: string; say: (t: string) => void }) {
   return (
