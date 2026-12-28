@@ -101,7 +101,9 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Studijski zvok (27. 12., DECISIONS #44):** predogled, objava in preizkus mikrofona odstranijo odmev in šum ter uravnajo glas, vse v brskalniku; predogled ima Prej in Potem, obdelavo lahko izklopiš, objavljeni pravljici lahko zamenjaš zvok (»Izboljšaj zvok«). Testi: 126 unit, 29 e2e. Preizkušeno na angleškem govoru v simulirani sobi, z lastnikovim glasom in mikrofonom še ne. Priprava 2,3 min zvoka je v testnem okolju trajala 44 s; prvič se prenese model (stisnjen ~13 MB).
 
-**Studijski zvok, drugi model (28. 12., DECISIONS #50):** lastnik je v prvi različici še slišal šum in »tunel«. Nov model je na njegovem posnetku boljši od izvirnika in od prve različice; ocena na izsečku 18 s, ne poslušanje. E2E uporablja model, ki zvok samo prepusti (`tests/fixtures/identity.onnx`), zato pravega modela ne preverja.
+**Studijski zvok, drugi model (28. 12., DECISIONS #50):** lastnik je v prvi različici še slišal šum in »tunel«. Nov model je na njegovem posnetku boljši od izvirnika in od prve različice; ocena na izsečku 18 s, ne poslušanje. Nadomeščen s tretjim modelom (#55).
+
+**Studijski zvok, tretji model (28. 12., DECISIONS #55):** Sidon namesto `audiojs/restore`; lastnik ga je izbral po poslušanju cele pravljice. Obdelava teče na procesorju (približno 9 min na pravljico na lastnikovem računalniku), prvič prenese 300 MB. Značilke so preverjene proti `transformers`. E2E uporablja majhna modela enake oblike (`tests/fixtures/sidon-*.onnx`), zato pravega zvoka ne preverja.
 
 **Popravki po UX pregledu staršev (28. 12., DECISIONS #51–54):** pogovor v WhatsAppu (privolitev, odjava, potek čakanja, ure, odzivi, dva otroka, nadaljevanje po premoru in STOP, odgovori po izpadu pošiljanja), spletna stran vodi v brskalnik do prave številke, prazni svetovi imajo »Kmalu«, potekla povezava odpre pravi WhatsApp, predvajalnik po napaki nadaljuje z enim dotikom in se spet zatemni. Testi: 220 unit, 42 e2e. Novi: `tests/unit/parent-flows.test.ts`, `tests/e2e/player.spec.ts`. Nepreizkušeno s pravo Meto in na pravem telefonu; `setUnsent` v Supabase načinu še ni tekel.
 

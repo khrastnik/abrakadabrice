@@ -7,7 +7,7 @@ import type { Section, SectionKey } from "@/modules/episodes/types";
 import { encodeMp3 } from "@/modules/audio/mp3";
 import { normalizeTo } from "@/modules/audio/assemble";
 import { highPass } from "@/modules/audio/filters";
-import { balanceTone, evenOut } from "@/modules/audio/voice-polish";
+import { evenOut } from "@/modules/audio/voice-polish";
 import { analyzeTake, rateTake, type TakeRating } from "@/modules/audio/quality";
 import { cutPoints, nearest, sentenceStarts } from "@/modules/audio/pauses";
 import { peakDb, rmsDb } from "@/modules/audio/loudness";
@@ -105,6 +105,8 @@ export function Studio(props: {
   const [takes, setTakes] = useState<TakeInfo[]>(props.takes);
   const [message, setMessage] = useState<string | null>(null);
   const [micTest, setMicTest] = useState<"idle" | "recording" | "processing" | "playing">("idle");
+  /** Napredek priprave zvoka; prvič se prenese model. */
+  const [testStatus, setTestStatus] = useState<string | null>(null);
   const sessionTakeIds = useRef<string[]>([]);
   /** Kodiranje in shranjevanje v brskalnik; nalaganje na strežnik teče posebej. */
   const saves = useRef<Set<Promise<void>>>(new Set());
@@ -563,14 +565,15 @@ export function Studio(props: {
       rating: rateTake(m),
       text: `šum ${m.noiseDb} dB · govor/šum ${m.snrDb} dB · vrh ${m.peakDb} dB`,
     });
+    setTestStatus(null);
     setMicTest("processing");
-    const sound = new StudioSound();
+    const sound = new StudioSound(setTestStatus);
     try {
-      // Ista pot kot pri objavi: MP3 posnetka, čiščenje, barva, glasnost.
+      // Ista pot kot pri objavi: MP3 posnetka, studijski zvok, glasnost.
       const take = encodeMp3(raw, e.sampleRate, 128).slice().buffer;
-      const cleaned = await sound.clean("test", await decodeToMono(take, 48000));
+      const cleaned = await sound.clean("test", await decodeToMono(take, 48000), false);
       setMicTest("playing");
-      await e.play(normalizeTo(evenOut(balanceTone(cleaned, 48000), 48000), 48000, -16), 48000);
+      await e.play(normalizeTo(evenOut(cleaned, 48000), 48000, -16), 48000);
     } catch {
       setMessage("Studijski zvok ni na voljo, zato slišiš neobdelan posnetek.");
       setMicTest("playing");
@@ -645,7 +648,7 @@ export function Studio(props: {
           {micTest === "recording"
             ? "Snemam 10 s …"
             : micTest === "processing"
-              ? "Obdelujem …"
+              ? (testStatus ?? "Obdelujem …")
               : micTest === "playing"
                 ? "Predvajam …"
                 : "Preizkus mikrofona"}

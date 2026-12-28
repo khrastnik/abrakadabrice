@@ -24,9 +24,9 @@ test("studio: 6 odsekov, ponovitev, zaprt zavihek, objava in glasnost", async ({
   page,
   context,
 }) => {
-  await context.route("**/test-model.onnx", (r) =>
+  await context.route("**/test-model/*.onnx", (r) =>
     r.fulfill({
-      path: path.resolve("tests/fixtures/identity.onnx"),
+      path: path.resolve("tests/fixtures", path.basename(r.request().url())),
       contentType: "application/octet-stream",
     }),
   );
@@ -114,6 +114,12 @@ test("studio: 6 odsekov, ponovitev, zaprt zavihek, objava in glasnost", async ({
   const after = page2.getByLabel("Potem (studijski zvok)");
   await expect(after).toBeVisible({ timeout: 90_000 });
   await expect(before).toBeVisible();
+  // Osvežitev strani ne izniči obdelave: drugič modela ne potrebuje.
+  await context.unroute("**/test-model/*.onnx");
+  await page2.evaluate(() => caches.delete("abk-studio-model"));
+  await page2.reload();
+  await page2.getByRole("button", { name: "Predogled celote" }).click();
+  await expect(after).toBeVisible({ timeout: 30_000 });
   await page2.getByLabel("Studijski zvok", { exact: true }).uncheck();
   await expect(after).toBeHidden();
   await page2.getByRole("button", { name: "Predogled celote" }).click();
