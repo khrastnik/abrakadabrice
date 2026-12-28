@@ -1,45 +1,5 @@
-import { devices, expect, test, type Page } from "@playwright/test";
-
-/** Brskalnik v testu nima prave potisne storitve, zato jo nadomesti naprava v strani. */
-async function stubPush(page: Page, answer: "granted" | "denied") {
-  await page.addInitScript((answer) => {
-    const get = (k: string) => localStorage.getItem(k);
-    Object.defineProperty(Notification, "permission", { get: () => get("t-perm") ?? "default" });
-    Notification.requestPermission = async () => {
-      localStorage.setItem("t-perm", answer);
-      return answer;
-    };
-    const sub = () => ({
-      endpoint: get("t-sub"),
-      toJSON: () => ({
-        endpoint: get("t-sub"),
-        keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) },
-      }),
-      unsubscribe: async () => (localStorage.removeItem("t-sub"), true),
-    });
-    PushManager.prototype.subscribe = async () => {
-      if (!get("t-sub"))
-        localStorage.setItem("t-sub", `https://fcm.googleapis.com/fcm/send/${Math.random()}`);
-      return sub() as unknown as PushSubscription;
-    };
-    PushManager.prototype.getSubscription = async () =>
-      get("t-sub") ? (sub() as unknown as PushSubscription) : null;
-  }, answer);
-}
-
-const heading = (page: Page, name: string | RegExp) =>
-  page.getByRole("heading", { name, level: 1 });
-const toast = (page: Page) => page.getByRole("status");
-
-/** Prvi tap in poslušanje do konca (vzorčne epizode trajajo 3 sekunde). */
-async function firstStory(page: Page) {
-  await page.goto("/app");
-  await page.getByRole("button", { name: "Poslušaj prvo pravljico" }).click();
-  await expect(page.getByRole("button", { name: "Pavza" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Lahko noč, malček/ })).toBeVisible();
-  await page.getByRole("button", { name: "Všeč nama je" }).click();
-  await page.getByRole("button", { name: "Naprej", exact: true }).click();
-}
+import { devices, expect, test } from "@playwright/test";
+import { firstStory, heading, stubPush, toast } from "./web-app-helpers";
 
 const { viewport, userAgent, isMobile, hasTouch } = devices["Pixel 7"];
 test.use({ viewport, userAgent, isMobile, hasTouch });
@@ -106,67 +66,6 @@ test("en tap do pravljice, vklop obvestil, nastavitve in izbris", async ({ page 
   await page.getByRole("button", { name: "Da, izbriši vse" }).click();
   await expect(page.getByRole("button", { name: "Poslušaj prvo pravljico" })).toBeVisible();
   expect(errors).toEqual([]);
-});
-
-/** Potisna storitev v testu: obvestilo preda pravemu sw.js prek razvijalskega vmesnika. */
-async function pushService(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  const ids: { id: string; scope: string }[] = [];
-  cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => {
-    for (const r of e.registrations)
-      if (!r.isDeleted) ids.push({ id: r.registrationId, scope: new URL(r.scopeURL).pathname });
-  });
-  await cdp.send("ServiceWorker.enable");
-  return async (data: object) => {
-    await expect.poll(() => ids.some((r) => r.scope === "/app")).toBe(true);
-    await cdp.send("ServiceWorker.deliverPushMessage", {
-      origin: new URL(page.url()).origin,
-      registrationId: ids.findLast((r) => r.scope === "/app")!.id,
-      data: JSON.stringify(data),
-    });
-  };
-}
-const shown = (page: Page) =>
-  page.evaluate(async () => {
-    const r = await navigator.serviceWorker.getRegistration("/app");
-    return ((await r?.getNotifications()) ?? []).map((n) => ({
-      title: n.title,
-      body: n.body,
-      renotify: (n as unknown as { renotify: boolean }).renotify,
-      url: n.data.url,
-    }));
-  });
-
-test("obvestilo pride do naprave, poskusno to potrdi", async ({ page, context }) => {
-  await context.grantPermissions(["notifications"]);
-  await stubPush(page, "granted");
-  await firstStory(page);
-  const deliver = await pushService(page);
-  await page.getByRole("button", { name: "Vklopi obvestila" }).click();
-  await expect(toast(page)).toContainText("Obvestila so vklopljena");
-  await deliver({ title: "Obvestila so vklopljena 🌙", body: "Tako.", url: "/app" });
-  await expect.poll(() => shown(page)).toHaveLength(1);
-
-  // Večerno zamenja prejšnje in vseeno zazvoni
-  await deliver({ title: "Lahko noč, malček! 🌙", body: "Nova pravljica", url: "/app?child=x" });
-  await expect
-    .poll(() => shown(page))
-    .toEqual([
-      {
-        title: "Lahko noč, malček! 🌙",
-        body: "Nova pravljica",
-        renotify: true,
-        url: "/app?child=x",
-      },
-    ]);
-
-  await page.getByRole("button", { name: "Nastavitve" }).click();
-  await page.getByRole("button", { name: /^Obvestila/ }).click();
-  const answered = page.waitForResponse("**/api/web");
-  await page.getByRole("button", { name: "Pošlji poskusno obvestilo" }).click();
-  expect((await (await answered).json()).push).toBe("sent");
-  await deliver({ title: "Obvestila so vklopljena 🌙", body: "Tako.", url: "/app" });
-  await expect(page.getByText("Obvestilo je prišlo na to napravo.")).toBeVisible();
 });
 
 test("izgubljena naročnina se ob obisku sama obnovi, stari naslov se odjavi", async ({ page }) => {
