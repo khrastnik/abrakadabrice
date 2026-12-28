@@ -33,6 +33,7 @@ Ključne značilnosti:
 | Faza 7 – pogovorni avtomat, webhook, simulator | ✅ | `src/modules/families/engine.ts`, `app/api/webhooks/whatsapp` |
 | Simuliran WhatsApp (`/chat`) | 🟡 | nadomešča pravi WhatsApp do faze 9 |
 | Pravi WhatsApp Cloud API odjemalec, okno 24 ur, predloga | 🟡 zgrajeno, s pravo Meto še nepreizkušeno | `src/infrastructure/whatsapp/*`, `scripts/whatsapp-template.ts` |
+| Spletna aplikacija `/poslusaj` za starše brez WhatsAppa, obvestila Web Push | ✅ (na pravih telefonih še nepreizkušeno) | `app/poslusaj/*`, `src/modules/web/*` |
 | Faza 8 – monitoring (Sentry, PostHog), izvoz in izbris po GDPR, pravne strani | ⏳ (zgrajena samo `/zasebnost`) | `app/zasebnost` |
 | Faza 9 – Meta go-live | ⏳ | `docs/META-SETUP.md` |
 | Plačila (Stripe, trial, naročnina) | ⏳ | po beti |
@@ -419,11 +420,33 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 ⏳ Ročni preizkus v vgrajenem brskalniku WhatsAppa (Android, iOS) in Lighthouse.
 
+## Spletna aplikacija brez WhatsAppa ✅
+
+`/poslusaj` je druga pot za starše, ki WhatsAppa nimajo ali ga ne želijo uporabljati. Brez prijave, številke in vprašanj. WhatsApp ostane glavna pot in se ne spremeni; starš uporablja enega od njiju, profila nista povezana.
+
+**Začetek:** en tap na »Poslušaj prvo pravljico« (ali na svet) je privolitev (`consent_logs`, `web-v1`) in hkrati začne predvajanje. Svet in ura sta privzeta. Starš dobi `source = web` in nima številke.
+
+**Ena pravljica na dan:** današnja čaka na prvem zaslonu ves dan. Za današnjo velja in premakne napredek šele, ko jo starš začne predvajati, zato zamujen večer ničesar ne preskoči. Drug svet velja takoj, če današnja še čaka, sicer od jutri. »Poslušaj spet« kaže zadnjih 6. Do trije otroci, vsak s svojim svetom; ura in premor veljata za družino. Premor utiša samo obvestila.
+
+**Obvestila (glavni opomnik):**
+
+| Trenutek | Kaj vidi starš |
+| --- | --- |
+| Po prvi pravljici | cel zaslon »Jutri te čaka nova pravljica« z gumbom »Vklopi obvestila«; vprašanje telefona pride šele po tem tapu, ker zavrnjenega stran ne more ponoviti |
+| Ne zdaj | vrstica nad pravljico, še eno vabilo dve pravljici pozneje, nato nič več samodejno |
+| iPhone v Safariju | trije koraki do ikone na začetnem zaslonu (iOS 16.4 ali novejši); ikona starša prepozna po osebnem naslovu |
+| Blokirano ali nepodprt brskalnik | navodila; pravljica deluje naprej |
+| Vsak večer ob izbrani uri | eno na družino: »Lahko noč, {ime}! 🌙« in naslov; odpre pravljico otroka. Ne pride, če je današnja že začeta, med premorom ali po 21:45. Ob napaki ponovitev po 5, 15 in 30 minutah |
+
+**Nastavitve:** ime, svet, dodaj otroka, obvestila, ura, premor, sporočilo nam, pomoč z osebno povezavo za drugo napravo, izbris vseh podatkov.
+
+⏳ E-pošta kot rezerva za starše brez obvestil (potrebuje ponudnika in domeno) in preizkus na pravih telefonih.
+
 ## Spletna stran 🟡
 
 `/landing` (na `/` preusmeritev). Cilj je en: odpreti WhatsApp s pripravljenim pozdravom (splošni gumb ali gumb posameznega sveta z `Začni: {svet}`). Videz „slikanica za lahko noč“: nočno nebo, speča luna in liki treh svetov na griču; pisavi Baloo 2 in Nunito (iz paketa, ne Google Fonts). Najprej telefon.
 
-Vsebina: obljuba in gumb „Začni v WhatsAppu“ z oznakami (brezplačno v beti, brez aplikacije, 3–7 let) · Izberi svet (3 kartice) · Tako preprosto je (3 koraki) · Takole izgleda večer · Za mirno glavo (posnamemo sami, skoraj nič podatkov, brez zaslona za otroka) · 4 vprašanja staršev · zaključni gumb in noga. Brez omembe AI.
+Vsebina: obljuba in gumb „Začni v WhatsAppu“ z oznakami (brezplačno v beti, brez aplikacije, 3–7 let) · Izberi svet (3 kartice) · Tako preprosto je (3 koraki) · Takole izgleda večer · Za mirno glavo (posnamemo sami, skoraj nič podatkov, brez zaslona za otroka) · 5 vprašanj staršev · zaključni gumb in noga. Pod glavnim in zaključnim gumbom ter v vprašanjih je povezava »Brez WhatsAppa? Poslušaj v brskalniku« na `/poslusaj`. Brez omembe AI.
 
 Vnosa številke ni. Na telefonu gumb odpre `wa.me/<številka>` z napisanim pozdravom in ostane pri roki med branjem; na računalniku in tablici prvi zaslon pokaže QR kodo z isto povezavo, gumb sveta pa kodo za ta svet. Številka je v `WHATSAPP_PUBLIC_NUMBER` (privzeto Metina testna). Politika zasebnosti je na `/zasebnost` (pravni pregled še ni opravljen). ⏳ Domena `abrakadabrica.si`, `/pogoji`.
 
@@ -459,6 +482,7 @@ Migracije so v `supabase/migrations/` in so uveljavljene na `jnnmwfyebtfktqvwpro
 | AI | `ai_usage`, `prompt_versions`, `content_rules` |
 | Družine | `parents`, `children`, `child_progress`, `conversation_state`, `consent_texts`, `consent_logs`, `subscriptions` |
 | Dostava in poslušanje | `delivery_schedules`, `stories` (dostava: otrok, epizoda, datum, ponovitev, stanje, `next_attempt_at`), `delivery_logs`, `player_tokens`, `listen_events`, `feedback` |
+| Spletna aplikacija | `push_subscriptions` (naprave), `web_notices` (eno obvestilo na družino in dan), `server_keys` (ključa za obvestila, samo service role) |
 | Sporočila in opravila | `message_events` (unikaten `provider_message_id`), `outbox`, `jobs` |
 
 **Bucketi** (zasebni): `episode-audio` (objavljene epizode), `takes` (posnetki odsekov in zvočni komentarji), `covers` (naslovnice).
@@ -518,6 +542,14 @@ PostHog bo tekel brez piškotkov in brez osebnih podatkov; identiteta je hash `c
 ## Sprejemni kriteriji
 
 (A) avtomatski test, (R) ročni test na pravem telefonu. Odkljukano = pokrito s testom v repozitoriju ali preverjeno na produkciji.
+
+**Spletna aplikacija**
+
+- [x] (A) Od spletne strani do prve pravljice brez vnosa; predvajanje začne isti tap.
+- [x] (A) Največ ena nova pravljica na otroka na dan; zamujen večer ne preskoči epizode.
+- [x] (A) Največ eno obvestilo na družino na dan, nikoli med premorom ali po 21:45.
+- [x] (A) Tuj ključ ali epizoda, ki še ni na vrsti, se ne odpre.
+- [ ] (R) Obvestilo pride na Android in na iPhone z ikone ter odpre pravljico.
 
 **Onboarding**
 

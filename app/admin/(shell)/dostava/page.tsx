@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getAdminCtx } from "@/server/context";
 import { PageHead } from "@/ui/page-head";
 import { localDate, localTime } from "@/modules/families/time";
-import { maskPhone } from "@/modules/families/phone";
+import { parentLabel } from "@/modules/families/phone";
 import { DeliveryButtons } from "./buttons";
 
 export const dynamic = "force-dynamic";
@@ -74,9 +74,7 @@ export default async function Dostava() {
               <tr key={s.id}>
                 <td>{localTime(new Date(s.scheduledFor))}</td>
                 <td>
-                  <Link href={`/admin/druzine/${s.parentId}`}>
-                    {maskPhone(parent?.phoneE164 ?? null)}
-                  </Link>
+                  <Link href={`/admin/druzine/${s.parentId}`}>{parentLabel(parent)}</Link>
                 </td>
                 <td>{child?.nickname ?? `Otrok ${child?.position ?? ""}`}</td>
                 <td>{episode ? `${episode.number ?? "—"} · ${episode.title}` : "—"}</td>

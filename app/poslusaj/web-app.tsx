@@ -1,0 +1,687 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { hello, startLead } from "@/modules/web/copy";
+import type { WebChild, WebStart, WebState, WebStory } from "@/modules/web/types";
+import { canFullscreen, enterFullscreen, exitFullscreen } from "../p/[token]/fullscreen";
+import { fmt, Player, savedPosition } from "../p/[token]/player";
+import { Crescent, Figure, hills, LineIcon, PlayIcon, Scene } from "./art";
+import {
+  currentSubscription,
+  isIos,
+  isStandalone,
+  pushNeeds,
+  readInvite,
+  shouldInvite,
+  subscribeDevice,
+  subscriptionBody,
+  writeInvite,
+  type Invite,
+} from "./device";
+import { AskView, BlockedView, IphoneView, UnsupportedView } from "./notify-views";
+import { Sheets, type SheetName } from "./sheets";
+
+type View = "home" | "settings" | "play" | "ask" | "iphone" | "blocked" | "unsupported";
+type Playing = {
+  story: WebStory;
+  childId: string | null;
+  autoPlay: boolean;
+  key: string;
+  name: string | null;
+};
+
+export type Act = (body: Record<string, unknown>) => Promise<WebState | null>;
+
+class Gone extends Error {}
+
+async function post(body: Record<string, unknown>) {
+  let res: Response;
+  try {
+    res = await fetch("/api/web", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Ni povezave. Preveri internet in poskusi znova.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new Gone(data.error);
+  if (!res.ok) throw new Error(data.error ?? "Nekaj je šlo narobe. Poskusi znova.");
+  return data as { state: WebState | null; token?: string };
+}
+
+const positionKey = (childId: string | null, episodeId: string) =>
+  `abk-web-${childId ?? "prvi"}-${episodeId}`;
+
+export const childName = (c: WebChild, i: number) => c.name ?? `Otrok ${i + 1}`;
+
+export const shortDate = (date: string) => {
+  const [, m, d] = date.split("-").map(Number);
+  return `${d}. ${m}.`;
+};
+
+function dayName(date: string, today: string) {
+  const days = Math.round((Date.parse(today) - Date.parse(date)) / 864e5);
+  if (days === 1) return "včeraj";
+  if (days < 7)
+    return new Date(`${date}T12:00:00Z`).toLocaleDateString("sl", {
+      weekday: "long",
+      timeZone: "UTC",
+    });
+  return shortDate(date);
+}
+
+export function WebApp({
+  initial,
+  start,
+  defaultTime,
+  pushKey,
+  openChild,
+  openIphone,
+}: {
+  initial: WebState | null;
+  start: WebStart;
+  defaultTime: string;
+  pushKey: string;
+  openChild: string | null;
+  openIphone: boolean;
+}) {
+  const [state, setState] = useState(initial);
+  const [view, setView] = useState<View>("home");
+  const [cur, setCur] = useState(0);
+  const [playing, setPlaying] = useState<Playing | null>(null);
+  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [toast, setToast] = useState("");
+  const [busy, setBusy] = useState(false);
+  /** Obvestila na tej napravi; null, dokler brskalnik tega ne pove. */
+  const [device, setDevice] = useState<{ on: boolean; denied: boolean; invite: Invite } | null>(
+    null,
+  );
+  const toastTimer = useRef(0);
+  const child = state?.children[Math.min(cur, state.children.length - 1)] ?? null;
+
+  const say = useCallback((text: string) => {
+    window.clearTimeout(toastTimer.current);
+    setToast(text);
+    toastTimer.current = window.setTimeout(() => setToast(""), 4500);
+  }, []);
+
+  /** Dejanje na strežniku; napaka se vrne klicatelju. Izbrisan profil vrne na začetek. */
+  const act: Act = useCallback(async (body) => {
+    try {
+      const { state: next } = await post(body);
+      if (next) setState(next);
+      return next;
+    } catch (e) {
+      if (e instanceof Gone) window.location.assign("/poslusaj");
+      throw e;
+    }
+  }, []);
+
+  const go = useCallback((next: View) => {
+    setToast("");
+    setView(next);
+    window.scrollTo(0, 0);
+    // Tipka Nazaj na telefonu vrne na prvi zaslon in ne zapre aplikacije.
+    if (next !== "home" && !window.history.state?.abk) window.history.pushState({ abk: true }, "");
+    if (next === "home" && window.history.state?.abk) window.history.back();
+  }, []);
+
+  const setInvite = useCallback(
+    (invite: Invite, patch: { on?: boolean; denied?: boolean } = {}) => {
+      writeInvite(invite);
+      setDevice((d) => ({ on: false, denied: false, ...d, ...patch, invite }));
+    },
+    [],
+  );
+
+  // Naprava: dovoljenje, naročnina in kam nas je pripeljalo obvestilo ali ikona
+  useEffect(() => {
+    if (!initial) return;
+    let live = true;
+    void (async () => {
+      const invite = readInvite();
+      const needs = pushNeeds();
+      const sub = needs === "granted" ? await currentSubscription().catch(() => null) : null;
+      if (!live) return;
+      const on = Boolean(sub) && invite.choice !== "off";
+      setDevice({ on, denied: needs === "denied", invite });
+      // Naročnina se lahko v ozadju zamenja, zato jo ob obisku znova sporočimo.
+      if (sub && on)
+        void act({ action: "subscribe", subscription: subscriptionBody(sub) }).catch(() => {});
+
+      const target = initial.children.findIndex((c) => c.id === openChild);
+      const story = initial.children[target]?.today;
+      if (openChild || openIphone) window.history.replaceState(null, "", "/poslusaj");
+      if (target >= 0) setCur(target);
+      if (story && story.status !== "done") open(initial.children[target], story, false);
+      else if (openIphone && needs === "iphone") go("iphone");
+      else if (isIos() && isStandalone() && needs === "ask" && shouldInvite(invite, initial.heard))
+        go("ask");
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- samo ob odprtju strani
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      if (window.history.state?.abk) return;
+      setPlaying(null);
+      setSheet(null);
+      setView("home");
+      void exitFullscreen(document);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // Aplikacija z ikone ostane odprta čez noč: ob vrnitvi pokaže pravljico novega dne
+  const idle = Boolean(state) && view !== "play";
+  useEffect(() => {
+    if (!idle) return;
+    const onShow = () => {
+      if (document.visibilityState === "visible") void act({ action: "state" }).catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [idle, act]);
+
+  /** Klicati neposredno iz tapa: zvok in cel zaslon brskalnik dovoli samo takrat. */
+  function open(c: WebChild | null, story: WebStory, autoPlay = true) {
+    const next = {
+      story,
+      childId: c?.id ?? null,
+      autoPlay,
+      key: positionKey(c?.id ?? null, story.episodeId),
+      name: c?.name ?? null,
+    };
+    if (!autoPlay) {
+      setPlaying(next);
+      go("play");
+      return;
+    }
+    flushSync(() => {
+      setPlaying(next);
+      go("play");
+    });
+    if (window.matchMedia("(pointer: coarse)").matches && canFullscreen(document))
+      void enterFullscreen(document);
+  }
+
+  /** Prvi tap je privolitev; profil nastane vzporedno s predvajanjem. */
+  const beginning = useRef<Promise<WebState> | null>(null);
+  function begin(item: WebStart[number]) {
+    beginning.current = post({ action: "begin", worldId: item.world.id }).then((r) => r.state!);
+    beginning.current.catch(() => {});
+    open(null, item.story);
+  }
+
+  const startStory = async (): Promise<string> => {
+    const { story, childId } = playing!;
+    let id = childId;
+    if (!id) {
+      const s = await (beginning.current ??= post({ action: "begin" }).then((r) => r.state!)).catch(
+        (e) => {
+          beginning.current = null;
+          throw e;
+        },
+      );
+      id = s.children[0].id;
+    }
+    const r = await post({ action: "play", childId: id, episodeId: story.episodeId });
+    setState(r.state);
+    return r.token!;
+  };
+
+  const close = (finished: boolean) => {
+    void exitFullscreen(document);
+    const episodeId = playing?.story.episodeId;
+    setPlaying(null);
+    if (!state) {
+      // Profil še ni nastal (brez povezave): začetni zaslon ostane.
+      go("home");
+      return;
+    }
+    if (finished)
+      setState({
+        ...state,
+        children: state.children.map((c) =>
+          c.today && c.today.episodeId === episodeId && c.today.status === "started"
+            ? { ...c, today: { ...c.today, status: "done" } }
+            : c,
+        ),
+      });
+    const invite = device?.invite ?? readInvite();
+    if (!device) setInvite(invite, { denied: pushNeeds() === "denied" });
+    if (shouldInvite(invite, state.heard) && ["ask", "iphone"].includes(pushNeeds())) go("ask");
+    else go("home");
+  };
+
+  /** Vprašanje telefona pride šele po tapu na naš gumb: zavrnitve stran ne more več ponoviti. */
+  const enablePush = async () => {
+    setSheet(null);
+    const needs = pushNeeds();
+    if (needs === "iphone") {
+      // Poln prenos strani, da ikona dobi osebni začetni naslov iz manifesta.
+      window.location.assign("/poslusaj?korak=ikona");
+      return;
+    }
+    if (needs === "unsupported" || !pushKey) return go("unsupported");
+    if (needs === "denied") return go("blocked");
+    setBusy(true);
+    try {
+      const permission = needs === "granted" ? "granted" : await Notification.requestPermission();
+      if (permission === "denied") {
+        setInvite(device?.invite ?? readInvite(), { denied: true });
+        return go("blocked");
+      }
+      if (permission !== "granted") {
+        say("Obvestila še niso vklopljena. Tapni še enkrat in izberi Dovoli.");
+        return;
+      }
+      const sub = await subscribeDevice(pushKey);
+      const s = await act({ action: "subscribe", subscription: subscriptionBody(sub) });
+      setInvite({ ...(device?.invite ?? readInvite()), choice: "on" }, { on: true, denied: false });
+      if (view !== "settings") go("home");
+      say(`Obvestila so vklopljena. Obvestim te ${s!.nextNotice} ob ${s!.time}.`);
+    } catch {
+      say("Obvestil ni bilo mogoče vklopiti. Poskusi znova.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disablePush = async () => {
+    setSheet(null);
+    const sub = await currentSubscription().catch(() => null);
+    if (sub) {
+      await act({ action: "unsubscribe", endpoint: sub.endpoint }).catch(() => {});
+      await sub.unsubscribe().catch(() => {});
+    }
+    setInvite({ ...(device?.invite ?? readInvite()), choice: "off" }, { on: false });
+    say("Velja, brez obvestil. Pravljica te vedno čaka tukaj.");
+  };
+
+  const later = () => {
+    const invite = device?.invite ?? readInvite();
+    const asks = invite.asks + 1;
+    setInvite({ ...invite, asks, askedAt: state?.heard ?? 0 });
+    go("home");
+    if (asks > 1) say("Velja. Obvestila lahko vklopiš v nastavitvah.");
+  };
+
+  const kids =
+    state && state.children.length > 1 ? (
+      <div className="w-kids" role="group" aria-label="Za koga?">
+        {state.children.map((c, i) => (
+          <button
+            key={c.id}
+            type="button"
+            className="w-ghost"
+            aria-pressed={c === child}
+            onClick={() => setCur(i)}
+          >
+            {childName(c, i)}
+          </button>
+        ))}
+      </div>
+    ) : null;
+
+  let body: React.ReactNode;
+  if (view === "play" && playing) {
+    const { story, childId } = playing;
+    body = (
+      <Player
+        key={playing.key}
+        token={null}
+        storyId={null}
+        title={story.title}
+        subtitle={[playing.name ? `Za ${playing.name}` : null, story.worldName]
+          .filter(Boolean)
+          .join(" · ")}
+        worldName={story.worldName}
+        name={playing.name ?? "malček"}
+        recent={[]}
+        web={{
+          audioSrc: `/api/web/audio/${story.episodeId}${childId ? `?otrok=${childId}` : ""}`,
+          positionKey: playing.key,
+          autoPlay: playing.autoPlay,
+          art: <Figure slug={story.worldSlug} />,
+          start: startStory,
+          onClose: close,
+        }}
+      />
+    );
+  } else if (!state || !child) {
+    body = <StartView start={start} time={defaultTime} onBegin={begin} />;
+  } else if (view === "ask") {
+    body = (
+      <AskView
+        time={state.time}
+        name={child.name}
+        again={(device?.invite.asks ?? 0) > 0}
+        waitsToday={state.children.some((c) => c.today?.status === "waiting")}
+        busy={busy}
+        onEnable={enablePush}
+        onTime={() => setSheet("time")}
+        onLater={later}
+      />
+    );
+  } else if (view === "iphone") {
+    body = <IphoneView onBack={() => go("home")} onLater={later} />;
+  } else if (view === "blocked") {
+    body = (
+      <BlockedView
+        onBack={() => go("home")}
+        onCheck={() => {
+          if (pushNeeds() === "denied") say("Obvestila so še vedno blokirana.");
+          else void enablePush();
+        }}
+      />
+    );
+  } else if (view === "unsupported") {
+    body = <UnsupportedView link={personalLink(state)} say={say} onBack={() => go("home")} />;
+  } else if (view === "settings") {
+    const row = (name: SheetName, label: string, value = "") => (
+      <button type="button" onClick={() => setSheet(name)}>
+        <b>{label}</b>
+        <span>{value}</span>
+      </button>
+    );
+    body = (
+      <div>
+        <header className="w-top w-back">
+          <button type="button" className="w-icon" aria-label="Nazaj" onClick={() => go("home")}>
+            <LineIcon name="back" />
+          </button>
+          <h1>Nastavitve</h1>
+        </header>
+        <div className="w-set">
+          {kids ?? <h2>Otrok</h2>}
+          <div className="w-rows">
+            {row("name", "Ime otroka", child.name ?? "Dodaj")}
+            {row("world", "Svet pravljic", child.worldName)}
+            {state.children.length < 3 ? row("add", "Dodaj otroka") : null}
+          </div>
+          <h2>Obvestilo o novi pravljici</h2>
+          <div className="w-rows">
+            {row(
+              "push",
+              "Obvestila",
+              device?.on ? "Vklopljena" : device?.denied ? "Blokirana" : "Izklopljena",
+            )}
+            {device?.on ? (
+              <>
+                {row("time", "Ura", state.time)}
+                {row(
+                  "pause",
+                  "Premor",
+                  !state.pausedUntil
+                    ? "Ne"
+                    : state.pausedUntil === "forever"
+                      ? "Do preklica"
+                      : `Do ${shortDate(state.pausedUntil)}`,
+                )}
+              </>
+            ) : null}
+          </div>
+          <h2>Drugo</h2>
+          <div className="w-rows">
+            {row("feedback", "Kako nam gre?")}
+            {row("help", "Pomoč in kontakt")}
+            {row("remove", "Izbriši podatke")}
+          </div>
+        </div>
+      </div>
+    );
+  } else {
+    body = (
+      <HomeView
+        state={state}
+        child={child}
+        kids={kids}
+        device={device}
+        onOpen={(story) => open(child, story)}
+        onSettings={() => go("settings")}
+        onWorld={() => setSheet("world")}
+        onEnable={enablePush}
+        onResume={async () => {
+          try {
+            const s = await act({ action: "pause", days: 0 });
+            say(`Obvestila so spet vklopljena, ob ${s!.time}.`);
+          } catch (e) {
+            say((e as Error).message);
+          }
+        }}
+      />
+    );
+  }
+
+  return (
+    <>
+      {body}
+      {state && child && sheet ? (
+        <Sheets
+          name={sheet}
+          state={state}
+          child={child}
+          pushOn={Boolean(device?.on)}
+          act={act}
+          say={say}
+          link={personalLink(state)}
+          onClose={() => setSheet(null)}
+          onAdded={() => {
+            setCur(state.children.length);
+            setSheet(null);
+            go("home");
+          }}
+          onEnable={enablePush}
+          onDisable={disablePush}
+          onDeleted={async () => {
+            const sub = await currentSubscription().catch(() => null);
+            await sub?.unsubscribe().catch(() => {});
+            clearLocal();
+            window.location.assign("/poslusaj");
+          }}
+        />
+      ) : null}
+      <div className="w-toast" role="status" data-shown={Boolean(toast)}>
+        {toast}
+      </div>
+    </>
+  );
+}
+
+const personalLink = (state: WebState) => `/poslusaj/odpri?k=${encodeURIComponent(state.key)}`;
+
+/** Po izbrisu na napravi ne ostane mesto poslušanja ali izbira obvestil. */
+function clearLocal() {
+  try {
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith("abk-web-")) localStorage.removeItem(k);
+  } catch {
+    /* zasebno okno */
+  }
+}
+
+function StartView({
+  start,
+  time,
+  onBegin,
+}: {
+  start: WebStart;
+  time: string;
+  onBegin: (item: WebStart[number]) => void;
+}) {
+  return (
+    <div className="w-start">
+      <header className="w-top">
+        <Crescent />
+        <span className="display">Abrakadabrica</span>
+      </header>
+      <div className="w-pad">
+        <h1>Vsak večer nova pravljica za lahko noč</h1>
+        <p className="w-lead">{startLead(time)}</p>
+        {start.length ? (
+          <>
+            <button type="button" className="w-pill" onClick={() => onBegin(start[0])}>
+              <PlayIcon />
+              Poslušaj prvo pravljico
+            </button>
+            <p className="w-fine">
+              Brez prijave in aplikacije. S tapom sprejmeš{" "}
+              <a href="/zasebnost">politiko zasebnosti</a>.
+            </p>
+          </>
+        ) : (
+          <p className="w-lead">Prva pravljica še nastaja. Vrni se jutri.</p>
+        )}
+      </div>
+      {start.length > 1 ? (
+        <div className="w-pick">
+          <p>Ali izberi svet</p>
+          <div>
+            {start.map((s) => (
+              <button key={s.world.id} type="button" onClick={() => onBegin(s)}>
+                <Figure slug={s.world.slug} />
+                {s.world.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="w-start-scene">
+          <Scene slug={start[0]?.world.slug ?? "sepetajoci-gozd"} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HomeView({
+  state,
+  child,
+  kids,
+  device,
+  onOpen,
+  onSettings,
+  onWorld,
+  onEnable,
+  onResume,
+}: {
+  state: WebState;
+  child: WebChild;
+  kids: React.ReactNode;
+  device: { on: boolean; invite: Invite } | null;
+  onOpen: (story: WebStory) => void;
+  onSettings: () => void;
+  onWorld: () => void;
+  onEnable: () => void;
+  onResume: () => void;
+}) {
+  const t = child.today;
+  // Mesto poslušanja pozna samo naprava; prvi izris je enak strežniškemu.
+  const at = t && device ? savedPosition(positionKey(child.id, t.episodeId)) : 0;
+  const done = t?.status === "done" && !at;
+  const paused = device?.on && state.pausedUntil;
+  const slug = t?.worldSlug ?? "sepetajoci-gozd";
+  return (
+    <div className="w-home" style={{ background: hills(slug)[1] }}>
+      <div className="w-sky">
+        <header className="w-top">
+          <Crescent />
+          <span className="display">Abrakadabrica</span>
+          <button type="button" className="w-icon" aria-label="Nastavitve" onClick={onSettings}>
+            <LineIcon name="settings" />
+          </button>
+        </header>
+        {kids}
+        {paused ? (
+          <div className="w-strip">
+            <span>
+              {state.pausedUntil === "forever"
+                ? "Obvestila so ustavljena"
+                : `Obvestila počivajo do ${shortDate(state.pausedUntil!)}`}
+            </span>
+            <button type="button" className="w-link" onClick={onResume}>
+              Vklopi
+            </button>
+          </div>
+        ) : device &&
+          !device.on &&
+          device.invite.choice !== "off" &&
+          state.heard > 0 &&
+          device.invite.asks < 2 ? (
+          <div className="w-strip">
+            <span>Vklopi obvestila, da izveš za novo pravljico</span>
+            <button type="button" className="w-link" onClick={onEnable}>
+              Vklopi
+            </button>
+          </div>
+        ) : null}
+        <Scene slug={slug} />
+      </div>
+      <div className="w-tonight">
+        <p className="w-hi">{hello(child.name)}</p>
+        {!t ? (
+          <>
+            <h1>Nova pravljica še nastaja</h1>
+            <p className="w-tease">Vrni se jutri zvečer.</p>
+          </>
+        ) : done ? (
+          <>
+            <h1>Za danes je to vse</h1>
+            <p className="w-tease">
+              Nova pravljica te čaka jutri.
+              {device?.on && !state.pausedUntil ? ` Obvestim te ob ${state.time}.` : ""}
+            </p>
+            <button type="button" className="w-ghost" onClick={() => onOpen(t)}>
+              Poslušaj še enkrat
+            </button>
+          </>
+        ) : (
+          <>
+            <h1>{t.title}</h1>
+            <p className="w-tease">{t.teaser}</p>
+            <button type="button" className="w-pill" onClick={() => onOpen(t)}>
+              <PlayIcon />
+              {at ? `Nadaljuj od ${fmt(at)}` : "Poslušaj"}
+            </button>
+          </>
+        )}
+        <div className="w-meta">
+          <span>{done ? child.worldName : t?.worldName}</span>
+          {state.worlds.length > 1 ? (
+            <button type="button" className="w-link" onClick={onWorld}>
+              Druga tema
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {child.recent.length ? (
+        <section className="w-again">
+          <h2>Poslušaj spet</h2>
+          <ul>
+            {child.recent.map((r) => (
+              <li key={r.date}>
+                <button type="button" onClick={() => onOpen(r)}>
+                  <PlayIcon size={22} />
+                  <span>
+                    {r.title}
+                    <small>
+                      {r.worldName}, {dayName(r.date, state.today)}
+                    </small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}

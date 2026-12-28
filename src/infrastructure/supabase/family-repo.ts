@@ -7,8 +7,10 @@ import type {
   Message,
   Parent,
   PlayerToken,
+  PushSubscriptionRow,
   Schedule,
   Story,
+  WebNotice,
 } from "@/modules/families/types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -147,6 +149,24 @@ const toMessage = (r: Row): Message => ({
   body: r.body,
   payload: r.payload,
   createdAt: new Date(r.created_at).toISOString(),
+});
+
+const toPush = (r: Row): PushSubscriptionRow => ({
+  id: r.id,
+  parentId: r.parent_id,
+  endpoint: r.endpoint,
+  p256dh: r.p256dh,
+  auth: r.auth,
+  createdAt: r.created_at,
+});
+
+const toNotice = (r: Row): WebNotice => ({
+  parentId: r.parent_id,
+  date: r.notice_date,
+  status: r.status,
+  attempts: r.attempts,
+  nextAttemptAt: r.next_attempt_at ? new Date(r.next_attempt_at).toISOString() : null,
+  lastError: r.last_error,
 });
 
 export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
@@ -481,6 +501,85 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
             text: f.text,
           }),
         );
+      },
+    },
+    push: {
+      async list() {
+        return check(await db.from("push_subscriptions").select("*").order("created_at")).map(
+          toPush,
+        );
+      },
+      async save(x) {
+        const old: Row | null = maybe(
+          await db.from("push_subscriptions").select("*").eq("endpoint", x.endpoint).maybeSingle(),
+        );
+        const row: Row = check(
+          await db
+            .from("push_subscriptions")
+            .upsert(
+              { parent_id: x.parentId, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth },
+              { onConflict: "endpoint" },
+            )
+            .select()
+            .single(),
+        );
+        return { row: toPush(row), created: old?.parent_id !== x.parentId };
+      },
+      async remove(endpoint) {
+        check(await db.from("push_subscriptions").delete().eq("endpoint", endpoint));
+      },
+    },
+    notices: {
+      async get(parentId, date) {
+        const r = maybe(
+          await db
+            .from("web_notices")
+            .select("*")
+            .eq("parent_id", parentId)
+            .eq("notice_date", date)
+            .maybeSingle(),
+        );
+        return r ? toNotice(r) : null;
+      },
+      async claim(parentId, date, status) {
+        const rows = check(
+          await db
+            .from("web_notices")
+            .upsert(
+              { parent_id: parentId, notice_date: date, status },
+              { onConflict: "parent_id,notice_date", ignoreDuplicates: true },
+            )
+            .select(),
+        );
+        return rows.length > 0;
+      },
+      async update(parentId, date, patch) {
+        const row: Row = {};
+        if (patch.status !== undefined) row.status = patch.status;
+        if (patch.attempts !== undefined) row.attempts = patch.attempts;
+        if (patch.nextAttemptAt !== undefined) row.next_attempt_at = patch.nextAttemptAt;
+        if (patch.lastError !== undefined) row.last_error = patch.lastError;
+        check(
+          await db
+            .from("web_notices")
+            .update(row)
+            .eq("parent_id", parentId)
+            .eq("notice_date", date),
+        );
+      },
+    },
+    serverKeys: {
+      async getOrCreate<T>(name: string, make: () => T) {
+        const read = async (): Promise<Row | null> =>
+          maybe(await db.from("server_keys").select("*").eq("name", name).maybeSingle());
+        const found = await read();
+        if (found) return found.value as T;
+        check(
+          await db
+            .from("server_keys")
+            .upsert({ name, value: make() }, { onConflict: "name", ignoreDuplicates: true }),
+        );
+        return (await read())!.value as T;
       },
     },
   };

@@ -4,6 +4,8 @@ import { getEnv, type AppEnv } from "@/config/env";
 import type { FileStorage, Repo } from "@/modules/repo";
 import type { FamilyRepo } from "@/modules/families/repo";
 import type { EngineDeps } from "@/modules/families/engine";
+import type { PushClient } from "@/modules/web/push";
+import { createPushClient } from "@/infrastructure/push/factory";
 import { createWhatsAppClient } from "@/infrastructure/whatsapp/factory";
 import {
   createMemoryRepo,
@@ -27,6 +29,7 @@ export type SystemCtx = {
   families: FamilyRepo;
   storage: FileStorage;
   deps: EngineDeps;
+  push: PushClient;
 };
 
 /**
@@ -61,7 +64,8 @@ export async function getSystemCtx(): Promise<SystemCtx> {
     siteUrl: env.siteUrl ?? "",
     phonePepper: env.phonePepper,
   };
-  return { env, repo, families, storage, deps };
+  const push = createPushClient(env, families);
+  return { env, repo, families, storage, deps, push };
 }
 
 /** Isto kot getSystemCtx, a z absolutnim URL-jem iz zahteve, ko NEXT_PUBLIC_SITE_URL ni nastavljen. */

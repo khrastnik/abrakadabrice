@@ -8,9 +8,11 @@ import type {
   Parent,
   PlayerToken,
   Progress,
+  PushSubscriptionRow,
   Schedule,
   Story,
   StoryStatus,
+  WebNotice,
 } from "./types";
 
 export type StoryFilter = {
@@ -101,4 +103,24 @@ export interface FamilyRepo {
   };
   listen: { create(e: ListenEvent): Promise<void> };
   feedback: { create(f: FeedbackInput): Promise<void> };
+  push: {
+    list(): Promise<PushSubscriptionRow[]>;
+    /** Ista naprava (endpoint) ostane ena vrstica; `created` pove, ali je nova za tega starša. */
+    save(
+      s: Omit<PushSubscriptionRow, "id" | "createdAt">,
+    ): Promise<{ row: PushSubscriptionRow; created: boolean }>;
+    remove(endpoint: string): Promise<void>;
+  };
+  notices: {
+    get(parentId: string, date: string): Promise<WebNotice | null>;
+    /** Zasede dan; false, če je že zaseden (vzporeden zagon). */
+    claim(parentId: string, date: string, status: "sending" | "skipped"): Promise<boolean>;
+    update(
+      parentId: string,
+      date: string,
+      patch: Partial<Omit<WebNotice, "parentId" | "date">>,
+    ): Promise<void>;
+  };
+  /** Ključi, ki jih strežnik ustvari enkrat; obstoječega nikoli ne prepiše. */
+  serverKeys: { getOrCreate<T>(name: string, make: () => T): Promise<T> };
 }

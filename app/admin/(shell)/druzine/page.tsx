@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getAdminCtx } from "@/server/context";
 import { PageHead } from "@/ui/page-head";
-import { maskPhone } from "@/modules/families/phone";
+import { parentLabel } from "@/modules/families/phone";
 import { PARENT_STATUS_LABEL } from "@/modules/families/types";
 import { localDate } from "@/modules/families/time";
 
@@ -67,7 +67,7 @@ export default async function Druzine({ searchParams }: { searchParams: Promise<
             {rows.map(({ p, children, sent, listened }) => (
               <tr key={p.id}>
                 <td>
-                  <Link href={`/admin/druzine/${p.id}`}>{maskPhone(p.phoneE164)}</Link>
+                  <Link href={`/admin/druzine/${p.id}`}>{parentLabel(p)}</Link>
                 </td>
                 <td>
                   <span

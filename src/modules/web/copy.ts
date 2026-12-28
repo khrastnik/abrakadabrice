@@ -1,0 +1,34 @@
+/** Besedila spletne aplikacije, ki jih potrebuje tudi strežnik. Brez omembe AI. */
+export const WEB_CONSENT_VERSION = "web-v1";
+/** Uvod na začetnem zaslonu; je tudi del besedila privolitve. */
+export const startLead = (time: string) =>
+  `Pet minut, posneto z živim glasom. Prvo poslušaj takoj, za vsako naslednjo lahko ob ${time} dobiš obvestilo.`;
+export const webConsentText = (time: string) =>
+  `${startLead(time)} [Poslušaj prvo pravljico] S tapom sprejmeš politiko zasebnosti.`;
+
+export const hello = (name: string | null) => `Lahko noč, ${name ?? "malček"}!`;
+
+/** Obvestilo za otroke, ki današnje pravljice še niso začeli. */
+export function eveningPush(waiting: { id: string; name: string | null; title: string }[]): {
+  title: string;
+  body: string;
+  url: string;
+} {
+  if (waiting.length === 1) {
+    const [c] = waiting;
+    return {
+      title: `${hello(c.name)} 🌙`,
+      body: `Nova pravljica te že čaka: »${c.title}«`,
+      url: `/poslusaj?otrok=${c.id}`,
+    };
+  }
+  const names = waiting.map((c) => c.name);
+  const all = names.every(Boolean) ? `, ${names.slice(0, -1).join(", ")} in ${names.at(-1)}` : "";
+  return { title: `Lahko noč${all}! 🌙`, body: "Nove pravljice že čakajo.", url: "/poslusaj" };
+}
+
+export const welcomePush = (when: string, time: string) => ({
+  title: "Obvestila so vklopljena 🌙",
+  body: `Tako te obvestim ${when} ob ${time}.`,
+  url: "/poslusaj",
+});

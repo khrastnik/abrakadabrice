@@ -171,6 +171,22 @@ html:has(.lp) body {
   font-size: 15px;
   color: #d6d1f7;
 }
+.lp .lp-web {
+  margin-top: 6px;
+  font-size: 16px;
+  color: #d6d1f7;
+}
+.lp .lp-web a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+@media (pointer: coarse) and (max-width: 699px) {
+  .lp .lp-intro .lp-web {
+    text-align: center;
+  }
+}
 .lp-trust {
   display: flex;
   flex-wrap: wrap;
