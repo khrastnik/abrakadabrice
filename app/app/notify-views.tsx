@@ -1,6 +1,6 @@
 import { hello } from "@/modules/web/copy";
 import { Crescent, LineIcon } from "./art";
-import { isIos } from "./device";
+import { isInApp, isIos } from "./device";
 
 const Back = ({ onBack }: { onBack: () => void }) => (
   <header className="w-top w-back">
@@ -141,6 +141,11 @@ export function BlockedView({ onBack, onCheck }: { onBack: () => void; onCheck: 
           </li>
         ))}
       </ol>
+      {isIos() ? null : (
+        <p className="w-fine">
+          Če jih tam ni, odpri Nastavitve telefona, nato Aplikacije, svoj brskalnik in Obvestila.
+        </p>
+      )}
       <button type="button" className="w-pill" onClick={onCheck}>
         Preveri znova
       </button>
@@ -183,9 +188,11 @@ export function UnsupportedView({
       <Back onBack={onBack} />
       <h1>Ta brskalnik ne pošilja obvestil</h1>
       <p className="w-lead">
-        {isIos()
-          ? "Posodobi iPhone na iOS 16.4 ali novejši, nato poskusi znova."
-          : "Odpri svojo povezavo v Chromu ali Firefoxu in tam vklopi obvestila. Vajine pravljice gredo s teboj."}
+        {isIos() && isInApp()
+          ? "Odprt je znotraj druge aplikacije. Kopiraj svojo povezavo, jo odpri v Safariju in tam vklopi obvestila."
+          : isIos()
+            ? "Posodobi iPhone na iOS 16.4 ali novejši, nato poskusi znova."
+            : "Odpri svojo povezavo v Chromu ali Firefoxu in tam vklopi obvestila. Vajine pravljice gredo s teboj."}
       </p>
       <p className="w-lead">Do takrat te pravljica vsak večer čaka na tej strani.</p>
       <CopyLink link={link} say={say} />

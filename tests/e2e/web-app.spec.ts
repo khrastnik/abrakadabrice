@@ -1,45 +1,5 @@
-import { devices, expect, test, type Page } from "@playwright/test";
-
-/** Brskalnik v testu nima prave potisne storitve, zato jo nadomesti naprava v strani. */
-async function stubPush(page: Page, answer: "granted" | "denied") {
-  await page.addInitScript((answer) => {
-    const get = (k: string) => localStorage.getItem(k);
-    Object.defineProperty(Notification, "permission", { get: () => get("t-perm") ?? "default" });
-    Notification.requestPermission = async () => {
-      localStorage.setItem("t-perm", answer);
-      return answer;
-    };
-    const sub = () => ({
-      endpoint: get("t-sub"),
-      toJSON: () => ({
-        endpoint: get("t-sub"),
-        keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) },
-      }),
-      unsubscribe: async () => (localStorage.removeItem("t-sub"), true),
-    });
-    PushManager.prototype.subscribe = async () => {
-      if (!get("t-sub"))
-        localStorage.setItem("t-sub", `https://fcm.googleapis.com/fcm/send/${Math.random()}`);
-      return sub() as unknown as PushSubscription;
-    };
-    PushManager.prototype.getSubscription = async () =>
-      get("t-sub") ? (sub() as unknown as PushSubscription) : null;
-  }, answer);
-}
-
-const heading = (page: Page, name: string | RegExp) =>
-  page.getByRole("heading", { name, level: 1 });
-const toast = (page: Page) => page.getByRole("status");
-
-/** Prvi tap in poslušanje do konca (vzorčne epizode trajajo 3 sekunde). */
-async function firstStory(page: Page) {
-  await page.goto("/app");
-  await page.getByRole("button", { name: "Poslušaj prvo pravljico" }).click();
-  await expect(page.getByRole("button", { name: "Pavza" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Lahko noč, malček/ })).toBeVisible();
-  await page.getByRole("button", { name: "Všeč nama je" }).click();
-  await page.getByRole("button", { name: "Naprej", exact: true }).click();
-}
+import { devices, expect, test } from "@playwright/test";
+import { firstStory, heading, stubPush, toast } from "./web-app-helpers";
 
 const { viewport, userAgent, isMobile, hasTouch } = devices["Pixel 7"];
 test.use({ viewport, userAgent, isMobile, hasTouch });
@@ -108,6 +68,38 @@ test("en tap do pravljice, vklop obvestil, nastavitve in izbris", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("izgubljena naročnina se ob obisku sama obnovi, stari naslov se odjavi", async ({ page }) => {
+  await stubPush(page, "granted");
+  await firstStory(page);
+  await page.getByRole("button", { name: "Vklopi obvestila" }).click();
+  await expect(toast(page)).toContainText("Obvestila so vklopljena");
+
+  await page.evaluate(async () => {
+    localStorage.removeItem("t-sub");
+    await navigator.serviceWorker.register("/sw.js", { scope: "/poslusaj" });
+  });
+  const saved = page.waitForResponse(
+    async (r) => r.url().endsWith("/api/web") && (await r.json()).push === "new",
+  );
+  await page.reload();
+  await saved;
+  await expect(page.getByText(/Obvestim te ob/)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await navigator.serviceWorker.getRegistrations()).map((r) => new URL(r.scope).pathname),
+      ),
+    )
+    .toEqual(["/app"]);
+
+  // Dovoljenje izklopljeno v telefonu: aplikacija to pokaže in ne trdi, da obvestila delujejo
+  await page.evaluate(() => localStorage.setItem("t-perm", "denied"));
+  await page.reload();
+  await expect(page.getByText("Obvestila na tej napravi ne delujejo več")).toBeVisible();
+  await page.getByRole("button", { name: "Vklopi", exact: true }).click();
+  await expect(heading(page, "Obvestila so blokirana")).toBeVisible();
+});
+
 test("zavrnjena obvestila dobijo navodila, »Ne zdaj« ne nadleguje", async ({ page }) => {
   await stubPush(page, "denied");
   await firstStory(page);
@@ -161,6 +153,23 @@ test("obvestilo odpre pravljico otroka, tuji ključ in tuj zvok ne", async ({ pa
 test.describe("iPhone", () => {
   const iphone = devices["iPhone 14"];
   test.use({ viewport: iphone.viewport, userAgent: iphone.userAgent });
+
+  test("v brskalniku Instagrama napoti v Safari in ne na začetni zaslon", async ({ browser }) => {
+    const context = await browser.newContext({
+      ...devices["iPhone 15"],
+      defaultBrowserType: undefined,
+      userAgent: `${devices["iPhone 15"].userAgent} Instagram 350.0.0`,
+    } as object);
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      delete (window as { PushManager?: unknown }).PushManager;
+    });
+    await firstStory(page);
+    await page.getByRole("button", { name: "Vklopi", exact: true }).click();
+    await expect(heading(page, "Ta brskalnik ne pošilja obvestil")).toBeVisible();
+    await expect(page.getByText("odpri v Safariju")).toBeVisible();
+    await context.close();
+  });
 
   test("v Safariju tri koraki do ikone, z ikone vklop obvestil", async ({ page, context }) => {
     // Safari na iPhonu zunaj ikone nima PushManagerja

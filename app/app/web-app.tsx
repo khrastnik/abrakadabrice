@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { hello, startLead } from "@/modules/web/copy";
-import type { WebChild, WebStart, WebState, WebStory } from "@/modules/web/types";
+import type { PushReport, WebChild, WebStart, WebState, WebStory } from "@/modules/web/types";
 import { canFullscreen, enterFullscreen, exitFullscreen } from "../p/[token]/fullscreen";
 import { fmt, Player, savedPosition } from "../p/[token]/player";
 import { Crescent, Figure, hills, LineIcon, PlayIcon, Scene } from "./art";
 import {
   currentSubscription,
+  dropOldRegistrations,
   isIos,
   isStandalone,
+  pushArrival,
   pushNeeds,
   readInvite,
   shouldInvite,
@@ -49,7 +51,7 @@ async function post(body: Record<string, unknown>) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) throw new Gone(data.error);
   if (!res.ok) throw new Error(data.error ?? "Nekaj je šlo narobe. Poskusi znova.");
-  return data as { state: WebState | null; token?: string };
+  return data as { state: WebState | null; token?: string; push?: PushReport };
 }
 
 const positionKey = (childId: string | null, episodeId: string) =>
@@ -137,20 +139,65 @@ export function WebApp({
     [],
   );
 
+  /**
+   * Poveže napravo s strežnikom. Naročnino, ki je potisna storitev ali strežnik ne pozna več,
+   * enkrat zamenja z novo. silent: obisk aplikacije, brez potrditvenega obvestila.
+   */
+  const turn = useRef<Promise<unknown>>(Promise.resolve());
+  const connect = useCallback(
+    (silent: boolean) => {
+      const run = turn.current.then(() => link(silent));
+      turn.current = run.catch(() => {}); // vklop in obisk se ne smeta prehitevati
+      return run;
+
+      async function link(silent: boolean) {
+        const had = await currentSubscription().catch(() => null);
+        const send = async () => {
+          const sub = await subscribeDevice(pushKey);
+          return post({ action: "subscribe", subscription: subscriptionBody(sub), silent });
+        };
+        let r = await send();
+        if (r.push === "gone" || (had && r.push === "new")) {
+          await (await currentSubscription())?.unsubscribe();
+          r = await send();
+        }
+        if (r.push === "gone") throw new Error("Potisna storitev naročnine ne sprejme.");
+        if (r.state) setState(r.state);
+        await dropOldRegistrations((endpoint) => post({ action: "unsubscribe", endpoint })).catch(
+          () => {},
+        );
+        return r;
+      }
+    },
+    [pushKey],
+  );
+
+  /**
+   * Ob obisku preveri, ali so obvestila na napravi res še vklopljena: dovoljenje se lahko spremeni
+   * v nastavitvah telefona, naročnina pa izgine v ozadju.
+   */
+  const syncDevice = useCallback(async () => {
+    const invite = readInvite();
+    const needs = pushNeeds();
+    const sub = needs === "granted" ? await currentSubscription().catch(() => null) : null;
+    const on = needs === "granted" && (invite.choice === "on" || Boolean(sub && !invite.choice));
+    setDevice({ on, denied: needs === "denied", invite });
+    if (on && pushKey)
+      void connect(true).catch(async () => {
+        // Brez povezave ostane, kot je; brez naročnine mora starš tapniti še enkrat.
+        if (!(await currentSubscription().catch(() => null)))
+          setDevice((d) => d && { ...d, on: false });
+      });
+    return { invite, needs, on };
+  }, [connect, pushKey]);
+
   // Naprava: dovoljenje, naročnina in kam nas je pripeljalo obvestilo ali ikona
   useEffect(() => {
     if (!initial) return;
     let live = true;
     void (async () => {
-      const invite = readInvite();
-      const needs = pushNeeds();
-      const sub = needs === "granted" ? await currentSubscription().catch(() => null) : null;
+      const { invite, needs } = await syncDevice();
       if (!live) return;
-      const on = Boolean(sub) && invite.choice !== "off";
-      setDevice({ on, denied: needs === "denied", invite });
-      // Naročnina se lahko v ozadju zamenja, zato jo ob obisku znova sporočimo.
-      if (sub && on)
-        void act({ action: "subscribe", subscription: subscriptionBody(sub) }).catch(() => {});
 
       const target = initial.children.findIndex((c) => c.id === openChild);
       const story = initial.children[target]?.today;
@@ -184,11 +231,13 @@ export function WebApp({
   useEffect(() => {
     if (!idle) return;
     const onShow = () => {
-      if (document.visibilityState === "visible") void act({ action: "state" }).catch(() => {});
+      if (document.visibilityState !== "visible") return;
+      void act({ action: "state" }).catch(() => {});
+      void syncDevice();
     };
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
-  }, [idle, act]);
+  }, [idle, act, syncDevice]);
 
   /** Klicati neposredno iz tapa: zvok in cel zaslon brskalnik dovoli samo takrat. */
   function open(c: WebChild | null, story: WebStory, autoPlay = true) {
@@ -283,16 +332,30 @@ export function WebApp({
         say("Obvestila še niso vklopljena. Tapni še enkrat in izberi Dovoli.");
         return;
       }
-      const sub = await subscribeDevice(pushKey);
-      const s = await act({ action: "subscribe", subscription: subscriptionBody(sub) });
+      const arrived = pushArrival();
+      const { state: s, push } = await connect(false);
       setInvite({ ...(device?.invite ?? readInvite()), choice: "on" }, { on: true, denied: false });
       if (view !== "settings") go("home");
       say(`Obvestila so vklopljena. Obvestim te ${s!.nextNotice} ob ${s!.time}.`);
+      void arrived.then((ok) => {
+        if (push !== "sent" || !ok)
+          say("Potrditveno obvestilo še ni prišlo. Preizkusi ga v nastavitvah pod Obvestila.");
+      });
     } catch {
       say("Obvestil ni bilo mogoče vklopiti. Poskusi znova.");
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Poskusno obvestilo: pove, ali je res prišlo do te naprave. */
+  const testPush = async (): Promise<string> => {
+    const arrived = pushArrival();
+    const where = isIos() ? "Abrakadabrica" : "brskalnik";
+    const { push } = await connect(false);
+    if (push === "sent" && (await arrived))
+      return `Obvestilo je prišlo na to napravo. Če ga ne vidiš, v nastavitvah telefona preveri, da ima ${where} dovoljena obvestila in da ni vklopljen način Ne moti.`;
+    return "Obvestilo še ni prišlo. Preveri internet in varčevanje z baterijo, nato poskusi znova.";
   };
 
   const disablePush = async () => {
@@ -302,6 +365,9 @@ export function WebApp({
       await act({ action: "unsubscribe", endpoint: sub.endpoint }).catch(() => {});
       await sub.unsubscribe().catch(() => {});
     }
+    await dropOldRegistrations((endpoint) => post({ action: "unsubscribe", endpoint })).catch(
+      () => {},
+    );
     setInvite({ ...(device?.invite ?? readInvite()), choice: "off" }, { on: false });
     say("Velja, brez obvestil. Pravljica te vedno čaka tukaj.");
   };
@@ -481,6 +547,7 @@ export function WebApp({
           }}
           onEnable={enablePush}
           onDisable={disablePush}
+          onTest={testPush}
           onDeleted={async () => {
             const sub = await currentSubscription().catch(() => null);
             await sub?.unsubscribe().catch(() => {});
@@ -588,6 +655,7 @@ function HomeView({
   const at = t && device ? savedPosition(positionKey(child.id, t.episodeId)) : 0;
   const done = t?.status === "done" && !at;
   const paused = device?.on && state.pausedUntil;
+  const lost = device?.invite.choice === "on" && !device.on;
   const slug = t?.worldSlug ?? "sepetajoci-gozd";
   return (
     <div className="w-home" style={{ background: hills(slug)[1] }}>
@@ -615,9 +683,13 @@ function HomeView({
           !device.on &&
           device.invite.choice !== "off" &&
           state.heard > 0 &&
-          device.invite.asks < 2 ? (
+          (device.invite.asks < 2 || lost) ? (
           <div className="w-strip">
-            <span>Vklopi obvestila, da izveš za novo pravljico</span>
+            <span>
+              {lost
+                ? "Obvestila na tej napravi ne delujejo več"
+                : "Vklopi obvestila, da izveš za novo pravljico"}
+            </span>
             <button type="button" className="w-link" onClick={onEnable}>
               Vklopi
             </button>

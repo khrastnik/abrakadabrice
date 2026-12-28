@@ -302,7 +302,7 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
       async get(parentId, date) {
         return clone(s.notices.get(`${parentId}:${date}`) ?? null);
       },
-      async claim(parentId, date, status) {
+      async claim(parentId, date, status, nextAttemptAt) {
         const key = `${parentId}:${date}`;
         if (s.notices.has(key)) return false;
         s.notices.set(key, {
@@ -310,7 +310,7 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
           date,
           status,
           attempts: 0,
-          nextAttemptAt: null,
+          nextAttemptAt: nextAttemptAt ?? null,
           lastError: null,
         });
         return true;

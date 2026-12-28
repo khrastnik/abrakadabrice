@@ -5,6 +5,7 @@ import { welcomePush } from "@/modules/web/copy";
 import { pushToDevices } from "@/modules/web/notify";
 import { subscriptionSchema } from "@/modules/web/push";
 import * as web from "@/modules/web/service";
+import type { PushReport } from "@/modules/web/types";
 import { MissingServiceKeyError, getSystemCtx } from "@/server/system";
 import { clearWebParent, getWebParentId, setWebParent, webKey } from "@/server/web-session";
 
@@ -21,7 +22,12 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("addChild"), name }),
   z.object({ action: z.literal("time"), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
   z.object({ action: z.literal("pause"), days: z.number().int().min(0).max(30).nullable() }),
-  z.object({ action: z.literal("subscribe"), subscription: subscriptionSchema }),
+  z.object({
+    action: z.literal("subscribe"),
+    subscription: subscriptionSchema,
+    // Obisk ali zamenjava v ozadju: samo osveži zapis, brez potrditvenega obvestila
+    silent: z.boolean().default(false),
+  }),
   z.object({ action: z.literal("unsubscribe"), endpoint: z.string().max(2000) }),
   z.object({ action: z.literal("feedback"), text: z.string().trim().min(1).max(2000) }),
   z.object({ action: z.literal("delete") }),
@@ -40,6 +46,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Osveži stran in začni znova." }, { status: 401 });
 
     let token: string | undefined;
+    let push: PushReport | undefined;
     switch (body.action) {
       case "play":
         token = await web.playWeb(deps, parent, body);
@@ -60,17 +67,18 @@ export async function POST(request: Request) {
         await web.setPause(deps, parent, body.days);
         break;
       case "subscribe": {
-        if (await web.subscribeWeb(deps, parent, body.subscription)) {
+        const { created, row } = await web.subscribeWeb(deps, parent, body.subscription);
+        push = created ? "new" : "known";
+        if (!body.silent) {
+          // Potrditev, da obvestila res pridejo; izid pove staršu.
           const s = await web.getWebState(deps, parent, "");
-          const device = (await ctx.families.push.list()).filter(
-            (d) => d.endpoint === body.subscription.endpoint,
-          );
-          // Prvo obvestilo je potrditev, da deluje; napaka ne sme preprečiti vklopa.
-          await pushToDevices(
+          const r = await pushToDevices(
             { ...deps, push: ctx.push },
-            device,
+            [row],
             welcomePush(s.nextNotice, s.time),
           );
+          push = r.delivered ? "sent" : r.error ? "failed" : "gone";
+          if (r.error) console.error("api/web: potrditveno obvestilo", r.error);
         }
         break;
       }
@@ -89,6 +97,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       state: await web.getWebState(deps, parent, webKey(parent.id)),
       token,
+      push,
     });
   } catch (e) {
     if (e instanceof web.WebError) return NextResponse.json({ error: e.message }, { status: 400 });
