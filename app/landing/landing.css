@@ -116,6 +116,25 @@ html:has(.lp) body {
   outline-color: var(--night);
 }
 
+.lp-go {
+  max-width: 340px;
+}
+@media (pointer: coarse) and (max-width: 699px) {
+  .lp-go {
+    max-width: none;
+  }
+}
+.lp-soon {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 12px;
+  padding: 6px 16px;
+  border-radius: 18px;
+  border: 2px solid currentColor;
+  font-size: 15px;
+  font-weight: 800;
+}
+
 /* ---------- prvi zaslon ---------- */
 .lp-hero {
   position: relative;
@@ -175,6 +194,9 @@ html:has(.lp) body {
   margin-top: 6px;
   font-size: 16px;
   color: #d6d1f7;
+}
+.lp .lp-later {
+  margin-top: 18px;
 }
 .lp .lp-web a {
   display: inline-flex;

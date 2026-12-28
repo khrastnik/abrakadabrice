@@ -49,6 +49,10 @@ describe("povezava do WhatsAppa", () => {
     expect(parseEnv({ WHATSAPP_PUBLIC_NUMBER: "+386 40 123 456" }).whatsappNumber).toBe(
       "38640123456",
     );
+    // Spletna stran vodi v WhatsApp šele z veljavno javno številko.
+    expect(parseEnv({ WHATSAPP_PUBLIC_NUMBER: "040 123 456" }).whatsappOpen).toBe(true);
+    expect(parseEnv({}).whatsappOpen).toBe(false);
+    expect(parseEnv({ WHATSAPP_PUBLIC_NUMBER: "abc" }).whatsappOpen).toBe(false);
     // Brez nastavitve ali z napačnim vnosom velja Metina testna številka.
     expect(parseEnv({}).whatsappNumber).toBe("15556760316");
     expect(parseEnv({ WHATSAPP_PUBLIC_NUMBER: "abc" }).whatsappNumber).toBe("15556760316");

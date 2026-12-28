@@ -269,6 +269,10 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
         const m = s.messages.find((x) => x.providerMessageId === id);
         if (m) m.status = status;
       },
+      async setUnsent(id, unsent) {
+        const m = s.messages.find((x) => x.providerMessageId === id);
+        if (m) m.payload = { ...m.payload, unsent: clone(unsent) ?? undefined };
+      },
     },
     listen: {
       async create(e) {

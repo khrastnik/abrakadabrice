@@ -27,13 +27,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type Initial = { state: WebState | null; start: WebStart; time: string; pushKey: string };
 
-async function load(): Promise<Initial | null> {
+async function load(world: string | null): Promise<Initial | null> {
   try {
     const { deps, repo, push } = await getSystemCtx();
     const parent = await getWebParent(deps, await getWebParentId());
     const [state, start, settings, pushKey] = await Promise.all([
       parent ? getWebState(deps, parent, webKey(parent.id)) : null,
-      parent ? [] : getStart(repo),
+      parent ? [] : getStart(repo, world),
       repo.settings.get(),
       // Brez ključa delujejo pravljice naprej, le obvestil ni mogoče vklopiti.
       push.publicKey().catch((e) => {
@@ -56,9 +56,14 @@ async function load(): Promise<Initial | null> {
 export default async function WebPage({
   searchParams,
 }: {
-  searchParams: Promise<{ child?: string | string[]; step?: string | string[] }>;
+  searchParams: Promise<{
+    child?: string | string[];
+    step?: string | string[];
+    world?: string | string[];
+  }>;
 }) {
-  const [initial, { child, step }] = await Promise.all([load(), searchParams]);
+  const { child, step, world } = await searchParams;
+  const initial = await load(typeof world === "string" ? world : null);
   return (
     <main className="np webapp">
       {initial ? (

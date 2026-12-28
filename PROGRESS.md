@@ -99,6 +99,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Studijski zvok (27. 12., DECISIONS #44):** predogled, objava in preizkus mikrofona odstranijo odmev in šum ter uravnajo glas, vse v brskalniku; predogled ima Prej in Potem, obdelavo lahko izklopiš, objavljeni pravljici lahko zamenjaš zvok (»Izboljšaj zvok«). Testi: 126 unit, 29 e2e. Preizkušeno na angleškem govoru v simulirani sobi, z lastnikovim glasom in mikrofonom še ne. Priprava 2,3 min zvoka je v testnem okolju trajala 44 s; prvič se prenese model (stisnjen ~13 MB).
 
+**Popravki po UX pregledu staršev (28. 12., DECISIONS #48–51):** pogovor v WhatsAppu (privolitev, odjava, potek čakanja, ure, odzivi, dva otroka, nadaljevanje po premoru in STOP, odgovori po izpadu pošiljanja), spletna stran vodi v brskalnik do prave številke, prazni svetovi imajo »Kmalu«, potekla povezava odpre pravi WhatsApp, predvajalnik po napaki nadaljuje z enim dotikom in se spet zatemni. Testi: 216 unit, 38 e2e. Novi: `tests/unit/parent-flows.test.ts`, `tests/e2e/player.spec.ts`. Nepreizkušeno s pravo Meto in na pravem telefonu; `setUnsent` v Supabase načinu še ni tekel.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |

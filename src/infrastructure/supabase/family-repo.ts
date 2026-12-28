@@ -473,6 +473,23 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
             .select("id"),
         );
       },
+      async setUnsent(id, unsent) {
+        const row: Row | null = maybe(
+          await db
+            .from("message_events")
+            .select("payload")
+            .eq("provider_message_id", id)
+            .maybeSingle(),
+        );
+        if (!row) return;
+        check(
+          await db
+            .from("message_events")
+            .update({ payload: { ...row.payload, unsent: unsent ?? undefined } })
+            .eq("provider_message_id", id)
+            .select("id"),
+        );
+      },
     },
     listen: {
       async create(e) {

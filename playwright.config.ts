@@ -3,6 +3,23 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 
+const env = {
+  ABK_BACKEND: "memory",
+  ADMIN_EMAILS: "admin@example.com",
+  NARRATORS: "Maja,Luka",
+  ABK_DEV_AUTH_SECRET: "e2e-secret-not-for-production",
+  ABK_CHAT_SECRET: "e2e-chat-secret",
+  ABK_SEED_DEMO: "1",
+  CRON_SECRET: "e2e-cron",
+  WHATSAPP_APP_SECRET: "e2e-app-secret",
+  WHATSAPP_VERIFY_TOKEN: "e2e-verify",
+  WHATSAPP_PUBLIC_NUMBER: "",
+  NEXT_PUBLIC_SUPABASE_URL: "",
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
+  ANTHROPIC_API_KEY: "",
+  OPENAI_API_KEY: "",
+};
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 120_000,
@@ -49,25 +66,21 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: `pnpm build && pnpm start -p ${PORT}`,
-    url: `http://localhost:${PORT}/api/health`,
-    timeout: 300_000,
-    reuseExistingServer: !process.env.CI,
-    env: {
-      ABK_BACKEND: "memory",
-      ADMIN_EMAILS: "admin@example.com",
-      NARRATORS: "Maja,Luka",
-      ABK_DEV_AUTH_SECRET: "e2e-secret-not-for-production",
-      ABK_CHAT_SECRET: "e2e-chat-secret",
-      ABK_SEED_DEMO: "1",
-      CRON_SECRET: "e2e-cron",
-      WHATSAPP_APP_SECRET: "e2e-app-secret",
-      WHATSAPP_VERIFY_TOKEN: "e2e-verify",
-      NEXT_PUBLIC_SUPABASE_URL: "",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
-      ANTHROPIC_API_KEY: "",
-      OPENAI_API_KEY: "",
+  webServer: [
+    {
+      command: `pnpm build && pnpm start -p ${PORT}`,
+      url: `http://localhost:${PORT}/api/health`,
+      timeout: 300_000,
+      reuseExistingServer: !process.env.CI,
+      env,
     },
-  },
+    {
+      // Isti build z nastavljeno javno številko: spletna stran vodi v WhatsApp.
+      command: `until curl -sf http://localhost:${PORT}/api/health; do sleep 1; done; pnpm start -p ${PORT + 1}`,
+      url: `http://localhost:${PORT + 1}/api/health`,
+      timeout: 300_000,
+      reuseExistingServer: !process.env.CI,
+      env: { ...env, WHATSAPP_PUBLIC_NUMBER: "+386 40 000 111" },
+    },
+  ],
 });

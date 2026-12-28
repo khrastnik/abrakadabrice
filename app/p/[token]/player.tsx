@@ -57,7 +57,9 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
   const [dur, setDur] = useState(0);
   const [dim, setDim] = useState(false);
   const [ended, setEnded] = useState(false);
-  const [error, setError] = useState(0);
+  const [error, setError] = useState(false);
+  /** Dotik med predvajanjem začne odštevanje do zatemnitve znova. */
+  const [touches, setTouches] = useState(0);
   const [rating, setRating] = useState<1 | -1 | null>(null);
   const [reasons, setReasons] = useState<string[]>([]);
   const [text, setText] = useState("");
@@ -122,12 +124,13 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
     navigator.mediaSession.setActionHandler("seekforward", () => skip(15));
   }, [title, worldName]);
 
-  // Zatemnitev po 10 s predvajanja
+  // Zatemnitev po 10 s predvajanja brez dotika; tudi vsakič, ko starš zaslon spet osvetli
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || dim) return;
     const t = window.setTimeout(() => setDim(true), 10_000);
     return () => window.clearTimeout(t);
-  }, [playing]);
+  }, [playing, dim, touches]);
+  const touched = () => setTouches((n) => n + 1);
 
   // Izhod s potezo ali tipko sistema mora vrniti običajno razporeditev
   useEffect(() => {
@@ -179,14 +182,20 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
       setResumeAt(null);
       try {
         await a.play();
-        setError(0);
+        setError(false);
         event("play", a.currentTime);
       } catch (e) {
         // Brskalnik ni dovolil samodejnega začetka ali je predvajanje prekinil starš: ostane gumb.
         if (["NotAllowedError", "AbortError"].includes((e as Error).name)) return;
-        setError((n) => n + 1);
+        setError(true);
       }
     } else a.pause();
+  };
+
+  /** Zvok naloži znova in nadaljuje, kjer je starš ostal. */
+  const retry = () => {
+    audio.current?.load();
+    void toggle();
   };
 
   // Še v istem tapu, s katerim je starš odprl pravljico; pozneje ga brskalnik ne dovoli.
@@ -222,7 +231,12 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
   };
 
   return (
-    <div className={full ? "player player-full" : "player"} onClick={autoFull}>
+    <div
+      className={full ? "player player-full" : "player"}
+      onClick={autoFull}
+      onPointerDown={touched}
+      onKeyDown={touched}
+    >
       {web ? (
         <button
           type="button"
@@ -268,7 +282,6 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
         onPause={() => setPlaying(false)}
         onEnded={() => {
           setPlaying(false);
-          setDim(false);
           setEnded(true);
           event("complete", dur);
           try {
@@ -277,19 +290,19 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
             /* zasebno okno */
           }
         }}
-        onError={() => setError((n) => n + 1)}
+        onError={() => {
+          setPlaying(false);
+          setError(true);
+        }}
       />
 
       {error ? (
         <div role="alert">
           <p>Zvok se ni naložil.{web ? " Preveri povezavo." : ""}</p>
-          {error >= 2 && !web ? (
-            <p className="player-sub">Napiši ZVOK v WhatsApp in ti ga pošljem tja.</p>
-          ) : (
-            <button type="button" className="pdim" onClick={() => audio.current?.load()}>
-              Poskusi znova
-            </button>
-          )}
+          <button type="button" className="pdim" onClick={retry}>
+            Poskusi znova
+          </button>
+          {web ? null : <p className="player-sub">Napiši ZVOK v WhatsApp in ti ga pošljem tja.</p>}
         </div>
       ) : null}
 
@@ -443,7 +456,12 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
           onClick={() => setDim(false)}
           aria-label="Dotakni se za svetlobo"
         >
-          <span>{playing ? "❚❚" : "▶"}</span>
+          <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z"
+              fill="currentColor"
+            />
+          </svg>
           <span style={{ fontSize: 13 }}>Dotakni se za svetlobo</span>
         </button>
       ) : null}

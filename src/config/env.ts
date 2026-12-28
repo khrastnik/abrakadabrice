@@ -82,6 +82,8 @@ export type AppEnv = {
   whatsapp?: { accessToken: string; phoneNumberId: string; testRecipient: string };
   /** Številka za povezave in QR kode na spletni strani: samo števke z državno kodo. */
   whatsappNumber: string;
+  /** Javna številka je nastavljena, torej odgovarja vsem; brez nje spletna stran vodi v brskalnik. */
+  whatsappOpen: boolean;
   seedDemo: boolean;
   /** Ključi zunanjih storitev, ki manjkajo in so zato zamenjani s fake adapterji. */
   missing: string[];
@@ -89,6 +91,7 @@ export type AppEnv = {
 
 export function parseEnv(source: Record<string, string | undefined>): AppEnv {
   const e = schema.parse(source);
+  const publicNumber = normalizePhone(e.WHATSAPP_PUBLIC_NUMBER ?? "")?.slice(1);
   const hasSupabase = Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_ANON_KEY);
   const backend = e.ABK_BACKEND ?? (hasSupabase ? "supabase" : "memory");
 
@@ -136,8 +139,8 @@ export function parseEnv(source: Record<string, string | undefined>): AppEnv {
             testRecipient: e.WHATSAPP_TEST_RECIPIENT,
           }
         : undefined,
-    whatsappNumber:
-      normalizePhone(e.WHATSAPP_PUBLIC_NUMBER ?? "")?.slice(1) ?? TEST_WHATSAPP_NUMBER,
+    whatsappNumber: publicNumber ?? TEST_WHATSAPP_NUMBER,
+    whatsappOpen: Boolean(publicNumber),
     seedDemo: e.ABK_SEED_DEMO === "1",
     missing,
   };
