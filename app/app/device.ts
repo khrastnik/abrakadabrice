@@ -30,21 +30,49 @@ const keyBytes = (key: string) =>
 
 const registration = () => navigator.serviceWorker.getRegistration("/app");
 
+/** Kje je vklop na napravi obstal; brez tega strežnik zanj sploh ne izve. */
+export class PushSetupError extends Error {
+  constructor(
+    public step: "sw" | "subscribe",
+    public cause: Error,
+  ) {
+    super(cause.message);
+  }
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Premor pred ponovnim poskusom: povezava telefona s potisno storitvijo prvič pogosto ne uspe. */
+const RETRY_MS = [1_000, 3_000];
+
+async function pushManager(): Promise<PushManager> {
+  try {
+    await navigator.serviceWorker.register("/sw.js", { scope: "/app" });
+    const ready = await Promise.race([
+      navigator.serviceWorker.ready,
+      wait(10_000).then(() => {
+        throw new Error("sw.js se v 10 s ni zagnal");
+      }),
+    ]);
+    return ready.pushManager;
+  } catch (e) {
+    throw new PushSetupError("sw", e as Error);
+  }
+}
+
 /** Obstoječa ali nova naročnina; ob zamenjanem ključu strežnika naredi novo. */
 export async function subscribeDevice(serverKey: string): Promise<PushSubscription> {
-  await navigator.serviceWorker.register("/sw.js", { scope: "/app" });
-  const { pushManager } = await Promise.race([
-    navigator.serviceWorker.ready,
-    new Promise<never>((_, no) => setTimeout(() => no(new Error("sw")), 10_000)),
-  ]);
   const options = { userVisibleOnly: true, applicationServerKey: keyBytes(serverKey) };
-  try {
-    return await pushManager.subscribe(options);
-  } catch (e) {
-    const old = await pushManager.getSubscription();
-    if (!old) throw e;
-    await old.unsubscribe();
-    return pushManager.subscribe(options);
+  for (let attempt = 0; ; attempt++) {
+    const manager = await pushManager();
+    try {
+      return await manager.subscribe(options);
+    } catch (e) {
+      await (await manager.getSubscription().catch(() => null))?.unsubscribe().catch(() => {});
+      if (attempt >= RETRY_MS.length) throw new PushSetupError("subscribe", e as Error);
+      await wait(RETRY_MS[attempt]);
+      // Zadnji poskus začne s svežo registracijo, brez ostankov prejšnjih.
+      if (attempt === RETRY_MS.length - 1) await (await registration())?.unregister();
+    }
   }
 }
 
