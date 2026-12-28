@@ -38,7 +38,7 @@ export type Inbound = ({ text: string } | { replyId: string; title: string }) & 
 };
 
 const TOKEN_DAYS = 30;
-const MAX_CHILDREN = 3;
+export const MAX_CHILDREN = 3;
 
 /** Velike črke brez šumnikov (PRD: ukazi neobčutljivi na velike črke in šumnike). */
 export function norm(s: string): string {
@@ -376,17 +376,29 @@ export async function deliverStory(
     });
   }
   await ctx.families.stories.update(story.id, { status: "sent" });
-  if (!story.isRepeat && episode.number != null) {
-    await ctx.families.progress.save({
-      childId: child.id,
-      worldId: episode.worldId,
-      nextNumber: episode.number + 1,
-      lastEpisodeId: episode.id,
-    });
-  }
+  await advanceProgress(ctx.families, story, episode);
+}
+
+/** Otrok je dobil epizodo: naslednjič pride naslednja. Ponovitev napredka ne premakne. */
+export async function advanceProgress(families: FamilyRepo, story: Story, episode: Episode) {
+  if (story.isRepeat || episode.number == null) return;
+  await families.progress.save({
+    childId: story.childId,
+    worldId: episode.worldId,
+    nextNumber: episode.number + 1,
+    lastEpisodeId: episode.id,
+  });
 }
 
 async function playerUrl(ctx: EngineDeps, story: Story, episode: Episode): Promise<string> {
+  return `${ctx.siteUrl}/p/${await createPlayerToken(ctx, story, episode)}`;
+}
+
+export async function createPlayerToken(
+  ctx: Pick<EngineDeps, "families" | "now">,
+  story: Story,
+  episode: Episode,
+): Promise<string> {
   const token = newPlayerToken();
   await ctx.families.tokens.create({
     tokenHash: hashToken(token),
@@ -397,7 +409,7 @@ async function playerUrl(ctx: EngineDeps, story: Story, episode: Episode): Promi
     isTest: false,
     expiresAt: new Date(ctx.now().getTime() + TOKEN_DAYS * 864e5).toISOString(),
   });
-  return `${ctx.siteUrl}/p/${token}`;
+  return token;
 }
 
 /* ---------------- odjavljen ---------------- */

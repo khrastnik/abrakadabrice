@@ -1,0 +1,400 @@
+import type { Episode } from "../episodes/types";
+import type { Repo } from "../repo";
+import type { World } from "../worlds/types";
+import {
+  advanceProgress,
+  createPlayerToken,
+  isDelivering,
+  MAX_CHILDREN,
+  validName,
+  type EngineDeps,
+} from "../families/engine";
+import {
+  defaultWorld,
+  eligibleWorlds,
+  ensureStockedWorld,
+  nextEpisodeFor,
+  publishedSeries,
+} from "../families/library";
+import {
+  addDays,
+  EARLIEST,
+  LATEST_CHOICE,
+  localDate,
+  localTime,
+  minutesOf,
+  TZ,
+  zonedToUtc,
+} from "../families/time";
+import {
+  isWebParent,
+  PLAYABLE_STATUSES,
+  type Child,
+  type Parent,
+  type Story,
+} from "../families/types";
+import { WEB_CONSENT_VERSION, webConsentText } from "./copy";
+import type { PushTarget } from "./push";
+import type { WebStart, WebState, WebStory, WebWorld } from "./types";
+
+export type WebDeps = Pick<EngineDeps, "repo" | "families" | "now">;
+
+/** Napaka, katere besedilo sme videti starš. */
+export class WebError extends Error {}
+
+const FOREVER = "2100-01-01T00:00:00.000Z";
+const MAX_DEVICES = 10;
+const RECENT = 6;
+
+const toWorld = (w: World): WebWorld => ({
+  id: w.id,
+  slug: w.slug,
+  name: w.name,
+  description: w.description,
+});
+
+const toStory = (e: Episode, w: World | null, isRepeat = false): WebStory => ({
+  episodeId: e.id,
+  title: isRepeat ? `${e.title} (ponovitev)` : e.title,
+  teaser: e.teaser,
+  worldName: w?.name ?? "",
+  worldSlug: w?.slug ?? "",
+});
+
+const isPlayed = (s: Story) => PLAYABLE_STATUSES.includes(s.status);
+
+/** Izbira na začetku: privzeti svet, za njim drugi z zalogo. */
+export async function getStart(repo: Repo): Promise<WebStart> {
+  const { minWorldStock } = await repo.settings.get();
+  const first = await defaultWorld(repo, minWorldStock);
+  const others = (await eligibleWorlds(repo, minWorldStock)).filter((w) => w.id !== first?.id);
+  const out: WebStart = [];
+  for (const world of first ? [first, ...others] : others) {
+    const [episode] = await publishedSeries(repo, world.id);
+    if (episode?.audioPath) out.push({ world: toWorld(world), story: toStory(episode, world) });
+  }
+  return out;
+}
+
+/** Aktiven starš iz spletne aplikacije; izbrisan ali tuj ID vrne null. */
+export async function getWebParent(deps: WebDeps, id: string | null): Promise<Parent | null> {
+  const parent = id ? await deps.families.parents.get(id) : null;
+  return parent && isWebParent(parent) && isDelivering(parent) ? parent : null;
+}
+
+/** Tap na »Poslušaj prvo pravljico« je privolitev: starš, otrok brez imena, privzeta ura. */
+export async function beginWeb(deps: WebDeps, worldId?: string | null): Promise<Parent> {
+  const start = await getStart(deps.repo);
+  const chosen = start.find((s) => s.world.id === worldId) ?? start[0];
+  if (!chosen) throw new WebError("Prva pravljica še nastaja. Vrni se jutri.");
+  const settings = await deps.repo.settings.get();
+  const parent = await deps.families.parents.create({
+    phoneE164: null,
+    phoneHash: null,
+    displayName: null,
+    timezone: TZ,
+    status: settings.betaMode ? "beta" : "trial",
+    source: "web",
+    trialEndsAt: settings.betaMode
+      ? null
+      : new Date(deps.now().getTime() + 7 * 864e5).toISOString(),
+    stoppedAt: null,
+  });
+  await deps.families.consents.create({
+    parentId: parent.id,
+    phoneHash: null,
+    granted: true,
+    consentText: webConsentText(settings.defaultDeliveryTime),
+    consentVersion: WEB_CONSENT_VERSION,
+    source: "web",
+    wamid: null,
+  });
+  await createChild(deps, parent, 1, null, chosen.world.id, settings.defaultDeliveryTime, null);
+  return parent;
+}
+
+async function createChild(
+  deps: WebDeps,
+  parent: Parent,
+  position: number,
+  nickname: string | null,
+  worldId: string | null,
+  localTime: string,
+  pausedUntil: string | null,
+) {
+  const child = await deps.families.children.create({
+    parentId: parent.id,
+    nickname,
+    position,
+    isActive: true,
+    currentWorldId: worldId,
+  });
+  await deps.families.schedules.upsert({
+    parentId: parent.id,
+    childId: child.id,
+    localTime,
+    timezone: TZ,
+    isActive: true,
+    pausedUntil,
+  });
+  return child;
+}
+
+/** Današnja pravljica otroka: začeta ostane, sicer naslednja iz izbranega sveta. */
+export async function todayFor(deps: WebDeps, child: Child) {
+  const story = await deps.families.stories.getByChildDate(child.id, localDate(deps.now()));
+  if (story && isPlayed(story)) {
+    const episode = await deps.repo.episodes.get(story.episodeId);
+    if (episode?.audioPath) return { story, episode, isRepeat: story.isRepeat };
+  }
+  const { minWorldStock } = await deps.repo.settings.get();
+  const worldId = await ensureStockedWorld(deps.repo, deps.families, child, minWorldStock);
+  const next = worldId && (await nextEpisodeFor(deps.repo, deps.families, child.id, worldId));
+  return next ? { story: null, ...next } : null;
+}
+
+/** Vsi otroci imajo isto uro in premor, zato velja urnik prvega. */
+export const familySchedule = async (deps: WebDeps, children: Child[]) =>
+  children[0] ? deps.families.schedules.getByChild(children[0].id) : null;
+
+export async function getWebState(deps: WebDeps, parent: Parent, key: string): Promise<WebState> {
+  const { repo, families } = deps;
+  const now = deps.now();
+  const today = localDate(now);
+  const [children, settings, worlds] = await Promise.all([
+    families.children.list(parent.id),
+    repo.settings.get(),
+    repo.worlds.list(),
+  ]);
+  const world = (id: string | null) => worlds.find((w) => w.id === id) ?? null;
+  const stories = (await families.stories.list({ parentId: parent.id })).filter(isPlayed);
+  const out: WebState["children"] = [];
+  for (const child of children) {
+    const t = await todayFor(deps, child);
+    const recent: WebState["children"][number]["recent"] = [];
+    for (const s of stories
+      .filter((x) => x.childId === child.id && x.deliveryDate !== today)
+      .sort((a, b) => b.deliveryDate.localeCompare(a.deliveryDate))
+      .slice(0, RECENT)) {
+      const e = await repo.episodes.get(s.episodeId);
+      if (e?.audioPath) recent.push({ ...toStory(e, world(e.worldId)), date: s.deliveryDate });
+    }
+    out.push({
+      id: child.id,
+      name: child.nickname,
+      worldId: child.currentWorldId,
+      worldName: world(child.currentWorldId)?.name ?? "",
+      today: t && {
+        ...toStory(t.episode, world(t.episode.worldId), t.isRepeat),
+        status: !t.story ? "waiting" : t.story.status === "listened" ? "done" : "started",
+      },
+      recent,
+    });
+  }
+  const sched = await familySchedule(deps, children);
+  const time = sched?.localTime ?? settings.defaultDeliveryTime;
+  const paused = sched?.pausedUntil && sched.pausedUntil > now.toISOString();
+  const waiting = out.some((c) => c.today?.status === "waiting");
+  const later =
+    minutesOf(localTime(now)) >= minutesOf(time) ||
+    !waiting ||
+    Boolean(await families.notices.get(parent.id, today));
+  return {
+    key,
+    children: out,
+    worlds: (await eligibleWorlds(repo, settings.minWorldStock)).map(toWorld),
+    time,
+    pausedUntil: !paused
+      ? null
+      : sched.pausedUntil! >= FOREVER.slice(0, 10)
+        ? "forever"
+        : localDate(new Date(sched.pausedUntil!)),
+    nextNotice: later ? "jutri" : "nocoj",
+    heard: stories.length,
+    today,
+  };
+}
+
+async function ownChild(deps: WebDeps, parent: Parent, childId: string): Promise<Child> {
+  const child = (await deps.families.children.list(parent.id)).find((c) => c.id === childId);
+  if (!child) throw new WebError("Otroka ne najdem. Osveži stran.");
+  return child;
+}
+
+/** Že poslušana pravljica z isto epizodo (najnovejša) ali null. */
+async function playedStory(deps: WebDeps, child: Child, episodeId: string) {
+  return (
+    (await deps.families.stories.list({ childId: child.id }))
+      .filter((s) => isPlayed(s) && s.episodeId === episodeId)
+      .sort((a, b) => b.deliveryDate.localeCompare(a.deliveryDate))[0] ?? null
+  );
+}
+
+/**
+ * Starš je začel predvajati. Šele zdaj velja pravljica za današnjo (ena na dan) in napredek se
+ * premakne, zato zamujen večer ničesar ne preskoči. Vrne žeton za dogodke in oceno.
+ */
+export async function playWeb(
+  deps: WebDeps,
+  parent: Parent,
+  input: { childId: string; episodeId: string },
+): Promise<string> {
+  const child = await ownChild(deps, parent, input.childId);
+  const today = await todayFor(deps, child);
+  if (today && !today.story && today.episode.id === input.episodeId) {
+    const { episode, isRepeat } = today;
+    const date = localDate(deps.now());
+    try {
+      const story = await deps.families.stories.create({
+        parentId: parent.id,
+        childId: child.id,
+        episodeId: episode.id,
+        deliveryDate: date,
+        scheduledFor: deps.now().toISOString(),
+        kind: episode.kind === "pilot" ? "pilot" : "regular",
+        isRepeat,
+        status: "sent",
+      });
+      await advanceProgress(deps.families, story, episode);
+      return createPlayerToken(deps, story, episode);
+    } catch (e) {
+      // Druga naprava je začela isti hip: velja njena vrstica.
+      if (!/duplicate key/.test((e as Error).message)) throw e;
+    }
+  }
+  const story = await playedStory(deps, child, input.episodeId);
+  const episode = story && (await deps.repo.episodes.get(story.episodeId));
+  if (!episode) throw new WebError("Ta pravljica ni več na voljo. Osveži stran.");
+  return createPlayerToken(deps, story, episode);
+}
+
+/**
+ * Sme ta obiskovalec slišati epizodo? Prve epizode z začetnega zaslona so javne (predvajanje se
+ * začne v istem tapu kot privolitev), druge samo otroku, ki je na vrsti ali jo je že dobil.
+ */
+export async function webEpisode(
+  deps: WebDeps,
+  parent: Parent | null,
+  input: { childId: string | null; episodeId: string },
+): Promise<Episode | null> {
+  if ((await getStart(deps.repo)).some((s) => s.story.episodeId === input.episodeId))
+    return deps.repo.episodes.get(input.episodeId);
+  const child =
+    parent && (await deps.families.children.list(parent.id)).find((c) => c.id === input.childId);
+  if (!child) return null;
+  const allowed =
+    (await todayFor(deps, child))?.episode.id === input.episodeId ||
+    (await playedStory(deps, child, input.episodeId));
+  const episode = allowed ? await deps.repo.episodes.get(input.episodeId) : null;
+  return episode?.audioPath ? episode : null;
+}
+
+/** Drug svet: velja takoj, če današnja še ni začeta, sicer od jutri. Napredek v starem ostane. */
+export async function setWorld(deps: WebDeps, parent: Parent, childId: string, worldId: string) {
+  const child = await ownChild(deps, parent, childId);
+  const { minWorldStock } = await deps.repo.settings.get();
+  if (!(await eligibleWorlds(deps.repo, minWorldStock)).some((w) => w.id === worldId))
+    throw new WebError("Ta svet še nastaja.");
+  await deps.families.children.update(child.id, { currentWorldId: worldId });
+}
+
+function cleanName(name: string): string | null {
+  const v = name.trim();
+  if (v && !validName(v)) throw new WebError("To ime ne bo delovalo. Uporabi do 20 črk.");
+  return v || null;
+}
+
+export async function setName(deps: WebDeps, parent: Parent, childId: string, name: string) {
+  const child = await ownChild(deps, parent, childId);
+  await deps.families.children.update(child.id, { nickname: cleanName(name) });
+}
+
+export async function addWebChild(deps: WebDeps, parent: Parent, name: string) {
+  const nickname = cleanName(name);
+  const children = await deps.families.children.list(parent.id);
+  if (children.length >= MAX_CHILDREN) throw new WebError("Dodaš lahko največ tri otroke.");
+  const settings = await deps.repo.settings.get();
+  const sched = await familySchedule(deps, children);
+  return createChild(
+    deps,
+    parent,
+    Math.max(0, ...children.map((c) => c.position)) + 1,
+    nickname,
+    (await defaultWorld(deps.repo, settings.minWorldStock))?.id ?? null,
+    sched?.localTime ?? settings.defaultDeliveryTime,
+    sched?.pausedUntil ?? null,
+  );
+}
+
+async function patchSchedules(
+  deps: WebDeps,
+  parent: Parent,
+  patch: { localTime?: string; pausedUntil?: string | null },
+) {
+  for (const c of await deps.families.children.list(parent.id)) {
+    const s = await deps.families.schedules.getByChild(c.id);
+    if (s) await deps.families.schedules.upsert({ ...s, ...patch });
+  }
+}
+
+/** Ura, ki je danes že mimo, velja od jutri: starš naj ne dobi obvestila, ko je v aplikaciji. */
+async function skipIfPast(deps: WebDeps, parent: Parent, time: string) {
+  if (minutesOf(localTime(deps.now())) >= minutesOf(time))
+    await deps.families.notices.claim(parent.id, localDate(deps.now()), "skipped");
+}
+
+export async function setTime(deps: WebDeps, parent: Parent, time: string) {
+  if (minutesOf(time) < minutesOf(EARLIEST) || minutesOf(time) > minutesOf(LATEST_CHOICE))
+    throw new WebError(`Izberi uro med ${EARLIEST} in ${LATEST_CHOICE}.`);
+  await patchSchedules(deps, parent, { localTime: time });
+  await skipIfPast(deps, parent, time);
+}
+
+/** Premor utiša samo obvestila. days = null: do preklica; 0: konec premora. */
+export async function setPause(deps: WebDeps, parent: Parent, days: number | null) {
+  const pausedUntil =
+    days === null
+      ? FOREVER
+      : days === 0
+        ? null
+        : zonedToUtc(addDays(localDate(deps.now()), days), "00:00");
+  await patchSchedules(deps, parent, { pausedUntil });
+}
+
+/** Vrne true, če je naprava nova in naj dobi potrditveno obvestilo. */
+export async function subscribeWeb(deps: WebDeps, parent: Parent, target: PushTarget) {
+  const mine = (await deps.families.push.list()).filter((s) => s.parentId === parent.id);
+  const { created } = await deps.families.push.save({ parentId: parent.id, ...target });
+  if (created) {
+    if (mine.length >= MAX_DEVICES) await deps.families.push.remove(mine[0].endpoint);
+    const sched = await familySchedule(deps, await deps.families.children.list(parent.id));
+    if (sched) await skipIfPast(deps, parent, sched.localTime);
+  }
+  return created;
+}
+
+/** Odjavi napravo; tuje naprave ni mogoče odjaviti. */
+export async function unsubscribeWeb(deps: WebDeps, parent: Parent, endpoint: string) {
+  const own = (await deps.families.push.list()).some(
+    (s) => s.parentId === parent.id && s.endpoint === endpoint,
+  );
+  if (own) await deps.families.push.remove(endpoint);
+}
+
+export async function saveWebFeedback(deps: WebDeps, parent: Parent, text: string) {
+  await deps.families.feedback.create({
+    parentId: parent.id,
+    childId: null,
+    storyId: null,
+    episodeId: null,
+    source: "web",
+    rating: null,
+    reasons: [],
+    text,
+  });
+}
+
+export async function deleteWebParent(deps: WebDeps, parent: Parent) {
+  await deps.families.consents.revokeAll(parent.id);
+  await deps.families.parents.remove(parent.id);
+}

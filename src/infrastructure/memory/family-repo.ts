@@ -8,8 +8,10 @@ import type {
   Parent,
   PlayerToken,
   Progress,
+  PushSubscriptionRow,
   Schedule,
   Story,
+  WebNotice,
 } from "@/modules/families/types";
 
 type FamilyState = {
@@ -24,6 +26,9 @@ type FamilyState = {
   messages: Message[];
   listen: unknown[];
   feedback: unknown[];
+  push: Map<string, PushSubscriptionRow>;
+  notices: Map<string, WebNotice>;
+  serverKeys: Map<string, unknown>;
 };
 
 const now = () => new Date().toISOString();
@@ -52,6 +57,9 @@ function stateFor(owner: object): FamilyState {
       messages: [],
       listen: [],
       feedback: [],
+      push: new Map(),
+      notices: new Map(),
+      serverKeys: new Map(),
     };
     o.__families = s;
   }
@@ -99,6 +107,8 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
         s.conversations.delete(id);
         for (const [k, x] of s.stories) if (x.parentId === id) s.stories.delete(k);
         for (const [k, x] of s.tokens) if (x.parentId === id) s.tokens.delete(k);
+        for (const [k, x] of s.push) if (x.parentId === id) s.push.delete(k);
+        for (const [k, x] of s.notices) if (x.parentId === id) s.notices.delete(k);
         s.messages = s.messages.filter((m) => m.parentId !== id);
         for (const c of s.consents.values()) if (c.parentId === id) c.parentId = null;
       },
@@ -268,6 +278,52 @@ export function createMemoryFamilyRepo(owner: object): FamilyRepo {
     feedback: {
       async create(f) {
         s.feedback.push({ ...f, at: now() });
+      },
+    },
+    push: {
+      async list() {
+        return [...s.push.values()].map(clone);
+      },
+      async save(x) {
+        const old = s.push.get(x.endpoint);
+        const row: PushSubscriptionRow = {
+          ...clone(x),
+          id: old?.id ?? randomUUID(),
+          createdAt: old?.createdAt ?? now(),
+        };
+        s.push.set(x.endpoint, row);
+        return { row: clone(row), created: old?.parentId !== x.parentId };
+      },
+      async remove(endpoint) {
+        s.push.delete(endpoint);
+      },
+    },
+    notices: {
+      async get(parentId, date) {
+        return clone(s.notices.get(`${parentId}:${date}`) ?? null);
+      },
+      async claim(parentId, date, status) {
+        const key = `${parentId}:${date}`;
+        if (s.notices.has(key)) return false;
+        s.notices.set(key, {
+          parentId,
+          date,
+          status,
+          attempts: 0,
+          nextAttemptAt: null,
+          lastError: null,
+        });
+        return true;
+      },
+      async update(parentId, date, patch) {
+        const key = `${parentId}:${date}`;
+        s.notices.set(key, { ...must(s.notices.get(key), "Obvestilo"), ...clone(patch) });
+      },
+    },
+    serverKeys: {
+      async getOrCreate<T>(name: string, make: () => T) {
+        if (!s.serverKeys.has(name)) s.serverKeys.set(name, make());
+        return clone(s.serverKeys.get(name)) as T;
       },
     },
   };

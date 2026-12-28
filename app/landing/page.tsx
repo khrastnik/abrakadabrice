@@ -14,6 +14,13 @@ import { Qr } from "@/ui/qr";
 import { DeskScene, Moon, PhoneScene, STEP_ART, WorldFigure } from "./art";
 import { StartLink, StickyStart } from "./start";
 
+/** Pot za starše brez WhatsAppa. */
+const WebLink = () => (
+  <p className="lp-web">
+    Brez WhatsAppa? <a href="/poslusaj">Poslušaj v brskalniku</a>
+  </p>
+);
+
 export const dynamic = "force-dynamic";
 
 const TITLE = "Abrakadabrica · Vsak večer nova pravljica za lahko noč";
@@ -117,6 +124,7 @@ export default async function Landing() {
                 </a>
               </div>
             </div>
+            <WebLink />
             <ul className="lp-trust">
               <li>Brezplačno v beti</li>
               <li>Brez aplikacije</li>
@@ -232,8 +240,8 @@ export default async function Landing() {
             <div>
               <h3>Skoraj nič podatkov</h3>
               <p>
-                Samo tvoja številka in po želji ime otroka za večerni pozdrav.{" "}
-                <Link href="/zasebnost">Več o zasebnosti</Link>
+                Samo tvoja številka (v brskalniku niti ta) in po želji ime otroka za večerni
+                pozdrav. <Link href="/zasebnost">Več o zasebnosti</Link>
               </p>
             </div>
             <div>
@@ -250,6 +258,13 @@ export default async function Landing() {
           <details open>
             <summary>Koliko stane?</summary>
             <p>V beti je brezplačno. Pozneje 4,99 € na mesec, ki jih lahko kadarkoli prekličeš.</p>
+          </details>
+          <details>
+            <summary>Nimam WhatsAppa ali ga ne želim uporabljati.</summary>
+            <p>
+              Pravljice lahko <a href="/poslusaj">poslušaš v brskalniku</a>. Vklopiš obvestila in
+              vsak večer izveš, da te čaka nova.
+            </p>
           </details>
           <details>
             <summary>Lahko zamenjam svet ali uro?</summary>
@@ -274,6 +289,7 @@ export default async function Landing() {
               <ChatIcon />
               Začni v WhatsAppu
             </StartLink>
+            <WebLink />
           </div>
           <Moon id="moon-final" />
         </div>

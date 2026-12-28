@@ -37,6 +37,9 @@ export type Parent = {
   createdAt: string;
 };
 
+/** Starš iz spletne aplikacije: brez številke, pravljico odpre sam (DECISIONS #45). */
+export const isWebParent = (p: Pick<Parent, "source">) => p.source === "web";
+
 export type Child = {
   id: string;
   parentId: string;
@@ -124,6 +127,26 @@ export type PlayerToken = {
   lastUsedAt: string | null;
 };
 
+/** Naprava, ki prejema obvestila spletne aplikacije (Web Push). */
+export type PushSubscriptionRow = {
+  id: string;
+  parentId: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  createdAt: string;
+};
+
+/** Dnevno obvestilo spletne aplikacije: eno na družino in dan. */
+export type WebNotice = {
+  parentId: string;
+  date: string; // YYYY-MM-DD (Europe/Ljubljana)
+  status: "sending" | "sent" | "failed" | "skipped";
+  attempts: number;
+  nextAttemptAt: string | null;
+  lastError: string | null;
+};
+
 export type WaButton = { id: string; title: string };
 export type WaListRow = { id: string; title: string; description?: string };
 
@@ -182,7 +205,7 @@ export type FeedbackInput = {
   childId: string | null;
   storyId: string | null;
   episodeId: string | null;
-  source: "player" | "whatsapp";
+  source: "player" | "whatsapp" | "web";
   rating: number | null;
   reasons: string[];
   text: string | null;

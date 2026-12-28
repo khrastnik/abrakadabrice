@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { isWebParent, type Parent } from "./types";
 
 /** „040 123 456“, „+386 40 123 456“, „0038640123456“ → „+38640123456“; neveljavno → null. */
 export function normalizePhone(input: string, defaultCountry = "386"): string | null {
@@ -17,6 +18,11 @@ export function hashPhone(e164: string, pepper: string): string {
 export function maskPhone(e164: string | null): string {
   if (!e164) return "—";
   return `${e164.slice(0, 4)} •• ••• ${e164.slice(-4)}`;
+}
+
+/** Oznaka starša v adminu: številka ali spletna aplikacija. */
+export function parentLabel(p: Pick<Parent, "phoneE164" | "source"> | null | undefined): string {
+  return p && isWebParent(p) ? "Spletna aplikacija" : maskPhone(p?.phoneE164 ?? null);
 }
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";

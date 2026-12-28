@@ -14,6 +14,13 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 
 **WhatsApp v obe smeri deluje (27. 12., 18:57):** »Živjo Abrakadabrica« s pravega WhatsAppa → webhook → odgovor v 3 s, stanje `delivered`. Številka je že imela profil, zato je prišel odgovor za znane starše; pozdrav z gumbi na pravem WhatsAppu še ni preizkušen.
 
+## Spletna aplikacija brez WhatsAppa ✅ (2026-12-28)
+
+- `/poslusaj`: en tap do pravljice, ena na dan, večerno obvestilo Web Push, ikona na iPhonu, nastavitve, izbris (PRD »Spletna aplikacija brez WhatsAppa«, DECISIONS #45–46).
+- Testi: 19 unit (`tests/unit/web.test.ts`), 2 za migracijo, 4 e2e (`tests/e2e/web-app.spec.ts`, potisna storitev je v testu nadomeščena).
+- **Pred objavo:** migracija `20261228090000_web_app.sql` mora biti na produkciji pred kodo. Novih spremenljivk okolja ni, potreben je obstoječi `ABK_CHAT_SECRET`.
+- Nepreizkušeno: pravo obvestilo na Androidu in iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).
+
 ## Fake adapterji (manjkajoči ključi)
 
 | Ključ | Stanje | Posledica |

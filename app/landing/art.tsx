@@ -81,7 +81,7 @@ const FIGURES: Record<string, () => ReactNode> = {
   "zvezdni-vlakec": Train,
 };
 
-function MoonFace({ id }: { id: string }) {
+export function MoonFace({ id }: { id: string }) {
   return (
     <>
       <mask id={id}>
@@ -107,6 +107,18 @@ function MoonFace({ id }: { id: string }) {
         strokeLinecap="round"
       />
     </>
+  );
+}
+
+/** Lik sveta brez ozadja (124 × 124), za risanje v drug SVG. */
+export function WorldCharacter({ slug }: { slug: string }) {
+  const Figure = FIGURES[slug];
+  return Figure ? (
+    <Figure />
+  ) : (
+    <g transform="translate(70 62) scale(.6)">
+      <MoonFace id={`moon-c-${slug}`} />
+    </g>
   );
 }
 

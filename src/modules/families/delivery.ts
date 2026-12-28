@@ -1,7 +1,7 @@
 import type { EngineDeps } from "./engine";
 import { deliverStory, isDelivering } from "./engine";
 import { ensureStockedWorld, nextEpisodeFor } from "./library";
-import type { Story } from "./types";
+import { isWebParent, type Story } from "./types";
 import { addDays, LATEST_SEND, localDate, localTime, minutesOf, zonedToUtc } from "./time";
 
 export type AssignResult = {
@@ -24,6 +24,8 @@ export async function assignForDate(deps: EngineDeps, date: string): Promise<Ass
       skip(`starš: ${parent?.status ?? "ne obstaja"}`);
       continue;
     }
+    // V spletni aplikaciji pravljica čaka, dokler je starš ne predvaja; obvestilo pošlje notifyWeb.
+    if (isWebParent(parent)) continue;
     if (await deps.families.stories.getByChildDate(child.id, date)) continue;
     const sched = await deps.families.schedules.getByChild(child.id);
     if (!sched || !sched.isActive) {

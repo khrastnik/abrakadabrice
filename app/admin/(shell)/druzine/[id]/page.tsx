@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminCtx } from "@/server/context";
 import { PageHead } from "@/ui/page-head";
-import { maskPhone } from "@/modules/families/phone";
+import { parentLabel } from "@/modules/families/phone";
 import { PARENT_STATUS_LABEL, type Message } from "@/modules/families/types";
 import { localDate, localTime } from "@/modules/families/time";
 import { FamilyControls } from "./controls";
@@ -58,7 +58,7 @@ export default async function Family({ params }: { params: Promise<{ id: string 
   return (
     <>
       <PageHead
-        title={maskPhone(parent.phoneE164)}
+        title={parentLabel(parent)}
         sub={`${PARENT_STATUS_LABEL[parent.status]} · od ${localDate(new Date(parent.createdAt))} · vir ${parent.source ?? "—"}`}
       >
         <Link className="btn" href="/admin/druzine">

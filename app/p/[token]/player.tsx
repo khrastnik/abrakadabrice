@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   FULLSCREEN_EVENTS,
   canFullscreen,
@@ -9,14 +9,37 @@ import {
   isFullscreen,
 } from "./fullscreen";
 
+/** Shranjeno mesto poslušanja v sekundah; 0, če ga ni ali je shramba zaprta. */
+export function savedPosition(key: string): number {
+  try {
+    const s = Number(localStorage.getItem(key));
+    return s > 5 ? s : 0;
+  } catch {
+    return 0;
+  }
+}
+
 const REASONS = ["Prestrašljivo", "Predolgo", "Dolgočasno", "Zvok", "Glas", "Drugo"];
-const fmt = (s: number) =>
+export const fmt = (s: number) =>
   Number.isFinite(s)
     ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`
     : "0:00";
 
+/** Predvajalnik v spletni aplikaciji: žeton nastane šele, ko se pravljica res začne. */
+export type WebPlayback = {
+  audioSrc: string;
+  positionKey: string;
+  /** Začni takoj; starš je pravkar tapnil gumb. */
+  autoPlay: boolean;
+  art: ReactNode;
+  /** Zabeleži začetek in vrne žeton za dogodke in oceno. */
+  start: () => Promise<string>;
+  onClose: (finished: boolean) => void;
+};
+
 type Props = {
-  token: string;
+  token: string | null;
+  web?: WebPlayback;
   /** Izbrana prejšnja pravljica; null = tista iz povezave. */
   storyId: string | null;
   title: string;
@@ -27,7 +50,7 @@ type Props = {
 };
 
 /** Nočni predvajalnik (PRD: Predvajalnik): en gumb, ±15 s, zatemnitev, ocena po koncu. */
-export function Player({ token, storyId, title, subtitle, worldName, name, recent }: Props) {
+export function Player({ token, web, storyId, title, subtitle, worldName, name, recent }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
@@ -45,30 +68,44 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
   const fullDeclined = useRef(false);
   const sentMarks = useRef(new Set<string>());
   const query = storyId ? `?s=${encodeURIComponent(storyId)}` : "";
-  const key = `abk-pos-${token}${storyId ? `-${storyId}` : ""}`;
+  const key = web?.positionKey ?? `abk-pos-${token}${storyId ? `-${storyId}` : ""}`;
+  const started = useRef<Promise<string> | null>(null);
+  const start = web?.start;
+
+  /** Žeton iz povezave ali tisti, ki nastane ob začetku; po napaki poskusi ob naslednjem dogodku. */
+  const getToken = useCallback((): Promise<string> => {
+    if (token) return Promise.resolve(token);
+    if (!start) return Promise.reject(new Error("Brez žetona"));
+    started.current ??= start().catch((e) => {
+      started.current = null;
+      throw e;
+    });
+    return started.current;
+  }, [token, start]);
 
   const event = useCallback(
     (e: string, position?: number) => {
       if (sentMarks.current.has(e) && e !== "play") return;
       sentMarks.current.add(e);
-      void fetch(`/api/player/${token}/event${query}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ event: e, position }),
-        keepalive: true,
-      }).catch(() => {});
+      if (!token && e === "open") return; // odprtje spletne aplikacije še ni pravljica
+      void getToken()
+        .then((t) =>
+          fetch(`/api/player/${t}/event${query}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ event: e, position }),
+            keepalive: true,
+          }),
+        )
+        .catch(() => {});
     },
-    [token, query],
+    [token, getToken, query],
   );
 
   useEffect(() => {
     event("open");
-    try {
-      const saved = Number(localStorage.getItem(key));
-      if (saved > 5) setResumeAt(saved);
-    } catch {
-      /* zasebno okno */
-    }
+    const saved = savedPosition(key);
+    if (saved && audio.current?.paused) setResumeAt(saved);
   }, [event, key]);
 
   // Media Session: naslov in svet na zaklenjenem zaslonu
@@ -137,16 +174,27 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
     const a = audio.current;
     if (!a) return;
     if (a.paused) {
-      if (resumeAt && a.currentTime < 1) a.currentTime = resumeAt;
+      const from = resumeAt ?? savedPosition(key);
+      if (from && a.currentTime < 1) a.currentTime = from;
       setResumeAt(null);
       try {
         await a.play();
+        setError(0);
         event("play", a.currentTime);
-      } catch {
+      } catch (e) {
+        // Brskalnik ni dovolil samodejnega začetka ali je predvajanje prekinil starš: ostane gumb.
+        if (["NotAllowedError", "AbortError"].includes((e as Error).name)) return;
         setError((n) => n + 1);
       }
     } else a.pause();
   };
+
+  // Še v istem tapu, s katerim je starš odprl pravljico; pozneje ga brskalnik ne dovoli.
+  const autoPlay = web?.autoPlay;
+  useLayoutEffect(() => {
+    if (autoPlay) void toggle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- samo ob odprtju
+  }, []);
 
   const onTime = () => {
     const a = audio.current!;
@@ -163,33 +211,56 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
   };
 
   const sendFeedback = async (r: 1 | -1, rs: string[] = [], t = "") => {
-    await fetch(`/api/player/${token}/feedback${query}`, {
+    setSent(true);
+    const id = await getToken().catch(() => null);
+    if (!id) return;
+    await fetch(`/api/player/${id}/feedback${query}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ rating: r, reasons: rs, text: t || undefined }),
     });
-    setSent(true);
   };
 
   return (
     <div className={full ? "player player-full" : "player"} onClick={autoFull}>
-      <div className="player-brand">
-        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#8f88c8" />
-        </svg>
-        Abrakadabrica
-      </div>
+      {web ? (
+        <button
+          type="button"
+          className="player-back"
+          aria-label="Nazaj"
+          onClick={() => web.onClose(ended)}
+        >
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M15 5l-7 7 7 7"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      ) : (
+        <div className="player-brand">
+          <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#8f88c8" />
+          </svg>
+          Abrakadabrica
+        </div>
+      )}
       <div className="player-cover" aria-hidden="true">
-        <svg width="120" height="120" viewBox="0 0 32 32">
-          <path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#F6C96B" />
-        </svg>
+        {web?.art ?? (
+          <svg width="120" height="120" viewBox="0 0 32 32">
+            <path d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z" fill="#F6C96B" />
+          </svg>
+        )}
       </div>
       <h1 className="player-title">{title}</h1>
       <p className="player-sub">{subtitle}</p>
 
       <audio
         ref={audio}
-        src={`/api/player/${token}/audio${query}`}
+        src={web?.audioSrc ?? `/api/player/${token}/audio${query}`}
         preload="metadata"
         onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
         onTimeUpdate={onTime}
@@ -211,8 +282,8 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
 
       {error ? (
         <div role="alert">
-          <p>Zvok se ni naložil.</p>
-          {error >= 2 ? (
+          <p>Zvok se ni naložil.{web ? " Preveri povezavo." : ""}</p>
+          {error >= 2 && !web ? (
             <p className="player-sub">Napiši ZVOK v WhatsApp in ti ga pošljem tja.</p>
           ) : (
             <button type="button" className="pdim" onClick={() => audio.current?.load()}>
@@ -338,6 +409,16 @@ export function Player({ token, storyId, title, subtitle, worldName, name, recen
               </button>
             </div>
           )}
+          {web ? (
+            <button
+              type="button"
+              className="pdim"
+              style={{ marginTop: 18 }}
+              onClick={() => web.onClose(true)}
+            >
+              Naprej
+            </button>
+          ) : null}
         </section>
       ) : null}
 

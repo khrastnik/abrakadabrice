@@ -124,6 +124,9 @@ describe("migracije", () => {
       "delivery_schedules",
       "delivery_logs",
       "subscriptions",
+      "push_subscriptions",
+      "web_notices",
+      "server_keys",
     ]) {
       expect(names).toContain(t);
     }
@@ -164,6 +167,25 @@ describe("migracije", () => {
       "select * from public.parents",
     );
     expect(admin.rows.length).toBe(2);
+  });
+
+  it("ključev strežnika ne prebere niti admin", async () => {
+    await db.exec("insert into public.server_keys (name, value) values ('vapid', '{}')");
+    for (const [role, email] of [
+      ["anon", null],
+      ["authenticated", "admin@example.com"],
+    ] as const) {
+      await expect(asRole(role, email, "select * from public.server_keys")).rejects.toThrow(
+        /permission denied/,
+      );
+    }
+  });
+
+  it("obvestilo spletne aplikacije je eno na družino in dan", async () => {
+    const insert =
+      "insert into public.web_notices (parent_id, notice_date, status) values ('00000000-0000-4000-8000-000000000001', '2026-12-28', 'sending')";
+    await db.exec(insert);
+    await expect(db.exec(insert)).rejects.toThrow(/duplicate key/);
   });
 
   it("ne-admin ne more pisati", async () => {
