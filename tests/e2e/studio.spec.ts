@@ -24,6 +24,12 @@ test("studio: 6 odsekov, ponovitev, zaprt zavihek, objava in glasnost", async ({
   page,
   context,
 }) => {
+  await context.route("**/test-model.onnx", (r) =>
+    r.fulfill({
+      path: path.resolve("tests/fixtures/identity.onnx"),
+      contentType: "application/octet-stream",
+    }),
+  );
   await login(page);
   const id = await approvedEpisode(page, "Zvezdni vlakec");
 
