@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import "@fontsource/baloo-2/800.css";
 import "@fontsource/nunito/400.css";
@@ -100,12 +101,21 @@ const WebStart = () => (
   </a>
 );
 
+/** Naslov, na katerem je stran odprta; QR koda potrebuje celega. */
+async function origin() {
+  const { siteUrl } = getEnv();
+  if (siteUrl) return new URL(siteUrl).origin;
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+}
+
 const EXAMPLE = "Lisička Zvezdana in izgubljena lučka";
 const push = eveningPush([{ id: "", name: null, title: EXAMPLE, isRepeat: false }]);
 
 export default async function Landing() {
   const { worlds, time } = await content();
   const { whatsappNumber, whatsappOpen: wa } = getEnv();
+  const appUrl = `${await origin()}/app`;
   const href = whatsappLink(whatsappNumber);
   const qr = <Qr value={href} label="QR koda za začetek v WhatsAppu" />;
   const start = { href, qr, title: "Začni s telefonom" };
@@ -162,6 +172,17 @@ export default async function Landing() {
               </div>
             )}
             <OtherWay wa={wa} />
+            {wa ? null : (
+              <div className="lp-desk lp-scan lp-scan-app">
+                <div className="lp-qr">
+                  <Qr value={appUrl} label="QR koda za poslušanje na telefonu" />
+                </div>
+                <div>
+                  <h2>Raje na telefonu?</h2>
+                  <p>Usmeri kamero telefona v kodo in pravljica se odpre tam.</p>
+                </div>
+              </div>
+            )}
             <ul className="lp-trust">
               <li>Brezplačno v beti</li>
               <li>{wa ? "Brez aplikacije" : "Brez prijave"}</li>

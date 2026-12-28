@@ -456,7 +456,7 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 Vsebina: obljuba in gumb „Začni v WhatsAppu“ z oznakami (brezplačno v beti, brez aplikacije, 3–7 let) · Izberi svet (3 kartice) · Tako preprosto je (3 koraki) · Takole izgleda večer · Za mirno glavo (posnamemo sami, skoraj nič podatkov, brez zaslona za otroka) · 5 vprašanj staršev · zaključni gumb in noga. Pod glavnim in zaključnim gumbom ter v vprašanjih je povezava »Brez WhatsAppa? Poslušaj v brskalniku« na `/app`. Brez omembe AI.
 
-**Dokler `WHATSAPP_PUBLIC_NUMBER` ni nastavljena**, je glavni gumb »Poslušaj v brskalniku« (`/app`, svet `/app?world={slug}`), pod njim piše »V WhatsApp pridemo kmalu.«, QR kode in povezav do WhatsAppa ni. Svet brez objavljenih pravljic ima v obeh načinih oznako »Kmalu« namesto gumba in je za ostalimi.
+**Dokler `WHATSAPP_PUBLIC_NUMBER` ni nastavljena**, je glavni gumb »Poslušaj v brskalniku« (`/app`, svet `/app?world={slug}`), pod njim piše »V WhatsApp pridemo kmalu.«; povezav do WhatsAppa ni. Na računalniku in tablici je v prvem zaslonu še manjša QR koda, ki na telefonu odpre `/app`. Svet brez objavljenih pravljic ima v obeh načinih oznako »Kmalu« namesto gumba in je za ostalimi.
 
 Z nastavljeno številko: vnosa številke ni. Na telefonu gumb odpre `wa.me/<številka>` z napisanim pozdravom in ostane pri roki med branjem; na računalniku in tablici prvi zaslon pokaže QR kodo z isto povezavo, gumb sveta pa kodo za ta svet. Številka je v `WHATSAPP_PUBLIC_NUMBER`. Politika zasebnosti je na `/zasebnost` (pravni pregled še ni opravljen). ⏳ Domena `abrakadabrica.si`, `/pogoji`.
 
