@@ -50,12 +50,12 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-/** „19.40“, „19:40“, „1940“ → „19:40“ ali null. */
+/** „19.40“, „1940“, „20“, „ob 20h“ → „HH:MM“ ali null. */
 export function parseTime(input: string): string | null {
-  const m = input.trim().match(/^(\d{1,2})[.:h ]?(\d{2})$/);
+  const m = input.trim().match(/^(?:ob\s+)?(\d{1,2})(?:\s?[.:h]?\s?(\d{2}))?\s*(?:h|ur|uri)?\.?$/i);
   if (!m) return null;
   const h = Number(m[1]);
-  const mi = Number(m[2]);
+  const mi = Number(m[2] ?? 0);
   if (h > 23 || mi > 59) return null;
   return `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
 }

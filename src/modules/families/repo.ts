@@ -12,6 +12,7 @@ import type {
   Schedule,
   Story,
   StoryStatus,
+  UnsentReplies,
   WebNotice,
 } from "./types";
 
@@ -100,6 +101,8 @@ export interface FamilyRepo {
       status: string,
       errorCode?: string | null,
     ): Promise<void>;
+    /** Zapiše (ali z null pobriše) neoddane odgovore na dohodno sporočilo. */
+    setUnsent(providerMessageId: string, unsent: UnsentReplies | null): Promise<void>;
   };
   listen: { create(e: ListenEvent): Promise<void> };
   feedback: { create(f: FeedbackInput): Promise<void> };

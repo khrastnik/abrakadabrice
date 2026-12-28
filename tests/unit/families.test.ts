@@ -241,14 +241,17 @@ describe("MENI in ukazi", () => {
     expect(bodyOf(await last(parent.id))).toContain("Ob 23:20 pravljic ne pošiljam");
   });
 
-  it("Druga ura: manj kot 4 ure do dostave velja od jutri", async () => {
+  it("Druga ura velja že nocoj, tudi manj kot 4 ure pred dostavo", async () => {
     const parent = await activeParent("040 222 335");
     clock = new Date("2026-12-09T15:00:00Z"); // 16:00, dostava 19:30
     await assignForDate(deps, "2026-12-09");
     await handleInbound(deps, parent.id, { text: "URA" });
     await handleInbound(deps, parent.id, { replyId: "time:20:30", title: "20:30" });
-    expect(bodyOf(await last(parent.id))).toContain("Od jutri");
+    expect(bodyOf(await last(parent.id))).toContain("Od nocoj");
     const [child] = await families.children.list(parent.id);
+    expect((await families.stories.getByChildDate(child.id, "2026-12-09"))!.scheduledFor).toBe(
+      "2026-12-09T19:30:00.000Z",
+    );
     expect((await families.schedules.getByChild(child.id))!.localTime).toBe("20:30");
   });
 
@@ -318,13 +321,19 @@ describe("meni in poslušanje sta vedno na dosegu", () => {
     const feedback = vi.spyOn(families.feedback, "create");
     await handleInbound(deps, parent.id, { text: "Živjo Abrakadabrica ✨" });
     const p = await last(parent.id);
-    expect(buttonIds(p)).toEqual([C.BTN.menu.id, C.BTN.sendAudio.id, C.BTN.otherTheme.id]);
+    const [{ id: storyId }] = await families.stories.list({ parentId: parent.id });
+    expect(buttonIds(p)).toEqual([
+      C.BTN.menu.id,
+      `${C.BTN.sendAudio.id}:${storyId}`,
+      C.BTN.otherTheme.id,
+    ]);
     const data = await resolvePlayerToken(repo, families, tokenIn(bodyOf(p))!, clock);
     expect(data!.episode.title).toBe("Šepetajoči gozd 1");
     expect(feedback).not.toHaveBeenCalled();
     await handleInbound(deps, parent.id, { text: "Živjo, zvok je super tih" });
     await handleInbound(deps, parent.id, { text: "Živjo, otrok obožuje lisičko" });
-    expect(feedback).toHaveBeenCalledTimes(1);
+    // »zvok« sredi stavka je mnenje, ne ukaz.
+    expect(feedback).toHaveBeenCalledTimes(2);
     expect(buttonIds(await last(parent.id))).toEqual([C.BTN.listen.id, C.BTN.menu.id]);
   });
 

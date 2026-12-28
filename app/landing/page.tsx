@@ -9,33 +9,44 @@ import { DEFAULT_SETTINGS } from "@/modules/settings/types";
 import * as C from "@/modules/whatsapp/copy";
 import { whatsappLink } from "@/modules/whatsapp/link";
 import { SEED_WORLDS } from "@/modules/worlds/seed-data";
+import { landingWorlds } from "@/modules/web/service";
+import { eveningPush } from "@/modules/web/copy";
 import { getSystemCtx } from "@/server/system";
 import { Qr } from "@/ui/qr";
 import { DeskScene, Moon, PhoneScene, STEP_ART, WorldFigure } from "./art";
 import { StartLink, StickyStart } from "./start";
 
-/** Pot za starše brez WhatsAppa. */
-const WebLink = () => (
-  <p className="lp-web">
-    Brez WhatsAppa? <a href="/app">Poslušaj v brskalniku</a>
+/** Druga pot pod glavnim gumbom; dokler WhatsApp ne odgovarja vsem, je samo napovedan. */
+const OtherWay = ({ wa }: { wa: boolean }) => (
+  <p className={wa ? "lp-web" : "lp-web lp-later"}>
+    {wa ? (
+      <>
+        Brez WhatsAppa? <a href="/app">Poslušaj v brskalniku</a>
+      </>
+    ) : (
+      "V WhatsApp pridemo kmalu."
+    )}
   </p>
 );
 
 export const dynamic = "force-dynamic";
 
 const TITLE = "Abrakadabrica · Vsak večer nova pravljica za lahko noč";
-const DESCRIPTION =
-  "Pet minut, posneto z živim glasom. Prispe v WhatsApp, ti samo pritisneš predvajaj.";
+const description = (wa: boolean) =>
+  wa
+    ? "Pet minut, posneto z živim glasom. Prispe v WhatsApp, ti samo pritisneš predvajaj."
+    : "Pet minut, posneto z živim glasom. Odpreš jo v brskalniku, ti samo pritisneš predvajaj.";
 
 export function generateMetadata(): Metadata {
-  const { siteUrl } = getEnv();
+  const { siteUrl, whatsappOpen } = getEnv();
+  const text = description(whatsappOpen);
   return {
     title: TITLE,
-    description: DESCRIPTION,
+    description: text,
     metadataBase: siteUrl ? new URL(siteUrl) : undefined,
     openGraph: {
       title: TITLE,
-      description: DESCRIPTION,
+      description: text,
       locale: "sl_SI",
       type: "website",
       images: ["/whatsapp-profile.png"],
@@ -45,15 +56,16 @@ export function generateMetadata(): Metadata {
 
 const COLORS = ["#FFD6B8", "#C8F0D9", "#D6DCFF"];
 
+const STATIC_WORLDS = SEED_WORLDS.map((world) => ({ world, available: true }));
+
 async function content() {
   try {
     const { repo } = await getSystemCtx();
-    const [worlds, settings] = await Promise.all([repo.worlds.list(), repo.settings.get()]);
-    const open = worlds.filter((w) => w.status === "onboarding");
-    return { worlds: open.length ? open : SEED_WORLDS, time: settings.defaultDeliveryTime };
+    const [worlds, settings] = await Promise.all([landingWorlds(repo), repo.settings.get()]);
+    return { worlds: worlds.length ? worlds : STATIC_WORLDS, time: settings.defaultDeliveryTime };
   } catch {
     /* brez strežniškega ključa: statični seznam */
-    return { worlds: SEED_WORLDS, time: DEFAULT_SETTINGS.defaultDeliveryTime };
+    return { worlds: STATIC_WORLDS, time: DEFAULT_SETTINGS.defaultDeliveryTime };
   }
 }
 
@@ -75,9 +87,25 @@ const ChatIcon = () => (
   </svg>
 );
 
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+    <path d="M8 5.2v13.6L19 12z" fill="currentColor" />
+  </svg>
+);
+
+const WebStart = () => (
+  <a className="lp-pill" href="/app">
+    <PlayIcon />
+    Poslušaj v brskalniku
+  </a>
+);
+
+const EXAMPLE = "Lisička Zvezdana in izgubljena lučka";
+const push = eveningPush([{ id: "", name: null, title: EXAMPLE, isRepeat: false }]);
+
 export default async function Landing() {
   const { worlds, time } = await content();
-  const { whatsappNumber } = getEnv();
+  const { whatsappNumber, whatsappOpen: wa } = getEnv();
   const href = whatsappLink(whatsappNumber);
   const qr = <Qr value={href} label="QR koda za začetek v WhatsAppu" />;
   const start = { href, qr, title: "Začni s telefonom" };
@@ -101,33 +129,42 @@ export default async function Landing() {
           <div className="lp-intro">
             <h1>Vsak večer nova pravljica za lahko noč</h1>
             <p className="lp-lead">
-              Pet minut, posneto z živim glasom. Prispe v WhatsApp ob {time}, ti samo pritisneš
-              predvajaj.
+              Pet minut, posneto z živim glasom.{" "}
+              {wa ? `Prispe v WhatsApp ob ${time}` : `Vsak večer ob ${time} te čaka nova`}, ti samo
+              pritisneš predvajaj.
             </p>
-            <div className="lp-phone" data-start>
-              <a className="lp-pill" href={href}>
-                <ChatIcon />
-                Začni v WhatsAppu
-              </a>
-              <p className="lp-note">Pozdrav je že napisan. Samo pošlji ga.</p>
-            </div>
-            <div className="lp-desk lp-scan">
-              <div className="lp-qr">{qr}</div>
-              <div>
-                <h2>Skeniraj s telefonom</h2>
-                <p>
-                  Usmeri kamero telefona v kodo. Odpre se WhatsApp z že napisanim pozdravom, samo
-                  pošlji ga.
-                </p>
-                <a href={href} target="_blank" rel="noreferrer">
-                  Odpri WhatsApp na tej napravi
-                </a>
+            {wa ? (
+              <>
+                <div className="lp-phone" data-start>
+                  <a className="lp-pill" href={href}>
+                    <ChatIcon />
+                    Začni v WhatsAppu
+                  </a>
+                  <p className="lp-note">Pozdrav je že napisan. Samo pošlji ga.</p>
+                </div>
+                <div className="lp-desk lp-scan">
+                  <div className="lp-qr">{qr}</div>
+                  <div>
+                    <h2>Skeniraj s telefonom</h2>
+                    <p>
+                      Usmeri kamero telefona v kodo. Odpre se WhatsApp z že napisanim pozdravom,
+                      samo pošlji ga.
+                    </p>
+                    <a href={href} target="_blank" rel="noreferrer">
+                      Odpri WhatsApp na tej napravi
+                    </a>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="lp-go" data-start>
+                <WebStart />
               </div>
-            </div>
-            <WebLink />
+            )}
+            <OtherWay wa={wa} />
             <ul className="lp-trust">
               <li>Brezplačno v beti</li>
-              <li>Brez aplikacije</li>
+              <li>{wa ? "Brez aplikacije" : "Brez prijave"}</li>
               <li>Za otroke od 3 do 7 let</li>
             </ul>
           </div>
@@ -142,7 +179,7 @@ export default async function Landing() {
           zamenjaš.
         </p>
         <div className="lp-worlds">
-          {worlds.map((w, i) => {
+          {worlds.map(({ world: w, available }, i) => {
             const link = whatsappLink(whatsappNumber, w.name);
             return (
               <article
@@ -153,15 +190,27 @@ export default async function Landing() {
                 <WorldFigure slug={w.slug} />
                 <h3>{w.name}</h3>
                 <p>{w.description}</p>
-                <StartLink
-                  className="lp-pill lp-small"
-                  href={link}
-                  qr={<Qr value={link} label={`QR koda za svet ${w.name}`} />}
-                  title={w.name}
-                  label={`Začni v tem svetu: ${w.name}`}
-                >
-                  Začni v tem svetu
-                </StartLink>
+                {!available ? (
+                  <span className="lp-soon">Kmalu</span>
+                ) : wa ? (
+                  <StartLink
+                    className="lp-pill lp-small"
+                    href={link}
+                    qr={<Qr value={link} label={`QR koda za svet ${w.name}`} />}
+                    title={w.name}
+                    label={`Začni v tem svetu: ${w.name}`}
+                  >
+                    Začni v tem svetu
+                  </StartLink>
+                ) : (
+                  <a
+                    className="lp-pill lp-small"
+                    href={`/app?world=${encodeURIComponent(w.slug)}`}
+                    aria-label={`Začni v tem svetu: ${w.name}`}
+                  >
+                    Začni v tem svetu
+                  </a>
+                )}
               </article>
             );
           })}
@@ -175,12 +224,21 @@ export default async function Landing() {
             <li>
               {STEP_ART[0]}
               <div>
-                <h3>Pošlji pozdrav</h3>
-                <p>
-                  <span className="lp-phone">Tapni gumb</span>
-                  <span className="lp-desk">Skeniraj kodo</span> in v WhatsAppu pošlji pripravljeno
-                  sporočilo. Potrdiš z enim tapom.
-                </p>
+                {wa ? (
+                  <>
+                    <h3>Pošlji pozdrav</h3>
+                    <p>
+                      <span className="lp-phone">Tapni gumb</span>
+                      <span className="lp-desk">Skeniraj kodo</span> in v WhatsAppu pošlji
+                      pripravljeno sporočilo. Potrdiš z enim tapom.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h3>Tapni gumb</h3>
+                    <p>Pravljica se odpre v brskalniku. Brez prijave in brez vnosa podatkov.</p>
+                  </>
+                )}
               </div>
             </li>
             <li>
@@ -194,7 +252,11 @@ export default async function Landing() {
               {STEP_ART[2]}
               <div>
                 <h3>Vsak večer nova</h3>
-                <p>Ob {time} pride naslednja zgodba z istimi junaki.</p>
+                <p>
+                  {wa
+                    ? `Ob ${time} pride naslednja zgodba z istimi junaki.`
+                    : `Vklopi obvestilo in ob ${time} izveš, da te čaka naslednja zgodba.`}
+                </p>
               </div>
             </li>
           </ol>
@@ -206,25 +268,49 @@ export default async function Landing() {
           <h2>Takole izgleda večer</h2>
           <ul className="lp-ticks">
             <li>Pravljica se predvaja v temnem načinu, ki ne sveti v sobi.</li>
-            <li>Raje v WhatsAppu? Tapni »{C.BTN.sendAudio.title}«.</li>
-            <li>Drug svet ali druga ura je en tap stran.</li>
-            <li>Ustaviš kadarkoli z besedo STOP.</li>
+            {wa ? (
+              <>
+                <li>Raje v WhatsAppu? Tapni »{C.BTN.sendAudio.title}«.</li>
+                <li>Drug svet ali druga ura je en tap stran.</li>
+                <li>Ustaviš kadarkoli z besedo STOP.</li>
+              </>
+            ) : (
+              <>
+                <li>Tap na obvestilo odpre današnjo pravljico.</li>
+                <li>Drug svet ali drugo uro izbereš v nastavitvah.</li>
+                <li>Obvestila ustaviš, kadarkoli želiš.</li>
+              </>
+            )}
           </ul>
         </div>
-        <div className="lp-device" role="group" aria-label="Primer večernega sporočila v WhatsAppu">
+        <div
+          className="lp-device"
+          role="group"
+          aria-label={wa ? "Primer večernega sporočila v WhatsAppu" : "Primer večernega obvestila"}
+        >
           <div className="lp-device-top">
             <Logo />
             <b>Abrakadabrica</b>
           </div>
           <div className="lp-chat">
             <span className="lp-chat-time">danes ob {time}</span>
-            <div className="lp-msg">
-              {C.evening(null, "Lisička Zvezdana in izgubljena lučka")}
-              <small>{C.FOOTER_EVENING}</small>
-            </div>
-            <div className="lp-reply">{C.EVENING_URL_LABEL}</div>
-            <div className="lp-reply">{C.BTN.sendAudio.title}</div>
-            <div className="lp-reply">{C.BTN.otherTheme.title}</div>
+            {wa ? (
+              <>
+                <div className="lp-msg">
+                  {C.evening(null, EXAMPLE)}
+                  <small>{C.FOOTER_EVENING}</small>
+                </div>
+                <div className="lp-reply">{C.EVENING_URL_LABEL}</div>
+                <div className="lp-reply">{C.BTN.sendAudio.title}</div>
+                <div className="lp-reply">{C.BTN.otherTheme.title}</div>
+              </>
+            ) : (
+              <div className="lp-msg">
+                <b>{push.title}</b>
+                <br />
+                {push.body}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -240,8 +326,10 @@ export default async function Landing() {
             <div>
               <h3>Skoraj nič podatkov</h3>
               <p>
-                Samo tvoja številka (v brskalniku niti ta) in po želji ime otroka za večerni
-                pozdrav. <Link href="/zasebnost">Več o zasebnosti</Link>
+                {wa
+                  ? "Samo tvoja številka (v brskalniku niti ta) in po želji ime otroka za večerni pozdrav."
+                  : "Ne vprašamo te za številko ali e-pošto. Ime otroka dodaš samo, če želiš."}{" "}
+                <Link href="/zasebnost">Več o zasebnosti</Link>
               </p>
             </div>
             <div>
@@ -260,23 +348,42 @@ export default async function Landing() {
             <p>V beti je brezplačno. Pozneje 4,99 € na mesec, ki jih lahko kadarkoli prekličeš.</p>
           </details>
           <details>
-            <summary>Nimam WhatsAppa ali ga ne želim uporabljati.</summary>
+            <summary>
+              {wa ? "Nimam WhatsAppa ali ga ne želim uporabljati." : "Kaj pa v WhatsAppu?"}
+            </summary>
             <p>
-              Pravljice lahko <a href="/app">poslušaš v brskalniku</a>. Vklopiš obvestila in vsak
-              večer izveš, da te čaka nova.
+              {wa ? (
+                <>
+                  Pravljice lahko <a href="/app">poslušaš v brskalniku</a>. Vklopiš obvestila in
+                  vsak večer izveš, da te čaka nova.
+                </>
+              ) : (
+                "Pripravljamo ga. Do takrat poslušaš v brskalniku in vklopiš obvestila, da vsak večer izveš za novo pravljico."
+              )}
             </p>
           </details>
           <details>
             <summary>Lahko zamenjam svet ali uro?</summary>
-            <p>Da. »Druga tema« je v vsakem večernem sporočilu, uro spremeniš v MENIju.</p>
+            <p>
+              {wa
+                ? "Da. »Druga tema« je v vsakem večernem sporočilu, uro spremeniš v MENIju."
+                : "Da, oboje spremeniš v nastavitvah. Uro izbereš, ko vklopiš obvestila."}
+            </p>
           </details>
           <details>
             <summary>Imam več otrok.</summary>
-            <p>V MENIju dodaš do tri otroke, vsak ima svoj svet in svoje ime v pozdravu.</p>
+            <p>
+              {wa ? "V MENIju" : "V nastavitvah"} dodaš do tri otroke, vsak ima svoj svet in svoje
+              ime v pozdravu.
+            </p>
           </details>
           <details>
             <summary>Kako ustavim?</summary>
-            <p>Napiši STOP in sporočila se takoj ustavijo. Za nekaj dni premora napiši PAVZA.</p>
+            <p>
+              {wa
+                ? "Napiši STOP in sporočila se takoj ustavijo. Za nekaj dni premora napiši PAVZA."
+                : "V nastavitvah izklopiš obvestila, izbereš premor ali izbrišeš vse podatke."}
+            </p>
           </details>
         </div>
       </section>
@@ -285,11 +392,15 @@ export default async function Landing() {
         <div className="lp-wrap lp-band">
           <div data-start>
             <h2>Nocoj je lahko prvi večer</h2>
-            <StartLink {...start} className="lp-pill">
-              <ChatIcon />
-              Začni v WhatsAppu
-            </StartLink>
-            <WebLink />
+            {wa ? (
+              <StartLink {...start} className="lp-pill">
+                <ChatIcon />
+                Začni v WhatsAppu
+              </StartLink>
+            ) : (
+              <WebStart />
+            )}
+            <OtherWay wa={wa} />
           </div>
           <Moon id="moon-final" />
         </div>
@@ -300,9 +411,9 @@ export default async function Landing() {
         <Link href="/zasebnost">Zasebnost</Link>
       </footer>
 
-      <StickyStart href={href}>
-        <ChatIcon />
-        Začni v WhatsAppu
+      <StickyStart href={wa ? href : "/app"}>
+        {wa ? <ChatIcon /> : <PlayIcon />}
+        {wa ? "Začni v WhatsAppu" : "Poslušaj v brskalniku"}
       </StickyStart>
     </main>
   );

@@ -103,7 +103,7 @@ Uporabnik je utrujen starš, ki ima ob 19:30 v eni roki telefon, v drugi pižamo
 | Pot | Namen |
 | --- | --- |
 | `/` | preusmeri na `/landing` |
-| `/landing` | spletna stran: na telefonu gumb v WhatsApp, na računalniku in tablici QR koda |
+| `/landing` | spletna stran: do prave številke gumb v brskalnik (`/app`), nato na telefonu gumb v WhatsApp, na računalniku in tablici QR koda |
 | `/chat` | simuliran WhatsApp (videz WhatsAppa, osvežitev na 2,5 s) |
 | `/p/[žeton]` | predvajalnik |
 | `/admin/*` | admin (magic link, samo `ADMIN_EMAILS`) |
@@ -126,9 +126,9 @@ Dokler WhatsApp ni povezan, isto pot omogoča **simulacija**: vpis številke na 
 
 ## WhatsApp onboarding: skripta ✅
 
-Onboarding ima **en sam tap**: prvo sporočilo je predstavitev in izrecna privolitev hkrati. Takoj po tapu pride prva pravljica. Besedila spodaj so končna in so v `src/modules/whatsapp/copy.ts`; `{svet}`, `{ura}` in `{ime}` so spremenljivke. Verzija besedila privolitve: `wa-v2.3`.
+Onboarding ima **en sam tap**: prvo sporočilo je predstavitev in izrecna privolitev hkrati. Takoj po tapu pride prva pravljica. Besedila spodaj so končna in so v `src/modules/whatsapp/copy.ts`; `{svet}`, `{ura}` in `{ime}` so spremenljivke. Verzija besedila privolitve: `wa-v2.4`.
 
-**Vstop.** Vsi kanali vodijo na `wa.me/<številka>?text=Živjo Abrakadabrica ✨`. Vsako prvo sporočilo neznane številke začne onboarding (razen STOP). ZAČNI in START delujeta vedno.
+**Vstop.** Vsi kanali vodijo na `wa.me/<številka>?text=Živjo Abrakadabrica ✨`. Vsako prvo sporočilo neznane številke začne onboarding (razen STOP). ZAČNI in START delujeta vedno. Privolitev je samo gumb ali sporočilo »da« oziroma »ja« brez drugega besedila; »ok« in 👍 znova pokažeta gumb.
 
 **Vstop s svetom.** Gumb posameznega sveta odpre WhatsApp z besedilom `Začni: {svet}`. Tak svet postane izbran in ga pozdrav omeni; neznano ime sveta se prezre.
 
@@ -138,15 +138,15 @@ Onboarding ima **en sam tap**: prvo sporočilo je predstavitev in izrecna privol
 
 | # | Tip | Besedilo | Gumbi / vrstice | Shranimo |
 | --- | --- | --- | --- | --- |
-| 1 | Gumbi (pozdrav je privolitev) | Živjo! ✨ Sem Abrakadabrica. Vsak večer ob {ura} ti pošljem novo 5-minutno zvočno pravljico\[ iz sveta »{svet}«\], posneto z živim glasom. Temo in uro lahko kadarkoli spremeniš. Podatki: abrakadabrica.si/zasebnost. Noga: Ustaviš z besedo STOP | Da, začni ✨ · Kako deluje? | starš (status `onboarding`), vir, svet iz `Začni: {svet}` |
+| 1 | Gumbi (pozdrav je privolitev) | Živjo! ✨ Sem Abrakadabrica. Vsak večer ob {ura} ti pošljem novo 5-minutno zvočno pravljico\[ iz sveta »{svet}«\], posneto z živim glasom. Temo in uro lahko kadarkoli spremeniš. Podatki: {naslov strani}/zasebnost. Noga: Ustaviš z besedo STOP | Da, začni ✨ · Kako deluje? | starš (status `onboarding`), vir, svet iz `Začni: {svet}` |
 | 1b | Gumbi | Vsak večer dobiš povezavo do nove 5-minutne pravljice, ki jo posnamemo sami. Poslušaš jo v brskalniku ali kot zvok v WhatsAppu, brez aplikacije in gesla. | Da, začni ✨ | — |
 | 2 | Tap »Da, začni« | Brez sporočila: tap je izrecna privolitev. | — | `consent_logs` (besedilo, verzija, čas, ID sporočila); otrok brez imena, privzeti svet, ura 19:30 |
 | 3 | CTA URL (takoj) | 🌙 Tvoja prva pravljica: »{naslov}« {napoved} Raje poslušaš v WhatsAppu? Napiši ZVOK. | Poslušaj | dostava pilotne epizode |
 | 3b | Besedilo (ni objavljene epizode) | Prva pravljica še nastaja. Pošljem ti jo nocoj (ali jutri) ob {ura}. | — | — |
-| 4 | Gumbi | Pravljice bodo prihajale vsak večer ob {ura} v svetu »{svet}«. Želiš drugo temo ali uro? Tapni spodaj. Vse ostalo, tudi ime otroka za večerni pozdrav, najdeš v MENIju. | Druga tema · Druga ura · ☰ Meni | — |
+| 4 | Gumbi | Naslednja pravljica pride {nocoj ali jutri} ob {ura}. Potem vsak večer ob isti uri, iz sveta »{svet}«. Želiš drugo temo ali uro? Tapni spodaj. Vse ostalo, tudi ime otroka za večerni pozdrav, najdeš v MENIju. | Druga tema · Druga ura · ☰ Meni | — |
 | 5 | Seznam „Izberi temo“ | Zdaj: »{svet}«. Izberi drug svet pravljic: | svetovi z zalogo ≥ `min_world_stock` | svet; napredek se začne pri epizodi 1 |
 | 5b | Besedilo | Odlično ✓ Naslednja pravljica ob {ura} bo že iz sveta »{svet}«. | — | — |
-| 6 | Seznam „Izberi uro“ | Zdaj prihaja ob {ura}. Izberi novo uro. | 18:30 · 19:00 · 19:15 · 19:30 · 19:45 · 20:00 · 20:15 · 20:30 · 21:00 · Druga ura (napišeš) | ura; velja od jutri, če je do dostave manj kot 4 ure |
+| 6 | Seznam „Izberi uro“ | Zdaj prihaja ob {ura}. Izberi novo uro. | 18:30 · 19:00 · 19:15 · 19:30 · 19:45 · 20:00 · 20:15 · 20:30 · 21:00 · Druga ura (napišeš) | ura; velja že nocoj, če nocojšnja še ni poslana in nova ura še ni mimo, sicer od jutri |
 | 6b | Besedilo | Velja ✓ Od nocoj (ali od jutri) prihajajo pravljice ob {ura}. | — | — |
 | 7 | Besedilo (samo MENI → Ime otroka) | Napiši ime ali vzdevek otroka. → Hvala! Zvečer: »Lahko noč, {ime}! 🌙 …« | — | ime (1–20 črk) |
 
@@ -180,6 +180,12 @@ Pogovor je eksplicitni avtomat stanj v `conversation_state` (stanje, trenutni ot
 | Ura izven 18:00–21:30 | „Ob {ura} pravljic ne pošiljam. Izberi uro med 18:00 in 21:30, npr. 19.40.“ |
 | Neprimerno ime (kletvica, URL, številke) | „To ime ne bo delovalo v pravljici. Poskusi z drugim ali napiši MENI za preklic.“ |
 | STOP med onboardingom ali kadarkoli | Takojšnja odjava, potrditev. |
+| Beseda za odjavo v vprašanju ali daljšem stavku (»Kako deluje odjava?«) | Razlaga in gumbi Odjavi me · Premor · Meni; odjave še ni. |
+| Čakanje na ime, uro ali mnenje | Velja 30 minut. Ukaz ali »prekliči« ga prekine. |
+| Ukaz sredi stavka (»zvok ne dela«) | Shrani se kot mnenje, ne sproži ukaza. |
+| »Kdaj pride pravljica?« | Dan in ura naslednje pravljice ali konec premora. |
+| Odziv ❤️ na sporočilo | Shrani se kot mnenje, brez odgovora. |
+| Pošiljanje odgovora ne uspe | Odgovor se shrani in odda ob Metini ponovitvi webhooka; po eni uri se zavrže, pravljica pa se vrne večerni dostavi. |
 | Ponovni ZAČNI po STOP | „Najdem tvoje prejšnje nastavitve za {ime}. Ali želiš, da ti z njimi spet vsak večer pošiljam pravljice?“ · Da, nadaljuj · Začniva znova; tap je nova izrecna privolitev. |
 | IZBRIŠI po STOP | Deluje; izbriše vse vrstice družine. |
 | Dostava ne uspe 3-krat zapored | Status `unreachable`, dostava se ustavi, admin vidi razlog (⏳ s pravim odjemalcem). |
@@ -210,7 +216,7 @@ Spremenljivke: `{{1}}` ime (brez imena „malček“), `{{2}}` naslov (≤ 40 zn
 >
 > \[Poslušaj pravljico\] \[Pošlji kot zvok\] \[Druga tema\]
 
-**„Pošlji kot zvok“** (ali ZVOK): pošlje MP3 zadnje pravljice kot navadno zvočno sporočilo (ne glasovno). MP3 je mono 64 kbps, okoli 2,4 MB.
+**„Pošlji kot zvok“** (ali ZVOK): pošlje MP3 kot navadno zvočno sporočilo (ne glasovno). Gumb pošlje pravljico, pod katero stoji; ZVOK zadnjo, pri več otrocih najprej vpraša »Za koga?«. MP3 je mono 64 kbps, okoli 2,4 MB.
 
 **Motor dostave** (`src/modules/families/delivery.ts`):
 
@@ -234,7 +240,7 @@ Beseda MENI (omenjena v nogi vsake predloge) odpre seznam „Odpri meni“ s tel
 | Ime otroka | Za pozdrav v večernem sporočilu | 1–20 črk; potrditev s primerom pozdrava |
 | Dodaj otroka | Pravljice za še enega otroka | privzeti svet in ista ura; korak 4 |
 | Kako nam gre? | Povej, kaj ti je všeč in kaj ne | prosto besedilo → `feedback`, zahvala |
-| Pomoč in kontakt | Pogosta vprašanja in e-pošta | kratek odgovor + pomoc@abrakadabrica.si |
+| Pomoč in kontakt | Pogosta vprašanja in e-pošta | kratek odgovor + e-pošta iz `src/config/contact.ts` |
 | Odjava | Ustavim vsa sporočila | kot STOP |
 | Izbriši podatke | Trajno izbrišem profil in pravljice | Da, izbriši vse · Prekliči |
 
@@ -406,15 +412,15 @@ Gumbi so odvisni od stanja: med snemanjem so vidni samo tisti za snemanje. Čas 
 
 Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku začne pripovedovati.
 
-**Postavitev:** logotip (luna), naslovnica sveta, naslov in podnaslov (ime otroka · svet · trajanje · pripoveduje {pripovedovalec}), velik gumb predvajaj/pavza z −15 s in +15 s, drsnik s časom, zatemnitev zaslona po 10 s predvajanja (dotik jo odstrani), pod pregibom „Poslušaj spet“ (zadnjih 6 pravljic otroka, dotik jih predvaja: `/p/{žeton}?s={dostava}`).
+**Postavitev:** logotip (luna), naslovnica sveta, naslov in podnaslov (ime otroka · svet · trajanje · pripoveduje {pripovedovalec}), velik gumb predvajaj/pavza z −15 s in +15 s, drsnik s časom, zatemnitev zaslona po 10 s predvajanja (dotik jo odstrani, po 10 s brez dotika se vrne; po koncu zaslon ostane temen), pod pregibom „Poslušaj spet“ (zadnjih 6 pravljic otroka, dotik jih predvaja: `/p/{žeton}?s={dostava}`).
 
 | Stanje | Kaj vidi starš |
 | --- | --- |
 | Pripravljeno | če je shranjen položaj: „Nadaljuj od 2:14“ |
 | Konec | „Lahko noč, {ime} 🌙“ in „Všeč nama je“ · „Ni bilo prav“; pri drugi: Prestrašljivo, Predolgo, Dolgočasno, Zvok, Glas, Drugo + prosto besedilo |
 | Cel zaslon | na Androidu in iPadu se vklopi ob prvem dotiku kjerkoli na strani (tudi ▶), brez dotika ga brskalnik ne dovoli; povsod je gumb „Cel zaslon“ / „Zapri cel zaslon“. Kdor ga zapre, ga do konca obiska ne dobi več samodejno. iPhone: samo gumb, predvajalnik zapolni vidni del strani, vrstice Safarija ostanejo |
-| Potekla ali izmišljena povezava | „Ta povezava je potekla …“ brez podatkov o otroku |
-| Napaka zvoka | „Zvok se ni naložil.“ in Poskusi znova; nato namig ZVOK |
+| Potekla ali izmišljena povezava | „Ta povezava je potekla …“ brez podatkov o otroku; gumb odpre pravi WhatsApp s pripravljenim pozdravom |
+| Napaka zvoka | „Zvok se ni naložil.“, namig ZVOK in Poskusi znova, ki z enim dotikom nadaljuje predvajanje |
 
 **Tehnika:** žeton velja 30 dni in je v bazi kot hash; zvok prek podpisanega URL-ja s podporo za Range; Media Session API (zaklenjen zaslon); položaj v `localStorage`; dogodki `open`, `play`, 25/50/75 %, `complete` v `listen_events`; ocena v `feedback`. Vedno temna tema, gumbi ≥ 48 px, brez piškotkov.
 
@@ -450,7 +456,9 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 Vsebina: obljuba in gumb „Začni v WhatsAppu“ z oznakami (brezplačno v beti, brez aplikacije, 3–7 let) · Izberi svet (3 kartice) · Tako preprosto je (3 koraki) · Takole izgleda večer · Za mirno glavo (posnamemo sami, skoraj nič podatkov, brez zaslona za otroka) · 5 vprašanj staršev · zaključni gumb in noga. Pod glavnim in zaključnim gumbom ter v vprašanjih je povezava »Brez WhatsAppa? Poslušaj v brskalniku« na `/app`. Brez omembe AI.
 
-Vnosa številke ni. Na telefonu gumb odpre `wa.me/<številka>` z napisanim pozdravom in ostane pri roki med branjem; na računalniku in tablici prvi zaslon pokaže QR kodo z isto povezavo, gumb sveta pa kodo za ta svet. Številka je v `WHATSAPP_PUBLIC_NUMBER` (privzeto Metina testna). Politika zasebnosti je na `/zasebnost` (pravni pregled še ni opravljen). ⏳ Domena `abrakadabrica.si`, `/pogoji`.
+**Dokler `WHATSAPP_PUBLIC_NUMBER` ni nastavljena**, je glavni gumb »Poslušaj v brskalniku« (`/app`, svet `/app?world={slug}`), pod njim piše »V WhatsApp pridemo kmalu.«, QR kode in povezav do WhatsAppa ni. Svet brez objavljenih pravljic ima v obeh načinih oznako »Kmalu« namesto gumba in je za ostalimi.
+
+Z nastavljeno številko: vnosa številke ni. Na telefonu gumb odpre `wa.me/<številka>` z napisanim pozdravom in ostane pri roki med branjem; na računalniku in tablici prvi zaslon pokaže QR kodo z isto povezavo, gumb sveta pa kodo za ta svet. Številka je v `WHATSAPP_PUBLIC_NUMBER`. Politika zasebnosti je na `/zasebnost` (pravni pregled še ni opravljen). ⏳ Domena `abrakadabrica.si`, `/pogoji`.
 
 ## Admin ✅
 

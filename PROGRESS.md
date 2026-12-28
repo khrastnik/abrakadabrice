@@ -103,6 +103,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Studijski zvok, drugi model (28. 12., DECISIONS #50):** lastnik je v prvi različici še slišal šum in »tunel«. Nov model je na njegovem posnetku boljši od izvirnika in od prve različice; ocena na izsečku 18 s, ne poslušanje. E2E uporablja model, ki zvok samo prepusti (`tests/fixtures/identity.onnx`), zato pravega modela ne preverja.
 
+**Popravki po UX pregledu staršev (28. 12., DECISIONS #51–54):** pogovor v WhatsAppu (privolitev, odjava, potek čakanja, ure, odzivi, dva otroka, nadaljevanje po premoru in STOP, odgovori po izpadu pošiljanja), spletna stran vodi v brskalnik do prave številke, prazni svetovi imajo »Kmalu«, potekla povezava odpre pravi WhatsApp, predvajalnik po napaki nadaljuje z enim dotikom in se spet zatemni. Testi: 220 unit, 42 e2e. Novi: `tests/unit/parent-flows.test.ts`, `tests/e2e/player.spec.ts`. Nepreizkušeno s pravo Meto in na pravem telefonu; `setUnsent` v Supabase načinu še ni tekel.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |

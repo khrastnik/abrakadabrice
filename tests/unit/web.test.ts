@@ -85,6 +85,22 @@ describe("začetek v brskalniku", () => {
     );
   });
 
+  it("svet s spletne strani je na začetku prvi, neznan ali prazen ne spremeni ničesar", async () => {
+    const slugs = async (slug?: string) => (await S.getStart(repo, slug)).map((s) => s.world.slug);
+    expect(await slugs()).toEqual(["sepetajoci-gozd", "zmajev-dol"]);
+    expect(await slugs("zmajev-dol")).toEqual(["zmajev-dol", "sepetajoci-gozd"]);
+    expect(await slugs("zvezdni-vlakec")).toEqual(["sepetajoci-gozd", "zmajev-dol"]);
+  });
+
+  it("spletna stran najprej pokaže svetove s pravljicami, prazni so označeni", async () => {
+    const list = await S.landingWorlds(repo);
+    expect(list.map((x) => [x.world.slug, x.available])).toEqual([
+      ["sepetajoci-gozd", true],
+      ["zmajev-dol", true],
+      ["zvezdni-vlakec", false],
+    ]);
+  });
+
   it("WhatsApp starša spletna aplikacija ne odpre", async () => {
     const wa = await families.parents.create({
       phoneE164: "+38640123456",

@@ -64,7 +64,8 @@ const toStory = (e: Episode, w: World | null, isRepeat = false): WebStory => ({
 const isPlayed = (s: Story) => PLAYABLE_STATUSES.includes(s.status);
 
 /** Izbira na začetku: privzeti svet, za njim drugi z zalogo. */
-export async function getStart(repo: Repo): Promise<WebStart> {
+/** `preferSlug` = svet, ki ga je starš izbral na spletni strani; če ima pravljico, je prvi. */
+export async function getStart(repo: Repo, preferSlug?: string | null): Promise<WebStart> {
   const { minWorldStock } = await repo.settings.get();
   const first = await defaultWorld(repo, minWorldStock);
   const others = (await eligibleWorlds(repo, minWorldStock)).filter((w) => w.id !== first?.id);
@@ -73,7 +74,19 @@ export async function getStart(repo: Repo): Promise<WebStart> {
     const [episode] = await publishedSeries(repo, world.id);
     if (episode?.audioPath) out.push({ world: toWorld(world), story: toStory(episode, world) });
   }
-  return out;
+  return out.sort(
+    (a, b) => Number(b.world.slug === preferSlug) - Number(a.world.slug === preferSlug),
+  );
+}
+
+/** Svetovi za spletno stran: najprej tisti s pravljicami, prazni so »Kmalu«. */
+export async function landingWorlds(repo: Repo): Promise<{ world: World; available: boolean }[]> {
+  const [worlds, start] = await Promise.all([repo.worlds.list(), getStart(repo)]);
+  const ready = new Set(start.map((s) => s.world.id));
+  return worlds
+    .filter((w) => w.status === "onboarding")
+    .map((world) => ({ world, available: ready.has(world.id) }))
+    .sort((a, b) => Number(b.available) - Number(a.available));
 }
 
 /** Aktiven starš iz spletne aplikacije; izbrisan ali tuj ID vrne null. */

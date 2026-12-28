@@ -179,6 +179,9 @@ export type WaPayload =
   /** Dohodno: tap gumba ali izbira vrstice seznama. */
   | { kind: "reply"; id: string; title: string };
 
+/** Odgovori na dohodno sporočilo, ki jih ob izpadu nismo oddali; pošlje jih Metina ponovitev. */
+export type UnsentReplies = { since: string; replies: WaPayload[] };
+
 export type Message = {
   id: string;
   parentId: string;
@@ -188,7 +191,7 @@ export type Message = {
   providerMessageId: string | null;
   status: string | null;
   body: string | null;
-  payload: WaPayload;
+  payload: WaPayload & { unsent?: UnsentReplies };
   createdAt: string;
 };
 
