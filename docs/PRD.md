@@ -396,7 +396,7 @@ Gumbi so odvisni od stanja: med snemanjem so vidni samo tisti za snemanje. Čas 
 ### 4. Poslušanje in objava (`/admin/studio/[id]/objava`)
 
 - Poslušanje odsekov, izbira najboljšega posnetka za vsak odsek, Ponovi odsek, Predogled celote, pripovedovalec.
-- **Studijski zvok** (privzeto vklopljen, v brskalniku): odstrani odmev prostora (WPE) in šum (DeepFilterNet3, največ 24 dB), uravna barvo glasu in glasnost stavkov. »Predogled celote« pokaže Prej in Potem. Izvirni posnetki ostanejo nespremenjeni, zato se obdelava lahko ponovi ali izklopi.
+- **Studijski zvok** (privzeto vklopljen, v brskalniku): odstrani odmev prostora in šum (model za obnovo govora `audiojs/restore`), uravna barvo glasu in glasnost stavkov. »Predogled celote« pokaže Prej in Potem. Izvirni posnetki ostanejo nespremenjeni, zato se obdelava lahko ponovi ali izklopi.
 - **Objavljena pravljica:** »Izboljšaj zvok« odpre isto stran; »Zamenjaj zvok v knjižnici« zamenja samo zvok, številka in datum objave ostaneta.
 - **Objavi v knjižnico** (v brskalniku): studijski zvok (ali samo filter 80 Hz), lepljenje (0,6 s med odseki, 1,2 s pred ritualom, 2 s na koncu), normalizacija na −16 LUFS (ITU-R BS.1770), mehki omejevalnik −1 dBFS, MP3 mono 64 kbps. Po kodiranju se glasnost izmeri znova in popravi (do 3-krat, odstopanje ≤ 0,4 LU). Datoteka gre v `episode-audio/{svet}/{epizoda}.mp3`.
 - **Številke epizod:** pilot je vedno 1, navadne dobijo naslednjo prosto številko od 2 naprej, posebne številke nimajo.
@@ -445,6 +445,8 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 | Vsak večer ob izbrani uri | eno na družino: »Lahko noč, {ime}! 🌙« in naslov; odpre pravljico otroka. Ne pride, če je današnja že začeta, med premorom ali po 21:45. Ob napaki ponovitev po 5, 15 in 30 minutah |
 
 **Nastavitve:** ime, svet, dodaj otroka, obvestila, ura, premor, sporočilo nam, pomoč z osebno povezavo za drugo napravo, izbris vseh podatkov.
+
+**Zanesljivost:** po vklopu pride potrditveno obvestilo in aplikacija pove, če ga v 20 sekundah ni bilo. V nastavitvah (Obvestila) je »Pošlji poskusno obvestilo«. Ob vsakem obisku aplikacija preveri dovoljenje in naročnino; izgubljeno obnovi sama, sicer pokaže »Obvestila na tej napravi ne delujejo več«. Prehodna napaka se ponovi takoj, nato čez 5, 15 in 30 minut. Ponovitev ni napovedana kot nova pravljica. Brskalnik v drugi aplikaciji (Instagram, Facebook) dobi napotek za Safari oziroma Chrome.
 
 ⏳ E-pošta kot rezerva za starše brez obvestil (potrebuje ponudnika in domeno) in preizkus na pravih telefonih.
 

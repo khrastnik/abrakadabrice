@@ -64,6 +64,7 @@ export function Sheets({
   onAdded,
   onEnable,
   onDisable,
+  onTest,
   onDeleted,
 }: {
   name: SheetName;
@@ -77,11 +78,13 @@ export function Sheets({
   onAdded: () => void;
   onEnable: () => void;
   onDisable: () => void;
+  onTest: () => Promise<string>;
   onDeleted: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState<string | null>(null);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -258,6 +261,32 @@ export function Sheets({
             checked={!pushOn}
             onClick={onDisable}
           />
+          {pushOn ? (
+            <>
+              <button
+                type="button"
+                className="w-ghost"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setTesting("Pošiljam …");
+                  setTesting(
+                    await onTest().catch(
+                      () => "Obvestila ni bilo mogoče poslati. Preveri internet in poskusi znova.",
+                    ),
+                  );
+                  setBusy(false);
+                }}
+              >
+                Pošlji poskusno obvestilo
+              </button>
+              {testing ? (
+                <p className="w-test" aria-live="polite">
+                  {testing}
+                </p>
+              ) : null}
+            </>
+          ) : null}
         </>
       ),
     }),

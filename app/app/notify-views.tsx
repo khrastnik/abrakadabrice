@@ -1,6 +1,6 @@
 import { hello } from "@/modules/web/copy";
 import { Crescent, LineIcon } from "./art";
-import { isIos } from "./device";
+import { isInApp, isIos } from "./device";
 
 const Back = ({ onBack }: { onBack: () => void }) => (
   <header className="w-top w-back">
@@ -141,9 +141,53 @@ export function BlockedView({ onBack, onCheck }: { onBack: () => void; onCheck: 
           </li>
         ))}
       </ol>
+      {isIos() ? null : (
+        <p className="w-fine">
+          Če jih tam ni, odpri Nastavitve telefona, nato Aplikacije, svoj brskalnik in Obvestila.
+        </p>
+      )}
       <button type="button" className="w-pill" onClick={onCheck}>
         Preveri znova
       </button>
+    </div>
+  );
+}
+
+/** Dovoljenje je, telefon pa se s potisno storitvijo ne poveže. Oznaka pomaga pri iskanju vzroka. */
+export function FailedView({
+  code,
+  busy,
+  onBack,
+  onRetry,
+}: {
+  code: string;
+  busy: boolean;
+  onBack: () => void;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="w-plain">
+      <Back onBack={onBack} />
+      <h1>Telefon obvestil še ni vklopil</h1>
+      <p className="w-lead">Poskusili smo trikrat. Preveri tole in poskusi znova:</p>
+      <ol className="w-steps">
+        {(isIos()
+          ? ["Povezava z internetom deluje", "Abrakadabrica je odprta z ikone na začetnem zaslonu"]
+          : [
+              "Povezava z internetom deluje, VPN je izklopljen",
+              "Stran ni odprta v zavihku brez beleženja zgodovine",
+              "Brskalnik ima v nastavitvah telefona dovoljena obvestila",
+            ]
+        ).map((s) => (
+          <li key={s}>
+            <span>{s}</span>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="w-pill" onClick={onRetry} disabled={busy}>
+        {busy ? "Vklapljam …" : "Poskusi znova"}
+      </button>
+      <p className="w-fine">Oznaka napake: {code}</p>
     </div>
   );
 }
@@ -183,9 +227,11 @@ export function UnsupportedView({
       <Back onBack={onBack} />
       <h1>Ta brskalnik ne pošilja obvestil</h1>
       <p className="w-lead">
-        {isIos()
-          ? "Posodobi iPhone na iOS 16.4 ali novejši, nato poskusi znova."
-          : "Odpri svojo povezavo v Chromu ali Firefoxu in tam vklopi obvestila. Vajine pravljice gredo s teboj."}
+        {isIos() && isInApp()
+          ? "Odprt je znotraj druge aplikacije. Kopiraj svojo povezavo, jo odpri v Safariju in tam vklopi obvestila."
+          : isIos()
+            ? "Posodobi iPhone na iOS 16.4 ali novejši, nato poskusi znova."
+            : "Odpri svojo povezavo v Chromu ali Firefoxu in tam vklopi obvestila. Vajine pravljice gredo s teboj."}
       </p>
       <p className="w-lead">Do takrat te pravljica vsak večer čaka na tej strani.</p>
       <CopyLink link={link} say={say} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dereverb } from "@/modules/audio/dereverb";
 import { rmsDb } from "@/modules/audio/loudness";
+import { restoreVoice, RESTORE_BINS } from "@/modules/audio/restore";
 import { balanceTone, evenOut, toneCorrection } from "@/modules/audio/voice-polish";
 
 const SR = 48000;
@@ -13,51 +13,40 @@ function random(seed = 1) {
   };
 }
 
-/** Kratki zlogi šuma s premori: 0,15 s zvoka, 0,35 s tišine. */
-function syllables(seconds: number, amp = 0.2): Float32Array {
-  const r = random();
-  const out = new Float32Array(seconds * SR);
-  for (let i = 0; i < out.length; i++) if (i % (0.5 * SR) < 0.15 * SR) out[i] = amp * r();
-  return out;
-}
+describe("obnova govora", () => {
+  const noise = (seconds: number, amp: number) => {
+    const r = random();
+    return new Float32Array(seconds * SR).map(() => amp * r());
+  };
 
-/** Odmev sobe: neposredni zvok in eksponentno pojemajoč rep, ki se začne po 40 ms. */
-function room(x: Float32Array): Float32Array {
-  const r = random(7);
-  const echoes = Array.from({ length: 250 }, (_, k) => {
-    const t = 0.04 + 0.0012 * k;
-    return { at: Math.round((t + 0.0005 * r()) * SR), g: 0.18 * r() * Math.exp(-t / 0.12) };
-  });
-  const out = x.slice();
-  for (const e of echoes) for (let i = e.at; i < x.length; i++) out[i] += e.g * x[i - e.at];
-  return out;
-}
-
-const difference = (a: Float32Array, b: Float32Array) => rmsDb(a.map((v, i) => v - b[i]));
-
-describe("odstranjevanje odmeva", () => {
-  const dry = syllables(8);
-
-  /** Raven med 0,1 in 0,2 s po koncu zlogov: v suhem posnetku je tam tišina, v sobi rep odmeva. */
-  const tail = (x: Float32Array) =>
-    rmsDb(x.filter((_, i) => i % (0.5 * SR) > 0.25 * SR && i % (0.5 * SR) < 0.35 * SR));
-
-  it("utiša rep odmeva za vsaj 6 dB in ohrani govor", () => {
-    const wet = room(dry);
-    const out = dereverb(wet, SR, { maxHz: 24000 });
-    expect(out.length).toBe(wet.length);
-    expect(tail(out)).toBeLessThan(tail(wet) - 6);
-    expect(Math.abs(rmsDb(out) - rmsDb(wet))).toBeLessThan(1);
+  it("model brez sprememb vrne enak posnetek, tudi čez stike kosov", async () => {
+    const x = noise(23.4, 0.03);
+    const frames: number[] = [];
+    const out = await restoreVoice(x, async (s, f) => {
+      frames.push(f);
+      expect(s.length).toBe(2 * RESTORE_BINS * f);
+      return s;
+    });
+    expect(frames).toHaveLength(3);
+    expect(out.length).toBe(x.length);
+    expect(rmsDb(out.map((v, i) => v - x[i]))).toBeLessThan(rmsDb(x) - 80);
   });
 
-  it("čist posnetek pusti skoraj nespremenjen", () => {
-    expect(difference(dereverb(dry, SR), dry)).toBeLessThan(rmsDb(dry) - 12);
+  it("modelu poda enako raven ne glede na glasnost posnetka", async () => {
+    const levels: number[] = [];
+    for (const amp of [0.01, 0.5]) {
+      await restoreVoice(noise(2, amp), async (s) => {
+        levels.push(rmsDb(s));
+        return s;
+      });
+    }
+    expect(levels[0]).toBeCloseTo(levels[1], 1);
   });
 
-  it("prekratek posnetek in tišina se ne pokvarita", () => {
-    const short = syllables(1).slice(0, 5000);
-    expect(dereverb(short, SR)).toEqual(short);
-    expect(dereverb(new Float32Array(SR * 3), SR).every((v) => v === 0)).toBe(true);
+  it("tišina ostane tišina, napačen odgovor modela je napaka", async () => {
+    const silent = await restoreVoice(new Float32Array(SR), async (s) => s);
+    expect(silent.every((v) => v === 0)).toBe(true);
+    await expect(restoreVoice(noise(1, 0.1), async (s) => s.slice(1))).rejects.toThrow(/velikost/);
   });
 });
 

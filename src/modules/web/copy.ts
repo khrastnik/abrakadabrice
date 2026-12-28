@@ -9,7 +9,9 @@ export const webConsentText = (time: string) =>
 export const hello = (name: string | null) => `Lahko noč, ${name ?? "malček"}!`;
 
 /** Obvestilo za otroke, ki današnje pravljice še niso začeli. */
-export function eveningPush(waiting: { id: string; name: string | null; title: string }[]): {
+export function eveningPush(
+  waiting: { id: string; name: string | null; title: string; isRepeat: boolean }[],
+): {
   title: string;
   body: string;
   url: string;
@@ -18,13 +20,17 @@ export function eveningPush(waiting: { id: string; name: string | null; title: s
     const [c] = waiting;
     return {
       title: `${hello(c.name)} 🌙`,
-      body: `Nova pravljica te že čaka: »${c.title}«`,
+      body: `${c.isRepeat ? "Pravljica" : "Nova pravljica"} te že čaka: »${c.title}«`,
       url: `/app?child=${c.id}`,
     };
   }
   const names = waiting.map((c) => c.name);
   const all = names.every(Boolean) ? `, ${names.slice(0, -1).join(", ")} in ${names.at(-1)}` : "";
-  return { title: `Lahko noč${all}! 🌙`, body: "Nove pravljice že čakajo.", url: "/app" };
+  return {
+    title: `Lahko noč${all}! 🌙`,
+    body: waiting.some((c) => c.isRepeat) ? "Pravljice že čakajo." : "Nove pravljice že čakajo.",
+    url: "/app",
+  };
 }
 
 export const welcomePush = (when: string, time: string) => ({

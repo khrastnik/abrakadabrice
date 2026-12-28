@@ -160,6 +160,8 @@ const toPush = (r: Row): PushSubscriptionRow => ({
   createdAt: r.created_at,
 });
 
+const PAGE = 1000;
+
 const toNotice = (r: Row): WebNotice => ({
   parentId: r.parent_id,
   date: r.notice_date,
@@ -522,9 +524,20 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
     },
     push: {
       async list() {
-        return check(await db.from("push_subscriptions").select("*").order("created_at")).map(
-          toPush,
-        );
+        // Baza vrne največ 1000 vrstic naenkrat; brez strani bi naprave nad to mejo ostale brez obvestil.
+        const rows: Row[] = [];
+        for (;;) {
+          const page: Row[] = check(
+            await db
+              .from("push_subscriptions")
+              .select("*")
+              .order("created_at")
+              .order("id")
+              .range(rows.length, rows.length + PAGE - 1),
+          );
+          rows.push(...page);
+          if (page.length < PAGE) return rows.map(toPush);
+        }
       },
       async save(x) {
         const old: Row | null = maybe(
@@ -558,12 +571,17 @@ export function createSupabaseFamilyRepo(db: Db): FamilyRepo {
         );
         return r ? toNotice(r) : null;
       },
-      async claim(parentId, date, status) {
+      async claim(parentId, date, status, nextAttemptAt) {
         const rows = check(
           await db
             .from("web_notices")
             .upsert(
-              { parent_id: parentId, notice_date: date, status },
+              {
+                parent_id: parentId,
+                notice_date: date,
+                status,
+                next_attempt_at: nextAttemptAt ?? null,
+              },
               { onConflict: "parent_id,notice_date", ignoreDuplicates: true },
             )
             .select(),

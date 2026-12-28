@@ -101,7 +101,7 @@ const WebStart = () => (
 );
 
 const EXAMPLE = "Lisička Zvezdana in izgubljena lučka";
-const push = eveningPush([{ id: "", name: null, title: EXAMPLE }]);
+const push = eveningPush([{ id: "", name: null, title: EXAMPLE, isRepeat: false }]);
 
 export default async function Landing() {
   const { worlds, time } = await content();

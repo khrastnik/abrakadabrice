@@ -838,7 +838,7 @@ async function changeTheme(ctx: Ctx, child: Child, worldId: string) {
   return say(ctx, C.THEME_CHANGED(sched?.localTime ?? "19:30", world.name));
 }
 
-/** Druga ura: velja že nocoj, če nocojšnja še ni poslana in nova ura še ni mimo (DECISIONS #48). */
+/** Druga ura: velja že nocoj, če nocojšnja še ni poslana in nova ura še ni mimo (DECISIONS #51). */
 async function changeTime(ctx: Ctx, child: Child, hhmm: string) {
   if (
     !C.TIMES.includes(hhmm) &&

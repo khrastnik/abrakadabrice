@@ -314,6 +314,57 @@ describe("večerno obvestilo", () => {
     expect((await families.push.list()).map((d) => d.endpoint)).toEqual([device(2).endpoint]);
   });
 
+  it("prehodno napako takoj ponovi in obvestilo pride", async () => {
+    await subscribed();
+    const send = push.send.bind(push);
+    let calls = 0;
+    push.send = async (...a) => {
+      if (++calls === 1) throw new Error("Web Push 503");
+      return send(...a);
+    };
+    at(9, "19:30");
+    expect(await notifyWeb(deps)).toEqual({ sent: 1, failed: 0 });
+    expect(push.sent).toHaveLength(1);
+  });
+
+  it("napaka pri eni družini ne ustavi drugih", async () => {
+    const bad = await subscribed();
+    const good = await S.beginWeb(deps);
+    await S.subscribeWeb(deps, good, device(2));
+    const list = families.children.list;
+    families.children.list = async (id) => {
+      if (id === bad.id) throw new Error("baza");
+      return list(id);
+    };
+    at(9, "19:30");
+    expect(await notifyWeb(deps)).toEqual({ sent: 1, failed: 1 });
+    expect(push.sent.map((x) => x.target.endpoint)).toEqual([device(2).endpoint]);
+  });
+
+  it("če zagon med pošiljanjem pade, obvestilo po treh minutah prevzame naslednji", async () => {
+    const p = await subscribed();
+    at(9, "19:30");
+    const lease = new Date(clock.getTime() + 3 * 60_000).toISOString();
+    await families.notices.claim(p.id, "2026-12-09", "sending", lease);
+    at(9, "19:32");
+    expect(await notifyWeb(deps)).toEqual({ sent: 0, failed: 0 });
+    at(9, "19:33");
+    expect(await notifyWeb(deps)).toEqual({ sent: 1, failed: 0 });
+    at(9, "19:36");
+    expect(await notifyWeb(deps)).toEqual({ sent: 0, failed: 0 });
+  });
+
+  it("ponovitve ne napove kot nove pravljice", async () => {
+    const p = await subscribed();
+    for (const day of [9, 10]) {
+      at(day, "11:00");
+      await play(p);
+    }
+    at(11, "19:30");
+    await notifyWeb(deps);
+    expect(push.sent[0].payload.body).toBe("Pravljica te že čaka: »Šepetajoči gozd 1«");
+  });
+
   it("naprave drugega starša ni mogoče odjaviti", async () => {
     await subscribed();
     const other = await S.beginWeb(deps);

@@ -36,3 +36,6 @@ export type WebState = {
 
 /** Začetni zaslon: svetovi, ki jih lahko starš izbere, s prvo epizodo. Prvi je privzet. */
 export type WebStart = { world: WebWorld; story: WebStory }[];
+
+/** Izid vklopa: oddano, neuspelo, naročnina ne velja več; ob tihi osvežitvi nova ali znana. */
+export type PushReport = "sent" | "failed" | "gone" | "new" | "known";

@@ -374,16 +374,16 @@ export async function setPause(deps: WebDeps, parent: Parent, days: number | nul
   await patchSchedules(deps, parent, { pausedUntil });
 }
 
-/** Vrne true, če je naprava nova in naj dobi potrditveno obvestilo. */
+/** Shrani napravo; created pove, da je strežnik pri tem staršu še ni poznal. */
 export async function subscribeWeb(deps: WebDeps, parent: Parent, target: PushTarget) {
   const mine = (await deps.families.push.list()).filter((s) => s.parentId === parent.id);
-  const { created } = await deps.families.push.save({ parentId: parent.id, ...target });
+  const { created, row } = await deps.families.push.save({ parentId: parent.id, ...target });
   if (created) {
     if (mine.length >= MAX_DEVICES) await deps.families.push.remove(mine[0].endpoint);
     const sched = await familySchedule(deps, await deps.families.children.list(parent.id));
     if (sched) await skipIfPast(deps, parent, sched.localTime);
   }
-  return created;
+  return { created, row };
 }
 
 /** Odjavi napravo; tuje naprave ni mogoče odjaviti. */

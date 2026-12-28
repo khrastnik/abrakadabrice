@@ -550,6 +550,9 @@ textarea.w-field {
   font-weight: 700;
   margin: 12px 4px 0;
 }
+.webapp .w-test {
+  margin: 12px 4px 0;
+}
 .w-help h3 {
   font-size: 19px;
   margin-top: 18px;

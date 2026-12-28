@@ -17,9 +17,11 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 ## Spletna aplikacija brez WhatsAppa ✅ (2026-12-28)
 
 - `/app`: en tap do pravljice, ena na dan, večerno obvestilo Web Push, ikona na iPhonu, nastavitve, izbris (PRD »Spletna aplikacija brez WhatsAppa«, DECISIONS #45–46).
-- Testi: 19 unit (`tests/unit/web.test.ts`), 2 za migracijo, 4 e2e (`tests/e2e/web-app.spec.ts`, potisna storitev je v testu nadomeščena).
+- Testi: 23 unit (`tests/unit/web.test.ts`), 2 za migracijo, 7 e2e (`tests/e2e/web-app.spec.ts`, `web-push.spec.ts`). Naročnina je v testu nadomeščena, obvestilo pa prejme in prikaže pravi `sw.js`.
+- Zanesljivost obvestil pregledana 28. 12. (DECISIONS #48): poskusno obvestilo, samodejna obnova naročnine, ponovni poskusi.
 - **Na produkciji od 28. 12. 2026** (PR 12), migracija `web_app` uveljavljena. Novih spremenljivk okolja ni, potreben je obstoječi `ABK_CHAT_SECRET`.
-- Nepreizkušeno: pravo obvestilo na Androidu in iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).
+- **Odprto:** 28. 12. ob 13:06 vklop na lastnikovem Androidu (Chrome 159) ni uspel: `sw.js` se je prenesel, zahteve za vpis naprave ni bilo, torej je padlo v brskalniku. Na Windows z isto kodo deluje. Dodani ponovni poskusi in zapis vzroka (DECISIONS #49).
+- Nepreizkušeno: pravo obvestilo na iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).
 
 ## Fake adapterji (manjkajoči ključi)
 
@@ -99,7 +101,9 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Studijski zvok (27. 12., DECISIONS #44):** predogled, objava in preizkus mikrofona odstranijo odmev in šum ter uravnajo glas, vse v brskalniku; predogled ima Prej in Potem, obdelavo lahko izklopiš, objavljeni pravljici lahko zamenjaš zvok (»Izboljšaj zvok«). Testi: 126 unit, 29 e2e. Preizkušeno na angleškem govoru v simulirani sobi, z lastnikovim glasom in mikrofonom še ne. Priprava 2,3 min zvoka je v testnem okolju trajala 44 s; prvič se prenese model (stisnjen ~13 MB).
 
-**Popravki po UX pregledu staršev (28. 12., DECISIONS #48–51):** pogovor v WhatsAppu (privolitev, odjava, potek čakanja, ure, odzivi, dva otroka, nadaljevanje po premoru in STOP, odgovori po izpadu pošiljanja), spletna stran vodi v brskalnik do prave številke, prazni svetovi imajo »Kmalu«, potekla povezava odpre pravi WhatsApp, predvajalnik po napaki nadaljuje z enim dotikom in se spet zatemni. Testi: 216 unit, 38 e2e. Novi: `tests/unit/parent-flows.test.ts`, `tests/e2e/player.spec.ts`. Nepreizkušeno s pravo Meto in na pravem telefonu; `setUnsent` v Supabase načinu še ni tekel.
+**Studijski zvok, drugi model (28. 12., DECISIONS #50):** lastnik je v prvi različici še slišal šum in »tunel«. Nov model je na njegovem posnetku boljši od izvirnika in od prve različice; ocena na izsečku 18 s, ne poslušanje. E2E uporablja model, ki zvok samo prepusti (`tests/fixtures/identity.onnx`), zato pravega modela ne preverja.
+
+**Popravki po UX pregledu staršev (28. 12., DECISIONS #51–54):** pogovor v WhatsAppu (privolitev, odjava, potek čakanja, ure, odzivi, dva otroka, nadaljevanje po premoru in STOP, odgovori po izpadu pošiljanja), spletna stran vodi v brskalnik do prave številke, prazni svetovi imajo »Kmalu«, potekla povezava odpre pravi WhatsApp, predvajalnik po napaki nadaljuje z enim dotikom in se spet zatemni. Testi: 220 unit, 42 e2e. Novi: `tests/unit/parent-flows.test.ts`, `tests/e2e/player.spec.ts`. Nepreizkušeno s pravo Meto in na pravem telefonu; `setUnsent` v Supabase načinu še ni tekel.
 
 ## Meritev stroška AI (produkcija, 30. 11.)
 
