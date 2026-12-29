@@ -61,6 +61,31 @@ const toStory = (e: Episode, w: World | null, isRepeat = false): WebStory => ({
   worldSlug: w?.slug ?? "",
 });
 
+/**
+ * Svetove, nastavitve in epizode v eni zahtevi prebere samo enkrat; starš jih nikoli ne spreminja.
+ * Velja za eno zahtevo, zato objava ali umik epizode velja takoj.
+ */
+export function readOnce(repo: Repo): Repo {
+  const seen = new Map<string, Promise<unknown>>();
+  const once =
+    <A extends unknown[], R>(name: string, read: (...args: A) => Promise<R>) =>
+    (...args: A) => {
+      const key = name + JSON.stringify(args);
+      if (!seen.has(key)) seen.set(key, read(...args));
+      return seen.get(key) as Promise<R>;
+    };
+  return {
+    ...repo,
+    worlds: { ...repo.worlds, list: once("worlds", repo.worlds.list) },
+    settings: { ...repo.settings, get: once("settings", repo.settings.get) },
+    episodes: {
+      ...repo.episodes,
+      get: once("episode", repo.episodes.get),
+      list: once("episodes", repo.episodes.list),
+    },
+  };
+}
+
 const isPlayed = (s: Story) => PLAYABLE_STATUSES.includes(s.status);
 
 /** Izbira na začetku: privzeti svet, za njim drugi z zalogo. */
@@ -155,12 +180,13 @@ async function createChild(
 
 /** Nova pravljica za otroka iz drugih svetov; če jih je več, tista z zadnjo objavo. */
 async function freshElsewhere(deps: WebDeps, child: Child, minStock: number) {
-  const fresh = [];
-  for (const w of await eligibleWorlds(deps.repo, minStock)) {
-    if (w.id === child.currentWorldId) continue;
-    const next = await nextEpisodeFor(deps.repo, deps.families, child.id, w.id);
-    if (next && !next.isRepeat) fresh.push(next);
-  }
+  const others = (await eligibleWorlds(deps.repo, minStock)).filter(
+    (w) => w.id !== child.currentWorldId,
+  );
+  const next = await Promise.all(
+    others.map((w) => nextEpisodeFor(deps.repo, deps.families, child.id, w.id)),
+  );
+  const fresh = next.filter((n) => n !== null).filter((n) => !n.isRepeat);
   const at = (e: Episode) => e.publishedAt ?? "";
   return fresh.sort((a, b) => at(b.episode).localeCompare(at(a.episode)))[0] ?? null;
 }
@@ -190,25 +216,28 @@ export async function getWebState(deps: WebDeps, parent: Parent, key: string): P
   const { repo, families } = deps;
   const now = deps.now();
   const today = localDate(now);
-  const [children, settings, worlds] = await Promise.all([
+  const [children, settings, worlds, played] = await Promise.all([
     families.children.list(parent.id),
     repo.settings.get(),
     repo.worlds.list(),
+    families.stories.list({ parentId: parent.id }),
   ]);
   const world = (id: string | null) => worlds.find((w) => w.id === id) ?? null;
-  const stories = (await families.stories.list({ parentId: parent.id })).filter(isPlayed);
-  const out: WebState["children"] = [];
-  for (const child of children) {
-    const t = await todayFor(deps, child);
-    const recent: WebState["children"][number]["recent"] = [];
-    for (const s of stories
+  const stories = played.filter(isPlayed);
+  const forChild = async (child: Child): Promise<WebState["children"][number]> => {
+    const before = stories
       .filter((x) => x.childId === child.id && x.deliveryDate !== today)
       .sort((a, b) => b.deliveryDate.localeCompare(a.deliveryDate))
-      .slice(0, RECENT)) {
-      const e = await repo.episodes.get(s.episodeId);
-      if (e?.audioPath) recent.push({ ...toStory(e, world(e.worldId)), date: s.deliveryDate });
-    }
-    out.push({
+      .slice(0, RECENT);
+    const [t, episodes] = await Promise.all([
+      todayFor(deps, child),
+      Promise.all(before.map((s) => repo.episodes.get(s.episodeId))),
+    ]);
+    const recent = before.flatMap((s, i) => {
+      const e = episodes[i];
+      return e?.audioPath ? [{ ...toStory(e, world(e.worldId)), date: s.deliveryDate }] : [];
+    });
+    return {
       id: child.id,
       name: child.nickname,
       worldId: child.currentWorldId,
@@ -218,20 +247,22 @@ export async function getWebState(deps: WebDeps, parent: Parent, key: string): P
         status: !t.story ? "waiting" : t.story.status === "listened" ? "done" : "started",
       },
       recent,
-    });
-  }
-  const sched = await familySchedule(deps, children);
+    };
+  };
+  const [sched, notice, eligible, ...out] = await Promise.all([
+    familySchedule(deps, children),
+    families.notices.get(parent.id, today),
+    eligibleWorlds(repo, settings.minWorldStock),
+    ...children.map(forChild),
+  ]);
   const time = sched?.localTime ?? settings.defaultDeliveryTime;
   const paused = sched?.pausedUntil && sched.pausedUntil > now.toISOString();
   const waiting = out.some((c) => c.today?.status === "waiting");
-  const later =
-    minutesOf(localTime(now)) >= minutesOf(time) ||
-    !waiting ||
-    Boolean(await families.notices.get(parent.id, today));
+  const later = minutesOf(localTime(now)) >= minutesOf(time) || !waiting || Boolean(notice);
   return {
     key,
     children: out,
-    worlds: (await eligibleWorlds(repo, settings.minWorldStock)).map(toWorld),
+    worlds: eligible.map(toWorld),
     time,
     pausedUntil: !paused
       ? null

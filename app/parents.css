@@ -51,8 +51,7 @@ html:has(.player) body {
 .player-full:has(> section) > .player-cover {
   display: none;
 }
-.player-full > :last-child:not(.dim-overlay),
-.player-full > :nth-last-child(2):has(+ .dim-overlay) {
+.player-full > :nth-last-child(2) {
   margin-bottom: auto;
 }
 .player-full > .prange,
@@ -140,6 +139,10 @@ html:has(.player-full) body {
   border-radius: 28px;
   font-size: 14px;
   font-weight: 700;
+  transition: transform 0.15s ease-out;
+}
+.pbtn:active {
+  transform: scale(0.93);
 }
 .pbtn.main {
   width: 88px;
@@ -154,6 +157,14 @@ html:has(.player-full) body {
 .np a:focus-visible {
   outline: 3px solid var(--lavender);
   outline-offset: 3px;
+}
+.player > section {
+  animation: p-fade 0.4s ease-out;
+}
+@keyframes p-fade {
+  from {
+    opacity: 0;
+  }
 }
 .ptime {
   display: flex;
@@ -191,6 +202,17 @@ html:has(.player-full) body {
   border: 0;
   width: 100%;
   cursor: pointer;
+  /* Stmni se počasi, posvetli hitro. */
+  transition:
+    opacity 0.25s ease-out,
+    visibility 0.25s;
+}
+.dim-overlay[data-on="true"] {
+  transition-duration: 1.2s;
+}
+.dim-overlay[data-on="false"] {
+  opacity: 0;
+  visibility: hidden;
 }
 .chips {
   display: flex;

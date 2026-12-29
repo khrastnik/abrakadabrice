@@ -10,7 +10,7 @@ import { DEFAULT_SETTINGS } from "@/modules/settings/types";
 import * as C from "@/modules/whatsapp/copy";
 import { whatsappLink } from "@/modules/whatsapp/link";
 import { SEED_WORLDS } from "@/modules/worlds/seed-data";
-import { landingWorlds } from "@/modules/web/service";
+import { landingWorlds, readOnce } from "@/modules/web/service";
 import { eveningPush } from "@/modules/web/copy";
 import { getSystemCtx } from "@/server/system";
 import { Qr } from "@/ui/qr";
@@ -62,7 +62,7 @@ const STATIC_WORLDS = SEED_WORLDS.map((world) => ({ world, available: true }));
 
 async function content() {
   try {
-    const { repo } = await getSystemCtx();
+    const repo = readOnce((await getSystemCtx()).repo);
     const [worlds, settings] = await Promise.all([landingWorlds(repo), repo.settings.get()]);
     return { worlds: worlds.length ? worlds : STATIC_WORLDS, time: settings.defaultDeliveryTime };
   } catch {

@@ -75,6 +75,9 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
+  /** Mesto pod prstom med vlečenjem drsnika; zvok skoči šele, ko ga starš spusti. */
+  const [drag, setDrag] = useState<number | null>(null);
+  const range = useRef<HTMLInputElement>(null);
   const [dim, setDim] = useState(false);
   const [ended, setEnded] = useState(false);
   const [error, setError] = useState(false);
@@ -191,8 +194,25 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
 
   const skip = (d: number) => {
     const a = audio.current;
-    if (a) a.currentTime = Math.max(0, Math.min(a.duration || 0, a.currentTime + d));
+    if (a) seek(Math.max(0, Math.min(a.duration || 0, a.currentTime + d)));
   };
+
+  const seek = useCallback(
+    (to: number) => {
+      if (audio.current) audio.current.currentTime = to;
+      setPos(to);
+      setDrag(null);
+    },
+    [audio],
+  );
+
+  // React `onChange` je dogodek `input` (vsak premik); `change` pride ob spustu ali tipki.
+  useEffect(() => {
+    const el = range.current!;
+    const release = () => seek(Number(el.value));
+    el.addEventListener("change", release);
+    return () => el.removeEventListener("change", release);
+  }, [seek]);
 
   const toggle = async () => {
     const a = audio.current;
@@ -291,9 +311,12 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
     });
   };
 
+  const at = drag ?? pos;
+  // V aplikaciji je razporeditev ves čas ista, da vklop celega zaslona ničesar ne premakne.
+  const wide = full || Boolean(web);
   return (
     <div
-      className={full ? "player player-full" : "player"}
+      className={wide ? "player player-full" : "player"}
       onClick={autoFull}
       onPointerDown={touched}
       onKeyDown={touched}
@@ -375,25 +398,26 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
       </div>
       {resumeAt && !playing ? <p className="player-sub">Nadaljuj od {fmt(resumeAt)}</p> : null}
       <input
+        ref={range}
         className="prange"
         type="range"
         min={0}
         max={dur || 0}
         step={1}
-        value={pos}
+        value={at}
         aria-label="Napredek"
-        onChange={(e) => {
-          if (audio.current) audio.current.currentTime = Number(e.target.value);
-        }}
+        onChange={(e) => setDrag(Number(e.target.value))}
       />
       <div className="ptime">
-        <span>{fmt(pos)}</span>
-        <span>−{fmt(Math.max(0, dur - pos))}</span>
+        <span>{fmt(at)}</span>
+        <span>−{fmt(Math.max(0, dur - at))}</span>
       </div>
       <div className="player-actions">
-        <button type="button" className="pdim" data-full-toggle onClick={toggleFull}>
-          {full ? "Zapri cel zaslon" : "Cel zaslon"}
-        </button>
+        {!web || canFullscreen(document) ? (
+          <button type="button" className="pdim" data-full-toggle onClick={toggleFull}>
+            {full ? "Zapri cel zaslon" : "Cel zaslon"}
+          </button>
+        ) : null}
         <button type="button" className="pdim" onClick={() => setDim(true)}>
           Zatemni zaslon
         </button>
@@ -490,22 +514,21 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
         </ul>
       ) : null}
 
-      {dim ? (
-        <button
-          type="button"
-          className="dim-overlay"
-          onClick={() => setDim(false)}
-          aria-label="Dotakni se za svetlobo"
-        >
-          <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true">
-            <path
-              d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z"
-              fill="currentColor"
-            />
-          </svg>
-          <span style={{ fontSize: 13 }}>Dotakni se za svetlobo</span>
-        </button>
-      ) : null}
+      <button
+        type="button"
+        className="dim-overlay"
+        data-on={dim}
+        onClick={() => setDim(false)}
+        aria-label="Dotakni se za svetlobo"
+      >
+        <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            d="M19.5 3.5a12.5 12.5 0 1 0 9 21.2A10.5 10.5 0 0 1 19.5 3.5z"
+            fill="currentColor"
+          />
+        </svg>
+        <span style={{ fontSize: 13 }}>Dotakni se za svetlobo</span>
+      </button>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getWebParent, webEpisode } from "@/modules/web/service";
+import { getWebParent, readOnce, webEpisode } from "@/modules/web/service";
 import { apiError } from "@/server/api-errors";
 import { getSystemCtx } from "@/server/system";
 import { getWebParentId } from "@/server/web-session";
@@ -13,7 +13,8 @@ export async function GET(
 ) {
   try {
     const { episodeId } = await params;
-    const { deps, env, storage } = await getSystemCtx();
+    const { deps: base, env, storage } = await getSystemCtx();
+    const deps = { ...base, repo: readOnce(base.repo) };
     const episode = await webEpisode(deps, await getWebParent(deps, await getWebParentId()), {
       episodeId,
       childId: new URL(request.url).searchParams.get("child"),

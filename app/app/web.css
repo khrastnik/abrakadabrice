@@ -14,7 +14,8 @@ html:has(.webapp) body {
   line-height: 1.5;
   overflow-x: clip;
 }
-.webapp > :not(.player, .w-toast, .w-sheet) {
+.webapp > .w-plain,
+.w-view > :not(.player) {
   max-width: 520px;
   min-height: 100dvh;
   margin: 0 auto;
@@ -35,6 +36,36 @@ html:has(.webapp) body {
   cursor: pointer;
   touch-action: manipulation;
   color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prehodi: samo transform in opacity, da tečejo mimo glavne niti. */
+.w-view[data-nav] > :not(.player) {
+  animation: w-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.w-view[data-nav="forward"] {
+  --from: 28px;
+}
+.w-view[data-nav="back"] {
+  --from: -28px;
+}
+/* Predvajalnik je pripet na zaslon, zato samo zbledi; premakne se naslovnica. */
+.w-view[data-nav] > .player {
+  animation: p-fade 0.26s ease-out;
+}
+.w-view[data-nav] .player-cover {
+  animation: w-grow 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes w-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+@keyframes w-grow {
+  from {
+    transform: scale(0.9);
+  }
 }
 .webapp button:disabled {
   opacity: 0.6;
@@ -74,10 +105,21 @@ html:has(.webapp) body {
   font-size: 20px;
   text-decoration: none;
   box-shadow: 0 6px 0 #c99a3a;
+  transition: transform 0.12s ease-out;
 }
 .webapp .w-pill:active {
   transform: translateY(3px);
   box-shadow: 0 3px 0 #c99a3a;
+}
+.w-icon,
+.w-ghost,
+.w-opt,
+.w-again button,
+.w-rows button {
+  transition: background-color 0.15s;
+}
+:is(.w-icon, .w-ghost:not([aria-pressed="true"]), .w-opt, .w-again button, .w-rows button):active {
+  background-color: rgba(255, 255, 255, 0.12);
 }
 .w-pill svg {
   flex: none;
@@ -440,6 +482,11 @@ html:has(.webapp) body {
 
 /* list od spodaj */
 .w-sheet {
+  /* Izrecno, ker brskalnik pripetost modalnega okna umakne že na začetku zapiranja. */
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  height: fit-content;
   width: 100%;
   max-width: 520px;
   max-height: 90dvh;
@@ -452,15 +499,29 @@ html:has(.webapp) body {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.w-sheet,
+.w-sheet::backdrop {
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.28s ease-out,
+    display 0.28s allow-discrete,
+    overlay 0.28s allow-discrete;
+}
+.w-sheet:not([open]) {
+  transform: translateY(100%);
+  pointer-events: none;
+}
 .w-sheet::backdrop {
   background: rgba(11, 9, 36, 0.7);
 }
-.w-sheet[open] {
-  animation: w-up 0.22s ease-out;
+.w-sheet:not([open])::backdrop {
+  opacity: 0;
 }
-@keyframes w-up {
-  from {
-    transform: translateY(40px);
+@starting-style {
+  .w-sheet[open] {
+    transform: translateY(100%);
+  }
+  .w-sheet[open]::backdrop {
     opacity: 0;
   }
 }
@@ -576,12 +637,24 @@ textarea.w-field {
   font-weight: 700;
   text-align: center;
   pointer-events: none;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.25s ease-out,
+    visibility 0.25s;
 }
 .w-toast[data-shown="false"] {
   visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, 16px);
 }
 @media (prefers-reduced-motion: reduce) {
-  .w-sheet[open] {
-    animation: none;
+  .w-view,
+  .w-view > *,
+  .webapp .player-cover,
+  .w-sheet,
+  .w-sheet::backdrop,
+  .w-toast {
+    animation: none !important;
+    transition: none !important;
   }
 }

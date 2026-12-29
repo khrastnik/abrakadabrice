@@ -88,6 +88,12 @@ export function Sheets({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  const close = () => dialog.current?.close();
+  /** List izgine s strani šele, ko zdrsne navzdol; brez podpore za prehod takoj. */
+  const closed = async (d: HTMLDialogElement) => {
+    await Promise.allSettled((d.getAnimations?.() ?? []).map((a) => a.finished));
+    onClose();
+  };
 
   const run = async (body: Record<string, unknown>, done: (s: WebState | null) => void) => {
     setBusy(true);
@@ -101,7 +107,7 @@ export function Sheets({
   };
   const save = (body: Record<string, unknown>, text: (s: WebState) => string) =>
     run(body, (s) => {
-      onClose();
+      close();
       say(text(s!));
     });
   const field = (e: FormEvent<HTMLFormElement>) => {
@@ -228,6 +234,7 @@ export function Sheets({
           onSubmit={(e) => {
             const v = field(e);
             void run({ action: "addChild", name: v }, () => {
+              close();
               onAdded();
               say(v ? `${v} ima zdaj svojo pravljico.` : "Dodano. Vsak otrok ima svojo pravljico.");
             });
@@ -255,13 +262,19 @@ export function Sheets({
             title="Obvesti me"
             text="Izveš takoj, ko je pravljica pripravljena"
             checked={pushOn}
-            onClick={pushOn ? onClose : onEnable}
+            onClick={() => {
+              close();
+              if (!pushOn) onEnable();
+            }}
           />
           <Option
             title="Brez obvestil"
             text="Stran odpreš, ko želiš"
             checked={!pushOn}
-            onClick={onDisable}
+            onClick={() => {
+              close();
+              onDisable();
+            }}
           />
           {pushOn ? (
             <>
@@ -372,7 +385,7 @@ export function Sheets({
             Da, izbriši vse
           </button>
           <div className="w-meta">
-            <button type="button" className="w-link" onClick={onClose}>
+            <button type="button" className="w-link" onClick={close}>
               Prekliči
             </button>
           </div>
@@ -387,7 +400,7 @@ export function Sheets({
       ref={dialog}
       className="w-sheet"
       aria-labelledby="w-sheet-title"
-      onClose={onClose}
+      onClose={(e) => void closed(e.currentTarget)}
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
@@ -395,7 +408,7 @@ export function Sheets({
       <div>
         <header>
           <h2 id="w-sheet-title">{TITLES[name]}</h2>
-          <button type="button" className="w-icon" aria-label="Zapri" onClick={onClose}>
+          <button type="button" className="w-icon" aria-label="Zapri" onClick={close}>
             <LineIcon name="close" />
           </button>
         </header>

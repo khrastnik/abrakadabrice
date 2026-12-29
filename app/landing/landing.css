@@ -476,6 +476,9 @@ html:has(.lp) body {
   position: relative;
   overflow: hidden;
   background: linear-gradient(var(--night), #15123a 40%, #2a2466);
+  /* Daleč pod zaslonom se ne riše in animacije mesta stojijo. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 }
 .lp-final .lp-wrap {
   position: relative;

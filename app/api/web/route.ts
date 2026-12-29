@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   try {
     const body = Body.parse(await request.json());
     const ctx = await getSystemCtx();
-    const { deps } = ctx;
+    const deps = { ...ctx.deps, repo: web.readOnce(ctx.repo) };
     let parent: Parent | null = await web.getWebParent(deps, await getWebParentId());
 
     if (!parent && body.action === "begin") parent = await web.beginWeb(deps, body.worldId);
