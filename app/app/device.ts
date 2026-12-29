@@ -1,4 +1,5 @@
-/** Naprava starša: podpora obvestil, naročnina in nekaj lokalnih zapisov. Samo v brskalniku. */
+/** Naprava starša: podpora obvestil, naročnina, deljenje in nekaj lokalnih zapisov. Samo v brskalniku. */
+import { SHARE_TEXT } from "@/modules/web/copy";
 
 export const isIos = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -23,6 +24,31 @@ export function pushNeeds(): "ask" | "granted" | "denied" | "iphone" | "unsuppor
   if (!canPush()) return isIos() && !isStandalone() && !isInApp() ? "iphone" : "unsupported";
   const p = Notification.permission;
   return p === "default" ? "ask" : p;
+}
+
+/** Kopira naslov; brez dovoljenja za odložišče ga pokaže. */
+export async function copyLink(url: string, say: (t: string) => void) {
+  try {
+    await navigator.clipboard.writeText(url);
+    say("Povezava je kopirana.");
+  } catch {
+    window.prompt("Kopiraj povezavo:", url);
+  }
+}
+
+/**
+ * Klicati neposredno iz tapa. Prijatelj dobi splošni naslov aplikacije, nikoli osebne povezave,
+ * ker ta odpre profil družine.
+ */
+export async function shareApp(say: (t: string) => void) {
+  const url = new URL("/app", window.location.origin).href;
+  if (navigator.share)
+    try {
+      return await navigator.share({ title: "Abrakadabrica", text: SHARE_TEXT, url });
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return; // starš je meni zaprl
+    }
+  await copyLink(url, say);
 }
 
 const keyBytes = (key: string) =>

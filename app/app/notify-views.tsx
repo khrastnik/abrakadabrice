@@ -1,6 +1,6 @@
 import { hello } from "@/modules/web/copy";
 import { Crescent, LineIcon } from "./art";
-import { isInApp, isIos } from "./device";
+import { copyLink, isInApp, isIos } from "./device";
 
 const Back = ({ onBack }: { onBack: () => void }) => (
   <header className="w-top w-back">
@@ -192,21 +192,12 @@ export function FailedView({
   );
 }
 
-/** Kopira osebno povezavo; brez dovoljenja za odložišče jo pokaže. */
 export function CopyLink({ link, say }: { link: string; say: (t: string) => void }) {
   return (
     <button
       type="button"
       className="w-ghost"
-      onClick={async () => {
-        const url = new URL(link, window.location.origin).href;
-        try {
-          await navigator.clipboard.writeText(url);
-          say("Povezava je kopirana.");
-        } catch {
-          window.prompt("Kopiraj povezavo:", url);
-        }
-      }}
+      onClick={() => void copyLink(new URL(link, window.location.origin).href, say)}
     >
       Kopiraj osebno povezavo
     </button>

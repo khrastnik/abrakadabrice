@@ -99,6 +99,13 @@ const LINES = {
     "M10.6 17a2.6 2.6 0 1 1-5.2 0a2.6 2.6 0 0 1 5.2 0",
   ],
   share: ["M12 3v12M8 7l4-4 4 4", "M7 11H5v10h14V11h-2"],
+  // Znak za deljenje, kot ga pozna Android; `share` zgoraj je Applov, za napotke na iPhonu.
+  send: [
+    "M8.6 10.6l6.8-4M8.6 13.4l6.8 4",
+    "M9 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0",
+    "M21 5a3 3 0 1 1-6 0a3 3 0 0 1 6 0",
+    "M21 19a3 3 0 1 1-6 0a3 3 0 0 1 6 0",
+  ],
   add: ["M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z", "M12 8v8M8 12h8"],
 };
 

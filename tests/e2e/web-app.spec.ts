@@ -68,6 +68,70 @@ test("en tap do pravljice, vklop obvestil, nastavitve in izbris", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("deljenje pošlje prijatelju splošno povezavo brez podatkov družine", async ({
+  page,
+  browser,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { shared: ShareData[]; refuse?: string };
+    w.shared = [];
+    navigator.share = async (data) => {
+      w.shared.push(data!);
+      if (w.refuse) throw new DOMException("", w.refuse);
+    };
+  });
+  await stubPush(page, "granted");
+  await firstStory(page);
+  await page.getByRole("button", { name: "Ne zdaj" }).click();
+  await page.getByRole("button", { name: "Nastavitve" }).click();
+  await page.getByRole("button", { name: /^Ime otroka/ }).click();
+  await page.getByLabel("Ime ali vzdevek").fill("Zala");
+  await page.getByRole("button", { name: "Shrani" }).click();
+  await expect(toast(page)).toContainText("Lahko noč, Zala!");
+  await page.getByRole("button", { name: /^Povej prijatelju/ }).click();
+  await page.getByRole("button", { name: "Nazaj" }).click();
+  await page.getByRole("button", { name: "Povej prijatelju" }).click();
+
+  const shared = () => page.evaluate(() => (window as unknown as { shared: ShareData[] }).shared);
+  await expect.poll(async () => (await shared()).length).toBe(2);
+  const [data, second] = await shared();
+  expect(second).toEqual(data);
+  expect(data.url).toBe(new URL("/app", page.url()).href);
+  expect(JSON.stringify(data)).not.toMatch(/Zala|\bAI\b/);
+
+  // Zaprt meni za deljenje ni napaka in ničesar ne kopira
+  await page.evaluate(() => ((window as unknown as { refuse: string }).refuse = "AbortError"));
+  await page.getByRole("button", { name: "Povej prijatelju" }).click();
+  await expect.poll(async () => (await shared()).length).toBe(3);
+  await expect(page.getByText("Povezava je kopirana")).toHaveCount(0);
+
+  // Prijatelj dobi svoj začetek, ne tujega profila
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(data.url!);
+  await expect(friend.getByRole("button", { name: "Poslušaj prvo pravljico" })).toBeVisible();
+  await expect(friend.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    /Vsak večer nova pravljica/,
+  );
+  await expect(friend.locator('meta[property="og:image"]')).toHaveCount(1);
+  await friend.context().close();
+});
+
+test("brez menija za deljenje se povezava kopira", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true }),
+  );
+  await stubPush(page, "granted");
+  await firstStory(page);
+  await page.getByRole("button", { name: "Ne zdaj" }).click();
+  await page.getByRole("button", { name: "Povej prijatelju" }).click();
+  await expect(toast(page)).toContainText("Povezava je kopirana");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    new URL("/app", page.url()).href,
+  );
+});
+
 test("izgubljena naročnina se ob obisku sama obnovi, stari naslov se odjavi", async ({ page }) => {
   await stubPush(page, "granted");
   await firstStory(page);

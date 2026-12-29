@@ -6,6 +6,10 @@ export const startLead = (time: string) =>
 export const webConsentText = (time: string) =>
   `${startLead(time)} [Poslušaj prvo pravljico] S tapom sprejmeš politiko zasebnosti.`;
 
+/** Sporočilo prijatelju ob deljenju; povezavo doda telefon. */
+export const SHARE_TEXT =
+  "Vsak večer nova pravljica za lahko noč. Pet minut, posneto z živim glasom. Prvo lahko poslušata takoj:";
+
 export const hello = (name: string | null) => `Lahko noč, ${name ?? "malček"}!`;
 
 /** Obvestilo za otroke, ki današnje pravljice še niso začeli. */
