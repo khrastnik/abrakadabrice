@@ -153,7 +153,22 @@ async function createChild(
   return child;
 }
 
-/** Današnja pravljica otroka: začeta ostane, sicer naslednja iz izbranega sveta. */
+/** Nova pravljica za otroka iz drugih svetov; če jih je več, tista z zadnjo objavo. */
+async function freshElsewhere(deps: WebDeps, child: Child, minStock: number) {
+  const fresh = [];
+  for (const w of await eligibleWorlds(deps.repo, minStock)) {
+    if (w.id === child.currentWorldId) continue;
+    const next = await nextEpisodeFor(deps.repo, deps.families, child.id, w.id);
+    if (next && !next.isRepeat) fresh.push(next);
+  }
+  const at = (e: Episode) => e.publishedAt ?? "";
+  return fresh.sort((a, b) => at(b.episode).localeCompare(at(a.episode)))[0] ?? null;
+}
+
+/**
+ * Današnja pravljica otroka: začeta ostane, sicer naslednja iz izbranega sveta. Ko tam nove ni,
+ * pride nova iz drugega sveta (izbira ostane), ponovitev šele, ko je otrok slišal vse.
+ */
 export async function todayFor(deps: WebDeps, child: Child) {
   const story = await deps.families.stories.getByChildDate(child.id, localDate(deps.now()));
   if (story && isPlayed(story)) {
@@ -162,7 +177,8 @@ export async function todayFor(deps: WebDeps, child: Child) {
   }
   const { minWorldStock } = await deps.repo.settings.get();
   const worldId = await ensureStockedWorld(deps.repo, deps.families, child, minWorldStock);
-  const next = worldId && (await nextEpisodeFor(deps.repo, deps.families, child.id, worldId));
+  let next = worldId ? await nextEpisodeFor(deps.repo, deps.families, child.id, worldId) : null;
+  if (next?.isRepeat) next = (await freshElsewhere(deps, child, minWorldStock)) ?? next;
   return next ? { story: null, ...next } : null;
 }
 

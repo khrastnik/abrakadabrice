@@ -432,7 +432,7 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 **Začetek:** en tap na »Poslušaj prvo pravljico« (ali na svet) je privolitev (`consent_logs`, `web-v1`) in hkrati začne predvajanje. Svet in ura sta privzeta. Starš dobi `source = web` in nima številke.
 
-**Ena pravljica na dan:** današnja čaka na prvem zaslonu ves dan. Za današnjo velja in premakne napredek šele, ko jo starš začne predvajati, zato zamujen večer ničesar ne preskoči. Drug svet velja takoj, če današnja še čaka, sicer od jutri. »Poslušaj spet« kaže zadnjih 6. Do trije otroci, vsak s svojim svetom; ura in premor veljata za družino. Premor utiša samo obvestila.
+**Ena pravljica na dan:** današnja čaka na prvem zaslonu ves dan. Za današnjo velja in premakne napredek šele, ko jo starš začne predvajati, zato zamujen večer ničesar ne preskoči. Drug svet velja takoj, če današnja še čaka, sicer od jutri. Ko v izbranem svetu ni več nove, pride nova iz drugega sveta (zadnja objavljena), izbira sveta pa ostane; ponovitev pride šele, ko je otrok slišal vse. »Poslušaj spet« kaže zadnjih 6. Do trije otroci, vsak s svojim svetom; ura in premor veljata za družino. Premor utiša samo obvestila.
 
 **Obvestila (glavni opomnik):**
 
