@@ -473,28 +473,96 @@ html:has(.lp) body {
   font-size: 16px;
 }
 .lp-final {
-  background: #15123a;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(var(--night), #15123a 40%, #2a2466);
 }
 .lp-final .lp-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding-bottom: 0;
+}
+.lp-final .lp-pill {
+  max-width: 340px;
+  margin-inline: auto;
 }
 .lp-final h2 {
   font-size: clamp(34px, 4vw, 52px);
   margin-bottom: 22px;
 }
-.lp-moon {
-  width: 140px;
-  height: 140px;
+/* Telefon pokaže sredino risbe v berljivi velikosti, širok zaslon celo. */
+.lp-town {
+  display: block;
+  width: 100%;
+  height: max(370px, 29.86vw);
+  margin-bottom: -1px;
+  overflow: visible;
+}
+.lp-breath,
+.lp-smoke,
+.lp-zzz {
+  transform-box: fill-box;
+}
+.lp-breath {
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-breath {
+    animation: lp-breath 4.5s ease-in-out infinite;
+  }
+  .lp-zzz {
+    animation: lp-drift 5s ease-in-out infinite;
+  }
+  .lp-smoke {
+    animation: lp-drift 8s ease-in-out infinite;
+  }
+  .lp-window {
+    animation: lp-window 14s ease-in-out infinite;
+  }
+  .lp-twinkle {
+    animation: lp-twinkle 5s ease-in-out infinite;
+  }
+}
+@keyframes lp-breath {
+  50% {
+    transform: scaleY(1.05);
+  }
+}
+@keyframes lp-drift {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+}
+@keyframes lp-window {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  90% {
+    opacity: 0;
+  }
+}
+@keyframes lp-twinkle {
+  50% {
+    opacity: 0.15;
+  }
+}
+.lp-ground {
+  background: #120f33;
 }
 .lp-foot {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-block: 20px calc(112px + env(safe-area-inset-bottom));
+  padding-block: 12px calc(24px + env(safe-area-inset-bottom));
   font-size: 14px;
   color: var(--lavender);
 }
@@ -603,13 +671,6 @@ html:has(.lp) body {
   .lp-evening {
     grid-template-columns: minmax(0, 1fr) 320px;
     gap: 56px;
-  }
-  .lp-moon {
-    width: 200px;
-    height: 200px;
-  }
-  .lp-foot {
-    padding-bottom: 32px;
   }
 }
 @media (min-width: 821px) and (min-height: 600px) {

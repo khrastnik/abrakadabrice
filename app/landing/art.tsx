@@ -1,13 +1,8 @@
 /* Ilustracije iz docs/design/Landing-*.dc.html. Vse so okras, zato so skrite bralnikom zaslona. */
 import type { ReactNode } from "react";
 
-const Fox = () => (
+export const FoxHead = () => (
   <>
-    <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35" />
-    <path d="M82 96q34 6 30 -26q-2 20 -24 14z" fill="#F08A4B" />
-    <path d="M108 76q4 -6 4 -6q-2 10 -8 12z" fill="#FFF4E0" />
-    <path d="M34 112q-4 -40 26 -42q30 2 26 42z" fill="#F08A4B" />
-    <path d="M46 112q0 -26 14 -28q14 2 14 28z" fill="#FFF4E0" />
     <path d="M28 42L38 8L56 34Z M64 34L82 8L92 42Z" fill="#F08A4B" />
     <path d="M34 34L39 16L48 31Z M72 31L81 16L86 34Z" fill="#FFD9B8" />
     <path d="M18 50Q60 20 102 50Q102 90 60 100Q18 90 18 50Z" fill="#F08A4B" />
@@ -25,7 +20,18 @@ const Fox = () => (
   </>
 );
 
-const Dragon = () => (
+const Fox = () => (
+  <>
+    <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35" />
+    <path d="M82 96q34 6 30 -26q-2 20 -24 14z" fill="#F08A4B" />
+    <path d="M108 76q4 -6 4 -6q-2 10 -8 12z" fill="#FFF4E0" />
+    <path d="M34 112q-4 -40 26 -42q30 2 26 42z" fill="#F08A4B" />
+    <path d="M46 112q0 -26 14 -28q14 2 14 28z" fill="#FFF4E0" />
+    <FoxHead />
+  </>
+);
+
+export const Dragon = () => (
   <>
     <ellipse cx="60" cy="112" rx="40" ry="7" fill="#120F33" opacity=".35" />
     <path d="M90 92q26 4 22 -18q8 18 -6 28q-10 4 -20 -2z" fill="#6CC79A" />
@@ -56,7 +62,7 @@ const Dragon = () => (
   </>
 );
 
-const Train = () => (
+export const Train = () => (
   <>
     <ellipse cx="62" cy="112" rx="52" ry="7" fill="#120F33" opacity=".35" />
     <circle cx="22" cy="22" r="8" fill="#FFF4E0" opacity=".75" />
@@ -121,12 +127,6 @@ export function WorldCharacter({ slug }: { slug: string }) {
     </g>
   );
 }
-
-export const Moon = ({ id }: { id: string }) => (
-  <svg className="lp-moon" viewBox="-100 -100 200 200" aria-hidden="true">
-    <MoonFace id={id} />
-  </svg>
-);
 
 export function WorldFigure({ slug }: { slug: string }) {
   const Figure = FIGURES[slug];
