@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   FULLSCREEN_EVENTS,
   canFullscreen,
@@ -19,6 +27,16 @@ export function savedPosition(key: string): number {
   }
 }
 
+/** Shrani točno mesto. Pred začetkom ali po koncu pravljice ne spremeni ničesar. */
+export function savePosition(key: string, a: HTMLAudioElement) {
+  if (a.ended || a.currentTime < 1) return;
+  try {
+    localStorage.setItem(key, String(Math.floor(a.currentTime)));
+  } catch {
+    /* zasebno okno */
+  }
+}
+
 const REASONS = ["Prestrašljivo", "Predolgo", "Dolgočasno", "Zvok", "Glas", "Drugo"];
 export const fmt = (s: number) =>
   Number.isFinite(s)
@@ -27,7 +45,8 @@ export const fmt = (s: number) =>
 
 /** Predvajalnik v spletni aplikaciji: žeton nastane šele, ko se pravljica res začne. */
 export type WebPlayback = {
-  audioSrc: string;
+  /** Element živi v aplikaciji, ne v predvajalniku: po vrnitvi nadaljuje brez nalaganja. */
+  audio: RefObject<HTMLAudioElement | null>;
   positionKey: string;
   /** Začni takoj; starš je pravkar tapnil gumb. */
   autoPlay: boolean;
@@ -51,7 +70,8 @@ type Props = {
 
 /** Nočni predvajalnik (PRD: Predvajalnik): en gumb, ±15 s, zatemnitev, ocena po koncu. */
 export function Player({ token, web, storyId, title, subtitle, worldName, name, recent }: Props) {
-  const audio = useRef<HTMLAudioElement>(null);
+  const own = useRef<HTMLAudioElement>(null);
+  const audio = web?.audio ?? own;
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
@@ -108,7 +128,7 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
     event("open");
     const saved = savedPosition(key);
     if (saved && audio.current?.paused) setResumeAt(saved);
-  }, [event, key]);
+  }, [event, key, audio]);
 
   // Media Session: naslov in svet na zaklenjenem zaslonu
   useEffect(() => {
@@ -122,7 +142,8 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
     navigator.mediaSession.setActionHandler("pause", () => audio.current?.pause());
     navigator.mediaSession.setActionHandler("seekbackward", () => skip(-15));
     navigator.mediaSession.setActionHandler("seekforward", () => skip(15));
-  }, [title, worldName]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- skip bere samo element
+  }, [title, worldName, audio]);
 
   // Zatemnitev po 10 s predvajanja brez dotika; tudi vsakič, ko starš zaslon spet osvetli
   useEffect(() => {
@@ -178,7 +199,10 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
     if (!a) return;
     if (a.paused) {
       const from = resumeAt ?? savedPosition(key);
-      if (from && a.currentTime < 1) a.currentTime = from;
+      if (from && a.currentTime < 1) {
+        a.currentTime = from;
+        setPos(from);
+      }
       setResumeAt(null);
       try {
         await a.play();
@@ -198,26 +222,63 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
     void toggle();
   };
 
+  const onTime = (a: HTMLAudioElement) => {
+    setPos(a.currentTime);
+    const pct = a.duration ? a.currentTime / a.duration : 0;
+    for (const p of [25, 50, 75]) if (pct * 100 >= p) event(`progress_${p}`, a.currentTime);
+    if (Math.floor(a.currentTime) % 5 === 0) savePosition(key, a);
+  };
+
+  const onEnded = (a: HTMLAudioElement) => {
+    setPlaying(false);
+    setEnded(true);
+    event("complete", a.duration);
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* zasebno okno */
+    }
+  };
+
+  const on = useRef({ onTime, onEnded, key });
+  useLayoutEffect(() => {
+    on.current = { onTime, onEnded, key };
+  });
+
+  // Element je lahko že naložen ali že predvaja, zato najprej prevzame njegovo stanje.
+  useLayoutEffect(() => {
+    const a = audio.current;
+    if (!a) return;
+    const ready = () => setDur(a.duration || 0);
+    const handlers: Record<string, () => void> = {
+      loadedmetadata: ready,
+      timeupdate: () => on.current.onTime(a),
+      play: () => setPlaying(true),
+      pause: () => {
+        setPlaying(false);
+        savePosition(on.current.key, a);
+      },
+      ended: () => on.current.onEnded(a),
+      error: () => {
+        setPlaying(false);
+        setError(true);
+      },
+    };
+    for (const [name, fn] of Object.entries(handlers)) a.addEventListener(name, fn);
+    ready();
+    setPos(a.currentTime);
+    setPlaying(!a.paused);
+    return () => {
+      for (const [name, fn] of Object.entries(handlers)) a.removeEventListener(name, fn);
+    };
+  }, [audio]);
+
   // Še v istem tapu, s katerim je starš odprl pravljico; pozneje ga brskalnik ne dovoli.
   const autoPlay = web?.autoPlay;
   useLayoutEffect(() => {
     if (autoPlay) void toggle();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- samo ob odprtju
   }, []);
-
-  const onTime = () => {
-    const a = audio.current!;
-    setPos(a.currentTime);
-    const pct = a.duration ? a.currentTime / a.duration : 0;
-    for (const p of [25, 50, 75]) if (pct * 100 >= p) event(`progress_${p}`, a.currentTime);
-    if (Math.floor(a.currentTime) % 5 === 0) {
-      try {
-        localStorage.setItem(key, String(Math.floor(a.currentTime)));
-      } catch {
-        /* zasebno okno */
-      }
-    }
-  };
 
   const sendFeedback = async (r: 1 | -1, rs: string[] = [], t = "") => {
     setSent(true);
@@ -272,29 +333,9 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
       <h1 className="player-title">{title}</h1>
       <p className="player-sub">{subtitle}</p>
 
-      <audio
-        ref={audio}
-        src={web?.audioSrc ?? `/api/player/${token}/audio${query}`}
-        preload="metadata"
-        onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
-        onTimeUpdate={onTime}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => {
-          setPlaying(false);
-          setEnded(true);
-          event("complete", dur);
-          try {
-            localStorage.removeItem(key);
-          } catch {
-            /* zasebno okno */
-          }
-        }}
-        onError={() => {
-          setPlaying(false);
-          setError(true);
-        }}
-      />
+      {web ? null : (
+        <audio ref={own} src={`/api/player/${token}/audio${query}`} preload="metadata" />
+      )}
 
       {error ? (
         <div role="alert">
