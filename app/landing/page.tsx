@@ -14,8 +14,9 @@ import { landingWorlds } from "@/modules/web/service";
 import { eveningPush } from "@/modules/web/copy";
 import { getSystemCtx } from "@/server/system";
 import { Qr } from "@/ui/qr";
-import { DeskScene, Moon, PhoneScene, STEP_ART, WorldFigure } from "./art";
+import { DeskScene, PhoneScene, STEP_ART, WorldFigure } from "./art";
 import { StartLink, StickyStart } from "./start";
+import { SleepingTown } from "./town";
 
 /** Druga pot pod glavnim gumbom; dokler WhatsApp ne odgovarja vsem, je samo napovedan. */
 const OtherWay = ({ wa }: { wa: boolean }) => (
@@ -423,13 +424,18 @@ export default async function Landing() {
             )}
             <OtherWay wa={wa} />
           </div>
-          <Moon id="moon-final" />
+        </div>
+        {/* Tudi tu je gumb na dnu telefona skrit, da ne pokrije mesta. */}
+        <div data-start>
+          <SleepingTown />
         </div>
       </section>
 
-      <footer className="lp-wrap lp-foot">
-        <span>© 2026 Abrakadabrica</span>
-        <Link href="/zasebnost">Zasebnost</Link>
+      <footer className="lp-ground" data-start>
+        <div className="lp-wrap lp-foot">
+          <span>© 2026 Abrakadabrica</span>
+          <Link href="/zasebnost">Zasebnost</Link>
+        </div>
       </footer>
 
       <StickyStart href={wa ? href : "/app"}>
