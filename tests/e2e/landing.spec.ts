@@ -45,6 +45,13 @@ test.describe("brez javne številke: začetek v brskalniku", () => {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
+      // Na dnu gumb ne pokrije spečega mesta in noge.
+      const sticky = page.locator(".lp-sticky");
+      await page.locator("#kako").scrollIntoViewIfNeeded();
+      await expect(sticky).toHaveAttribute("data-shown", "true");
+      await page.locator("footer").scrollIntoViewIfNeeded();
+      await expect(page.locator(".lp-town")).toBeInViewport();
+      await expect(sticky).toHaveAttribute("data-shown", "false");
       await page.getByRole("link", { name: "Začni v tem svetu: Zvezdni vlakec" }).tap();
       await expect(page).toHaveURL(/\/app\?world=zvezdni-vlakec$/);
       await page.getByRole("button", { name: "Poslušaj prvo pravljico" }).tap();
