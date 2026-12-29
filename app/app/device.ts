@@ -16,6 +16,31 @@ export const isStandalone = () =>
   window.matchMedia("(display-mode: standalone)").matches ||
   (navigator as { standalone?: boolean }).standalone === true;
 
+type InstallEvent = Event & { prompt: () => Promise<unknown> };
+let installEvent: InstallEvent | null = null;
+// Chrome dogodek pošlje enkrat, kmalu po odprtju strani, zato ga ujamemo že ob nalaganju kode.
+if (typeof window !== "undefined")
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installEvent = e as InstallEvent;
+  });
+
+/**
+ * Klicati neposredno iz tapa. Odpre okno brskalnika za namestitev; false, če ga ta nima
+ * (Safari, Firefox) ali ga je starš na tej strani že zaprl.
+ */
+export async function promptInstall(): Promise<boolean> {
+  const e = installEvent;
+  installEvent = null; // isti dogodek okna ne odpre dvakrat
+  if (!e) return false;
+  try {
+    await e.prompt();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const canPush = () =>
   "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 

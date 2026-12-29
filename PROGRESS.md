@@ -24,6 +24,7 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 - 29. 12.: ko izbrani svet nima nove pravljice, pride nova iz drugega sveta, ne ponovitev (DECISIONS #56).
 - 29. 12.: »Povej naprej« deli splošno povezavo do `/app` (DECISIONS #58).
 - 29. 12.: prekinjena pravljica se nadaljuje brez ponovnega nalaganja (DECISIONS #59, `tests/e2e/web-resume.spec.ts`). Na pravem telefonu še ni preizkušeno.
+- 29. 12.: »Namesti aplikacijo« v nastavitvah (DECISIONS #61, `tests/e2e/web-install.spec.ts`). Pravo namestitveno okno na telefonu še ni preizkušeno.
 - Nepreizkušeno: pravo obvestilo na iPhonu. V memory načinu se obvestila ne pošljejo (`FakePushClient`).
 
 ## Fake adapterji (manjkajoči ključi)

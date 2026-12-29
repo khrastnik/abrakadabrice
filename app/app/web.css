@@ -479,6 +479,9 @@ html:has(.webapp) body {
   flex: none;
   margin-left: auto;
 }
+.w-plain .w-fine + .w-ghost {
+  margin-top: 16px;
+}
 
 /* list od spodaj */
 .w-sheet {

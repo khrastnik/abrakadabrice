@@ -88,7 +88,7 @@ export default async function WebPage({
           defaultTime={initial.time}
           pushKey={initial.pushKey}
           openChild={typeof child === "string" ? child : null}
-          openIphone={step === "icon"}
+          openStep={step === "icon" || step === "install" ? step : null}
         />
       ) : (
         <div className="w-plain">
