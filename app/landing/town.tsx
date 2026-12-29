@@ -277,6 +277,17 @@ const STARS: [number, number][] = [
   [930, -300],
 ];
 
+const Stars = ({ at }: { at: [number, number][] }) =>
+  at.map(([x, y], i) => (
+    <path
+      key={i}
+      transform={`translate(${x} ${y}) scale(${i % 2 ? 0.55 : 1})`}
+      d="M0 -5Q1.5 -1.5 5 0Q1.5 1.5 0 5Q-1.5 1.5 -5 0Q-1.5 -1.5 0 -5Z"
+      fill="#FFF4E0"
+      opacity={0.5 + (i % 4) * 0.13}
+    />
+  ));
+
 export function SleepingTown() {
   return (
     <svg
@@ -285,16 +296,12 @@ export function SleepingTown() {
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"
     >
-      {STARS.map(([x, y], i) => (
-        <path
-          key={i}
-          className={i % 3 ? undefined : "lp-twinkle"}
-          style={i % 3 ? undefined : { animationDelay: `${-i * 0.7}s` }}
-          transform={`translate(${x} ${y}) scale(${i % 2 ? 0.55 : 1})`}
-          d="M0 -5Q1.5 -1.5 5 0Q1.5 1.5 0 5Q-1.5 1.5 -5 0Q-1.5 -1.5 0 -5Z"
-          fill="#FFF4E0"
-          opacity={0.5 + (i % 4) * 0.13}
-        />
+      <Stars at={STARS.filter((_, i) => i % 3)} />
+      {/* Utripajo v treh skupinah namesto vsaka posebej: manj animacij, manj dela za telefon. */}
+      {[0, 1, 2].map((phase) => (
+        <g key={phase} className="lp-twinkle" style={{ animationDelay: `${-phase * 1.7}s` }}>
+          <Stars at={STARS.filter((_, i) => i % 3 === 0 && (i / 3) % 3 === phase)} />
+        </g>
       ))}
       <g transform="translate(850 84) scale(.8)">
         <MoonFace id="moon-town" />

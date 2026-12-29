@@ -96,11 +96,16 @@ export function WebApp({
   openIphone: boolean;
 }) {
   const [state, setState] = useState(initial);
-  const [view, setView] = useState<View>("home");
+  /** nav: smer prehoda; prvi izris strani ga nima, da se vsebina pokaže takoj. */
+  const [{ view, nav }, setScreen] = useState<{ view: View; nav?: "forward" | "back" }>({
+    view: "home",
+  });
   const [cur, setCur] = useState(0);
   const [playing, setPlaying] = useState<Playing | null>(null);
-  const [sheet, setSheet] = useState<SheetName | null>(null);
-  const [toast, setToast] = useState("");
+  /** id loči nov list od prejšnjega, ki medtem še drsi navzdol. */
+  const [sheet, setSheet] = useState<{ name: SheetName; id: number } | null>(null);
+  const openSheet = (name: SheetName) => setSheet((s) => ({ name, id: (s?.id ?? 0) + 1 }));
+  const [toast, setToast] = useState({ text: "", shown: false });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   /** Obvestila na tej napravi; null, dokler brskalnik tega ne pove. */
@@ -149,11 +154,16 @@ export function WebApp({
     if (from) audio.current!.currentTime = from;
   }, [todayId, childId, cue]);
 
-  const say = useCallback((text: string) => {
-    window.clearTimeout(toastTimer.current);
-    setToast(text);
-    toastTimer.current = window.setTimeout(() => setToast(""), 4500);
-  }, []);
+  /** Besedilo ostane, dokler sporočilo ne zbledi. */
+  const hideToast = useCallback(() => setToast((t) => (t.shown ? { ...t, shown: false } : t)), []);
+  const say = useCallback(
+    (text: string) => {
+      window.clearTimeout(toastTimer.current);
+      setToast({ text, shown: true });
+      toastTimer.current = window.setTimeout(hideToast, 4500);
+    },
+    [hideToast],
+  );
 
   /** Dejanje na strežniku; napaka se vrne klicatelju. Izbrisan profil vrne na začetek. */
   const act: Act = useCallback(async (body) => {
@@ -167,14 +177,20 @@ export function WebApp({
     }
   }, []);
 
-  const go = useCallback((next: View) => {
-    setToast("");
-    setView(next);
-    window.scrollTo(0, 0);
-    // Tipka Nazaj na telefonu vrne na prvi zaslon in ne zapre aplikacije.
-    if (next !== "home" && !window.history.state?.abk) window.history.pushState({ abk: true }, "");
-    if (next === "home" && window.history.state?.abk) window.history.back();
-  }, []);
+  const go = useCallback(
+    (next: View) => {
+      hideToast();
+      setScreen((s) =>
+        s.view === next ? s : { view: next, nav: next === "home" ? "back" : "forward" },
+      );
+      window.scrollTo(0, 0);
+      // Tipka Nazaj na telefonu vrne na prvi zaslon in ne zapre aplikacije.
+      if (next !== "home" && !window.history.state?.abk)
+        window.history.pushState({ abk: true }, "");
+      if (next === "home" && window.history.state?.abk) window.history.back();
+    },
+    [hideToast],
+  );
 
   const setInvite = useCallback(
     (invite: Invite, patch: { on?: boolean; denied?: boolean } = {}) => {
@@ -265,7 +281,7 @@ export function WebApp({
       stop();
       setPlaying(null);
       setSheet(null);
-      setView("home");
+      setScreen((s) => (s.view === "home" ? s : { view: "home", nav: "back" }));
       void exitFullscreen(document);
     };
     window.addEventListener("popstate", onPop);
@@ -370,7 +386,6 @@ export function WebApp({
 
   /** Vprašanje telefona pride šele po tapu na naš gumb: zavrnitve stran ne more več ponoviti. */
   const enablePush = async () => {
-    setSheet(null);
     const needs = pushNeeds();
     if (needs === "iphone") {
       // Poln prenos strani, da ikona dobi osebni začetni naslov iz manifesta.
@@ -429,7 +444,6 @@ export function WebApp({
   };
 
   const disablePush = async () => {
-    setSheet(null);
     const sub = await currentSubscription().catch(() => null);
     if (sub) {
       await act({ action: "unsubscribe", endpoint: sub.endpoint }).catch(() => {});
@@ -503,7 +517,7 @@ export function WebApp({
         waitsToday={state.children.some((c) => c.today?.status === "waiting")}
         busy={busy}
         onEnable={enablePush}
-        onTime={() => setSheet("time")}
+        onTime={() => openSheet("time")}
         onLater={later}
       />
     );
@@ -525,7 +539,7 @@ export function WebApp({
     body = <UnsupportedView link={personalLink(state)} say={say} onBack={() => go("home")} />;
   } else if (view === "settings") {
     const row = (name: SheetName, label: string, value = "") => (
-      <button type="button" onClick={() => setSheet(name)}>
+      <button type="button" onClick={() => openSheet(name)}>
         <b>{label}</b>
         <span>{value}</span>
       </button>
@@ -590,7 +604,7 @@ export function WebApp({
         onOpen={(story) => open(child, story)}
         onShare={() => void shareApp(say)}
         onSettings={() => go("settings")}
-        onWorld={() => setSheet("world")}
+        onWorld={() => openSheet("world")}
         onEnable={enablePush}
         onResume={async () => {
           try {
@@ -613,21 +627,23 @@ export function WebApp({
 
   return (
     <>
-      {body}
+      <div key={view} className="w-view" data-nav={nav}>
+        {body}
+      </div>
       <audio ref={audio} preload="auto" onPlay={onPlay} />
       {state && child && sheet ? (
         <Sheets
-          name={sheet}
+          key={sheet.id}
+          name={sheet.name}
           state={state}
           child={child}
           pushOn={Boolean(device?.on)}
           act={act}
           say={say}
           link={personalLink(state)}
-          onClose={() => setSheet(null)}
+          onClose={() => setSheet((s) => (s?.id === sheet.id ? null : s))}
           onAdded={() => {
             setCur(state.children.length);
-            setSheet(null);
             go("home");
           }}
           onEnable={enablePush}
@@ -641,8 +657,8 @@ export function WebApp({
           }}
         />
       ) : null}
-      <div className="w-toast" role="status" data-shown={Boolean(toast)}>
-        {toast}
+      <div className="w-toast" role="status" data-shown={toast.shown}>
+        {toast.text}
       </div>
     </>
   );

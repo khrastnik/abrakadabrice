@@ -17,10 +17,12 @@ export type WorldWithStock = { world: World; published: number };
 /** Svetovi z zalogo; „eligible“ = v onboardingu in vsaj `minStock` objavljenih (PRD: 14). */
 export async function worldsWithStock(repo: Repo): Promise<WorldWithStock[]> {
   const worlds = (await repo.worlds.list()).filter((w) => w.status !== "archived");
-  const out: WorldWithStock[] = [];
-  for (const world of worlds)
-    out.push({ world, published: (await publishedSeries(repo, world.id)).length });
-  return out;
+  return Promise.all(
+    worlds.map(async (world) => ({
+      world,
+      published: (await publishedSeries(repo, world.id)).length,
+    })),
+  );
 }
 
 export async function eligibleWorlds(repo: Repo, minStock: number): Promise<World[]> {

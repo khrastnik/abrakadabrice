@@ -432,3 +432,22 @@ describe("večerno obvestilo", () => {
       expect(isPushEndpoint(bad), bad).toBe(false);
   });
 });
+
+it("ena zahteva vsako epizodo in svet prebere samo enkrat", async () => {
+  const parent = await S.beginWeb(deps);
+  const reads: string[] = [];
+  const list = repo.episodes.list;
+  const spied: Repo = {
+    ...repo,
+    episodes: {
+      ...repo.episodes,
+      list: (f) => {
+        reads.push(JSON.stringify(f));
+        return list(f);
+      },
+    },
+  };
+  const once = await S.getWebState({ ...deps, repo: S.readOnce(spied) }, parent, "k");
+  expect(new Set(reads).size).toBe(reads.length);
+  expect(once).toEqual(await state(parent));
+});

@@ -5,7 +5,7 @@ import "@fontsource/nunito/400.css";
 import "../parents.css";
 import "./web.css";
 import { getEnv } from "@/config/env";
-import { getStart, getWebParent, getWebState } from "@/modules/web/service";
+import { getStart, getWebParent, getWebState, readOnce } from "@/modules/web/service";
 import type { WebStart, WebState } from "@/modules/web/types";
 import { getSystemCtx } from "@/server/system";
 import { getWebParentId, webKey } from "@/server/web-session";
@@ -41,7 +41,10 @@ type Initial = { state: WebState | null; start: WebStart; time: string; pushKey:
 
 async function load(world: string | null): Promise<Initial | null> {
   try {
-    const { deps, repo, push } = await getSystemCtx();
+    const ctx = await getSystemCtx();
+    const repo = readOnce(ctx.repo);
+    const deps = { ...ctx.deps, repo };
+    const { push } = ctx;
     const parent = await getWebParent(deps, await getWebParentId());
     const [state, start, settings, pushKey] = await Promise.all([
       parent ? getWebState(deps, parent, webKey(parent.id)) : null,

@@ -112,6 +112,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **QR koda za aplikacijo (28. 12.):** `/landing` ima brez prave številke na računalniku in tablici QR kodo do `/app`. Test jo prebere z bralnikom QR.
 
+**Hitrost in animacije (29. 12., DECISIONS #60):** prehodi med zasloni, listi in zatemnitvijo na `/app`, drsnik brez skakanja, manj zaporednih branj baze (odprtje aplikacije 14 → 4, zvok 14 → 5, prvi zaslon 12 → 3; šteto v testu z umetno zakasnitvijo, ne na produkciji). `/landing` v mirovanju na vrhu porabi približno 80 % manj procesorja (Pixel 7 v emulaciji, 6× upočasnjen). Novi: `tests/e2e/web-smooth.spec.ts`. Nepreizkušeno na pravem telefonu.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |
