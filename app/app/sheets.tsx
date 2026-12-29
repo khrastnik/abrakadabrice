@@ -137,11 +137,13 @@ export function Sheets({
           art={<Figure slug={w.slug} />}
           disabled={busy}
           onClick={() =>
-            save({ action: "world", childId: child.id, worldId: w.id }, () =>
-              started
-                ? `Jutri začneva v svetu »${w.name}«.`
-                : `Današnja pravljica je iz sveta »${w.name}«.`,
-            )
+            save({ action: "world", childId: child.id, worldId: w.id }, (s) => {
+              if (started) return `Jutri začneva v svetu »${w.name}«.`;
+              const today = s.children.find((c) => c.id === child.id)?.today;
+              return today?.worldSlug === w.slug
+                ? `Današnja pravljica je iz sveta »${w.name}«.`
+                : `Izbran je »${w.name}«. Tam nove pravljice še ni, zato je današnja iz sveta »${today?.worldName}«.`;
+            })
           }
         />
       )),

@@ -153,13 +153,53 @@ describe("ena pravljica na dan", () => {
     expect((await state(p)).children[0].today!.title).toBe("Šepetajoči gozd 2");
   });
 
-  it("po zadnji epizodi pride ponovitev z oznako", async () => {
-    const p = await S.beginWeb(deps);
-    for (const day of [8, 9, 10]) {
+  it("ko izbrani svet nima nove, pride nova iz drugega; izbira sveta ostane", async () => {
+    const dol = (await repo.worlds.list()).find((w) => w.slug === "zmajev-dol")!;
+    const p = await S.beginWeb(deps, dol.id);
+    for (const day of [8, 9]) {
       at(day, "11:00");
       await play(p);
     }
+    at(10, "11:00");
+    const c = (await state(p)).children[0];
+    expect(c.today).toMatchObject({ title: "Šepetajoči gozd 1", worldName: "Šepetajoči gozd" });
+    expect(c.worldName).toBe("Zmajev dol");
+    expect(await play(p)).toBe("Šepetajoči gozd 1");
+    // Nova v izbranem svetu ima spet prednost, sicer se drugi svet nadaljuje po vrsti.
     at(11, "11:00");
+    expect((await state(p)).children[0].today!.title).toBe("Šepetajoči gozd 2");
+    const ep = await repo.episodes.create({
+      worldId: dol.id,
+      kind: "regular",
+      title: "Zmajev dol 3",
+      teaser: "Napoved.",
+      createdBy: "test",
+    });
+    await repo.episodes.update(ep.id, { status: "published", number: 3, audioPath: "3.mp3" });
+    expect((await state(p)).children[0].today!.title).toBe("Zmajev dol 3");
+  });
+
+  it("med več svetovi z novo pravljico pride zadnja objavljena", async () => {
+    const vlakec = await publish("zvezdni-vlakec", 1);
+    const dol = (await repo.worlds.list()).find((w) => w.slug === "zmajev-dol")!;
+    const [ep] = await repo.episodes.list({ worldId: vlakec.id, status: "published" });
+    await repo.episodes.update(ep.id, { publishedAt: "2026-12-07T10:00:00.000Z" });
+    const p = await S.beginWeb(deps, dol.id);
+    for (const day of [8, 9]) {
+      at(day, "11:00");
+      await play(p);
+    }
+    at(10, "11:00");
+    expect((await state(p)).children[0].today!.title).toBe("Zvezdni vlakec 1");
+  });
+
+  it("ko so slišane vse, pride ponovitev z oznako", async () => {
+    const p = await S.beginWeb(deps);
+    for (const day of [8, 9, 10, 11, 12]) {
+      at(day, "11:00");
+      await play(p);
+    }
+    at(13, "11:00");
     expect(await play(p)).toBe("Šepetajoči gozd 1 (ponovitev)");
     expect((await state(p)).children[0].today!.title).toBe("Šepetajoči gozd 1 (ponovitev)");
   });
@@ -356,11 +396,11 @@ describe("večerno obvestilo", () => {
 
   it("ponovitve ne napove kot nove pravljice", async () => {
     const p = await subscribed();
-    for (const day of [9, 10]) {
+    for (const day of [9, 10, 11, 12]) {
       at(day, "11:00");
       await play(p);
     }
-    at(11, "19:30");
+    at(13, "19:30");
     await notifyWeb(deps);
     expect(push.sent[0].payload.body).toBe("Pravljica te že čaka: »Šepetajoči gozd 1«");
   });
