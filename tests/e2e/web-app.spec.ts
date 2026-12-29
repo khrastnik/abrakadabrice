@@ -88,20 +88,21 @@ test("deljenje pošlje prijatelju splošno povezavo brez podatkov družine", asy
   await page.getByLabel("Ime ali vzdevek").fill("Zala");
   await page.getByRole("button", { name: "Shrani" }).click();
   await expect(toast(page)).toContainText("Lahko noč, Zala!");
-  await page.getByRole("button", { name: /^Povej prijatelju/ }).click();
+  await page.getByRole("button", { name: /^Povej naprej/ }).click();
   await page.getByRole("button", { name: "Nazaj" }).click();
-  await page.getByRole("button", { name: "Povej prijatelju" }).click();
+  await page.getByRole("button", { name: "Povej naprej" }).click();
 
   const shared = () => page.evaluate(() => (window as unknown as { shared: ShareData[] }).shared);
   await expect.poll(async () => (await shared()).length).toBe(2);
   const [data, second] = await shared();
   expect(second).toEqual(data);
   expect(data.url).toBe(new URL("/app", page.url()).href);
+  expect(data.text).toMatch(/^Priporočam Abrakadabrico/);
   expect(JSON.stringify(data)).not.toMatch(/Zala|\bAI\b/);
 
   // Zaprt meni za deljenje ni napaka in ničesar ne kopira
   await page.evaluate(() => ((window as unknown as { refuse: string }).refuse = "AbortError"));
-  await page.getByRole("button", { name: "Povej prijatelju" }).click();
+  await page.getByRole("button", { name: "Povej naprej" }).click();
   await expect.poll(async () => (await shared()).length).toBe(3);
   await expect(page.getByText("Povezava je kopirana")).toHaveCount(0);
 
@@ -125,7 +126,7 @@ test("brez menija za deljenje se povezava kopira", async ({ page, context }) => 
   await stubPush(page, "granted");
   await firstStory(page);
   await page.getByRole("button", { name: "Ne zdaj" }).click();
-  await page.getByRole("button", { name: "Povej prijatelju" }).click();
+  await page.getByRole("button", { name: "Povej naprej" }).click();
   await expect(toast(page)).toContainText("Povezava je kopirana");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     new URL("/app", page.url()).href,

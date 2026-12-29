@@ -8,7 +8,7 @@ export const webConsentText = (time: string) =>
 
 /** Sporočilo prijatelju ob deljenju; povezavo doda telefon. */
 export const SHARE_TEXT =
-  "Vsak večer nova pravljica za lahko noč. Pet minut, posneto z živim glasom. Prvo lahko poslušata takoj:";
+  "Priporočam Abrakadabrico: vsak večer nova pravljica za lahko noč, pet minut, posneta z živim glasom. Prvo lahko poslušata takoj:";
 
 export const hello = (name: string | null) => `Lahko noč, ${name ?? "malček"}!`;
 

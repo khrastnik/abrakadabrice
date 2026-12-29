@@ -570,7 +570,7 @@ export function WebApp({
           <h2>Drugo</h2>
           <div className="w-rows">
             <button type="button" onClick={() => void shareApp(say)}>
-              <b>Povej prijatelju</b>
+              <b>Povej naprej</b>
               <span>Pošlji povezavo</span>
             </button>
             {row("feedback", "Kako nam gre?")}
@@ -750,7 +750,7 @@ function HomeView({
         <header className="w-top">
           <Crescent />
           <span className="display">Abrakadabrica</span>
-          <button type="button" className="w-icon" aria-label="Povej prijatelju" onClick={onShare}>
+          <button type="button" className="w-icon" aria-label="Povej naprej" onClick={onShare}>
             <LineIcon name="send" />
           </button>
           <button type="button" className="w-icon" aria-label="Nastavitve" onClick={onSettings}>
