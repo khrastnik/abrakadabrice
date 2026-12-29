@@ -16,6 +16,7 @@ import {
   pushArrival,
   pushNeeds,
   readInvite,
+  shareApp,
   shouldInvite,
   subscribeDevice,
   subscriptionBody,
@@ -568,6 +569,10 @@ export function WebApp({
           </div>
           <h2>Drugo</h2>
           <div className="w-rows">
+            <button type="button" onClick={() => void shareApp(say)}>
+              <b>Povej naprej</b>
+              <span>Pošlji povezavo</span>
+            </button>
             {row("feedback", "Kako nam gre?")}
             {row("help", "Pomoč in kontakt")}
             {row("remove", "Izbriši podatke")}
@@ -583,6 +588,7 @@ export function WebApp({
         kids={kids}
         device={device}
         onOpen={(story) => open(child, story)}
+        onShare={() => void shareApp(say)}
         onSettings={() => go("settings")}
         onWorld={() => setSheet("world")}
         onEnable={enablePush}
@@ -714,6 +720,7 @@ function HomeView({
   kids,
   device,
   onOpen,
+  onShare,
   onSettings,
   onWorld,
   onEnable,
@@ -724,6 +731,7 @@ function HomeView({
   kids: React.ReactNode;
   device: { on: boolean; invite: Invite } | null;
   onOpen: (story: WebStory) => void;
+  onShare: () => void;
   onSettings: () => void;
   onWorld: () => void;
   onEnable: () => void;
@@ -742,6 +750,9 @@ function HomeView({
         <header className="w-top">
           <Crescent />
           <span className="display">Abrakadabrica</span>
+          <button type="button" className="w-icon" aria-label="Povej naprej" onClick={onShare}>
+            <LineIcon name="send" />
+          </button>
           <button type="button" className="w-icon" aria-label="Nastavitve" onClick={onSettings}>
             <LineIcon name="settings" />
           </button>

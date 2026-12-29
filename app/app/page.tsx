@@ -4,6 +4,7 @@ import "@fontsource/baloo-2/800.css";
 import "@fontsource/nunito/400.css";
 import "../parents.css";
 import "./web.css";
+import { getEnv } from "@/config/env";
 import { getStart, getWebParent, getWebState } from "@/modules/web/service";
 import type { WebStart, WebState } from "@/modules/web/types";
 import { getSystemCtx } from "@/server/system";
@@ -16,9 +17,20 @@ export const viewport: Viewport = { themeColor: "#1f1a55", viewportFit: "cover" 
 
 export async function generateMetadata(): Promise<Metadata> {
   const id = await getWebParentId().catch(() => null);
+  const { siteUrl } = getEnv();
+  const description = "Pet minut, posneto z živim glasom. Prvo poslušaj takoj, brez prijave.";
   return {
     title: "Poslušaj v brskalniku · Abrakadabrica",
     description: "Vsak večer nova pravljica za lahko noč. Pet minut, posneto z živim glasom.",
+    metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+    // Predogled povezave, ki jo starš pošlje prijatelju
+    openGraph: {
+      title: "Abrakadabrica · Vsak večer nova pravljica za lahko noč",
+      description,
+      locale: "sl_SI",
+      type: "website",
+      images: ["/whatsapp-profile.png"],
+    },
     manifest: `/app/manifest${id ? `?k=${encodeURIComponent(webKey(id))}` : ""}`,
     appleWebApp: { capable: true, title: "Abrakadabrica", statusBarStyle: "default" },
     icons: { apple: "/icons/app-180.png" },
