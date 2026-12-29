@@ -61,6 +61,14 @@ test("Android: preklicano okno se ne ponovi, naslednji tap pokaže korake", asyn
   await expect(heading(page, "Nastavitve")).toBeVisible();
 });
 
+test("manifest je v glavi strani, sicer Chrome namestitve ne ponudi", async ({ page }) => {
+  // Napaka se je pokazala šele pri drugem prenosu strani.
+  for (let i = 0; i < 3; i++) {
+    const html = await (await page.request.get("/app")).text();
+    expect(html.split("</head>")[0]).toContain('rel="manifest"');
+  }
+});
+
 test("v nameščeni aplikaciji vrstice ni", async ({ page }) => {
   await stubPush(page, "granted");
   await page.addInitScript(() =>
