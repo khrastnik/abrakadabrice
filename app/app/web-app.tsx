@@ -12,6 +12,7 @@ import {
   dropOldRegistrations,
   isIos,
   isStandalone,
+  promptInstall,
   PushSetupError,
   pushArrival,
   pushNeeds,
@@ -23,10 +24,26 @@ import {
   writeInvite,
   type Invite,
 } from "./device";
-import { AskView, BlockedView, FailedView, IphoneView, UnsupportedView } from "./notify-views";
+import {
+  AskView,
+  BlockedView,
+  FailedView,
+  InstallView,
+  IphoneView,
+  UnsupportedView,
+} from "./notify-views";
 import { Sheets, type SheetName } from "./sheets";
 
-type View = "home" | "settings" | "play" | "ask" | "iphone" | "blocked" | "failed" | "unsupported";
+type View =
+  | "home"
+  | "settings"
+  | "play"
+  | "ask"
+  | "iphone"
+  | "install"
+  | "blocked"
+  | "failed"
+  | "unsupported";
 type Playing = {
   story: WebStory;
   childId: string | null;
@@ -86,14 +103,14 @@ export function WebApp({
   defaultTime,
   pushKey,
   openChild,
-  openIphone,
+  openStep,
 }: {
   initial: WebState | null;
   start: WebStart;
   defaultTime: string;
   pushKey: string;
   openChild: string | null;
-  openIphone: boolean;
+  openStep: "icon" | "install" | null;
 }) {
   const [state, setState] = useState(initial);
   /** nav: smer prehoda; prvi izris strani ga nima, da se vsebina pokaže takoj. */
@@ -181,7 +198,9 @@ export function WebApp({
     (next: View) => {
       hideToast();
       setScreen((s) =>
-        s.view === next ? s : { view: next, nav: next === "home" ? "back" : "forward" },
+        s.view === next
+          ? s
+          : { view: next, nav: next === "home" || s.view === "install" ? "back" : "forward" },
       );
       window.scrollTo(0, 0);
       // Tipka Nazaj na telefonu vrne na prvi zaslon in ne zapre aplikacije.
@@ -191,6 +210,23 @@ export function WebApp({
     },
     [hideToast],
   );
+
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    const onInstalled = () => {
+      setInstalled(true);
+      say("Abrakadabrica je nameščena. Odpri jo z ikone na začetnem zaslonu.");
+    };
+    window.addEventListener("appinstalled", onInstalled);
+    return () => window.removeEventListener("appinstalled", onInstalled);
+  }, [say]);
+
+  const install = async () => {
+    if (await promptInstall()) return;
+    // Profil je nastal šele na tej strani: ikona na iPhonu dobi osebni naslov po polnem prenosu.
+    if (isIos() && !initial) window.location.assign("/app?step=install");
+    else go("install");
+  };
 
   const setInvite = useCallback(
     (invite: Invite, patch: { on?: boolean; denied?: boolean } = {}) => {
@@ -262,10 +298,11 @@ export function WebApp({
 
       const target = initial.children.findIndex((c) => c.id === openChild);
       const story = initial.children[target]?.today;
-      if (openChild || openIphone) window.history.replaceState(null, "", "/app");
+      if (openChild || openStep) window.history.replaceState(null, "", "/app");
       if (target >= 0) setCur(target);
       if (story && story.status !== "done") open(initial.children[target], story, false);
-      else if (openIphone && needs === "iphone") go("iphone");
+      else if (openStep === "icon" && needs === "iphone") go("iphone");
+      else if (openStep === "install" && !isStandalone()) go("install");
       else if (isIos() && isStandalone() && needs === "ask" && shouldInvite(invite, initial.heard))
         go("ask");
     })();
@@ -523,6 +560,8 @@ export function WebApp({
     );
   } else if (view === "iphone") {
     body = <IphoneView onBack={() => go("home")} onLater={later} />;
+  } else if (view === "install") {
+    body = <InstallView link={personalLink(state)} say={say} onBack={() => go("settings")} />;
   } else if (view === "blocked") {
     body = (
       <BlockedView
@@ -583,6 +622,12 @@ export function WebApp({
           </div>
           <h2>Drugo</h2>
           <div className="w-rows">
+            {installed || isStandalone() ? null : (
+              <button type="button" onClick={() => void install()}>
+                <b>Namesti aplikacijo</b>
+                <span>Na začetni zaslon</span>
+              </button>
+            )}
             <button type="button" onClick={() => void shareApp(say)}>
               <b>Povej naprej</b>
               <span>Pošlji povezavo</span>

@@ -446,9 +446,11 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 | Blokirano ali nepodprt brskalnik | navodila; pravljica deluje naprej |
 | Vsak večer ob izbrani uri | eno na družino: »Lahko noč, {ime}! 🌙« in naslov; odpre pravljico otroka. Ne pride, če je današnja že začeta, med premorom ali po 21:45. Ob napaki ponovitev po 5, 15 in 30 minutah |
 
-**Nastavitve:** ime, svet, dodaj otroka, obvestila, ura, premor, povej naprej, sporočilo nam, pomoč z osebno povezavo za drugo napravo, izbris vseh podatkov.
+**Nastavitve:** ime, svet, dodaj otroka, obvestila, ura, premor, namestitev aplikacije, povej naprej, sporočilo nam, pomoč z osebno povezavo za drugo napravo, izbris vseh podatkov.
 
 **Povej naprej:** gumb v glavi prvega zaslona in v nastavitvah odpre meni za deljenje na telefonu z besedilom in splošnim naslovom `/app`. Ta ne vsebuje imena otroka, osebne povezave ali oznake starša; prijatelj začne svoj profil. Brskalnik brez menija za deljenje povezavo kopira.
+
+**Namesti aplikacijo:** vrstica v nastavitvah na Androidu in računalniku odpre okno brskalnika za namestitev. Kjer tega okna ni (iPhone, Firefox) ali ga je starš zaprl, pokaže korake do ikone na začetnem zaslonu; v brskalniku druge aplikacije napoti v Safari oziroma Chrome. V nameščeni aplikaciji vrstice ni.
 
 **Zanesljivost:** po vklopu pride potrditveno obvestilo in aplikacija pove, če ga v 20 sekundah ni bilo. V nastavitvah (Obvestila) je »Pošlji poskusno obvestilo«. Ob vsakem obisku aplikacija preveri dovoljenje in naročnino; izgubljeno obnovi sama, sicer pokaže »Obvestila na tej napravi ne delujejo več«. Prehodna napaka se ponovi takoj, nato čez 5, 15 in 30 minut. Ponovitev ni napovedana kot nova pravljica. Brskalnik v drugi aplikaciji (Instagram, Facebook) dobi napotek za Safari oziroma Chrome.
 

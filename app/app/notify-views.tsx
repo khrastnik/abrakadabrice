@@ -75,6 +75,85 @@ export function AskView({
   );
 }
 
+const IosIconSteps = () => (
+  <>
+    <li>
+      <span>
+        Tapni <b>Deli</b> v vrstici brskalnika
+      </span>
+      <LineIcon name="share" />
+    </li>
+    <li>
+      <span>
+        Izberi <b>Dodaj na začetni zaslon</b> in potrdi
+      </span>
+      <LineIcon name="add" />
+    </li>
+  </>
+);
+
+/** Namestitev iz nastavitev, kjer brskalnik svojega okna ne ponudi. */
+export function InstallView({
+  link,
+  say,
+  onBack,
+}: {
+  link: string;
+  say: (t: string) => void;
+  onBack: () => void;
+}) {
+  const browser = isIos() ? "Safariju" : "Chromu";
+  return (
+    <div className="w-plain">
+      <Back onBack={onBack} />
+      <h1>Namesti aplikacijo</h1>
+      {isInApp() ? (
+        <>
+          <p className="w-lead">
+            Stran je odprta znotraj druge aplikacije. Kopiraj svojo povezavo, jo odpri v {browser}{" "}
+            in tam v nastavitvah izberi Namesti aplikacijo.
+          </p>
+          <CopyLink link={link} say={say} />
+        </>
+      ) : (
+        <>
+          <p className="w-lead">
+            Abrakadabrica dobi svojo ikono na začetnem zaslonu in se odpre brez vrstic brskalnika.
+          </p>
+          <ol className="w-steps">
+            {isIos() ? (
+              <IosIconSteps />
+            ) : (
+              <>
+                <li>
+                  <span>Odpri meni brskalnika</span>
+                </li>
+                <li>
+                  <span>
+                    Izberi <b>Namesti aplikacijo</b> ali <b>Dodaj na začetni zaslon</b> in potrdi
+                  </span>
+                  <LineIcon name="add" />
+                </li>
+              </>
+            )}
+            <li>
+              <span>
+                Odpri <b>Abrakadabrico</b> z nove ikone
+              </span>
+              <Crescent size={26} />
+            </li>
+          </ol>
+          <p className="w-fine">
+            Če te možnosti ne najdeš, je aplikacija morda že nameščena ali pa je brskalnik ne
+            podpira. Takrat odpri svojo povezavo v {browser}.
+          </p>
+          <CopyLink link={link} say={say} />
+        </>
+      )}
+    </div>
+  );
+}
+
 /** iPhone pošilja spletna obvestila samo aplikaciji z začetnega zaslona (iOS 16.4 ali novejši). */
 export function IphoneView({ onBack, onLater }: { onBack: () => void; onLater: () => void }) {
   return (
@@ -85,18 +164,7 @@ export function IphoneView({ onBack, onLater }: { onBack: () => void; onLater: (
         iPhone pošilja obvestila samo stranem z začetnega zaslona. Dodaš jo enkrat, brez App Stora.
       </p>
       <ol className="w-steps">
-        <li>
-          <span>
-            Tapni <b>Deli</b> v vrstici brskalnika
-          </span>
-          <LineIcon name="share" />
-        </li>
-        <li>
-          <span>
-            Izberi <b>Dodaj na začetni zaslon</b> in potrdi
-          </span>
-          <LineIcon name="add" />
-        </li>
+        <IosIconSteps />
         <li>
           <span>
             Odpri <b>Abrakadabrico</b> z nove ikone in vklopi obvestila
