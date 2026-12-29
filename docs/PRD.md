@@ -434,6 +434,8 @@ Ena temna mobilna stran `/p/{žeton}`, ki se odpre iz WhatsAppa in v enem dotiku
 
 **Ena pravljica na dan:** današnja čaka na prvem zaslonu ves dan. Za današnjo velja in premakne napredek šele, ko jo starš začne predvajati, zato zamujen večer ničesar ne preskoči. Drug svet velja takoj, če današnja še čaka, sicer od jutri. Ko v izbranem svetu ni več nove, pride nova iz drugega sveta (zadnja objavljena), izbira sveta pa ostane; ponovitev pride šele, ko je otrok slišal vse. »Poslušaj spet« kaže zadnjih 6. Do trije otroci, vsak s svojim svetom; ura in premor veljata za družino. Premor utiša samo obvestila.
 
+**Nadaljevanje:** ko starš zapre pravljico in se vrne, se ta nadaljuje takoj in na točnem mestu, brez ponovnega nalaganja. Današnja pravljica se naloži že na prvem zaslonu (razen ob varčevanju s podatki). Predvajanje z zaklenjenega zaslona ali slušalk po izhodu pravljico spet odpre.
+
 **Obvestila (glavni opomnik):**
 
 | Trenutek | Kaj vidi starš |

@@ -1,38 +1,5 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
-
-/** Minuta tišine (8 kHz, 8 bit), da se predvajanje med testom ne konča. */
-function silence(seconds: number) {
-  const n = seconds * 8000;
-  const b = Buffer.alloc(44 + n, 128);
-  b.write("RIFF", 0);
-  b.writeUInt32LE(36 + n, 4);
-  b.write("WAVEfmt ", 8);
-  b.writeUInt32LE(16, 16);
-  b.writeUInt16LE(1, 20);
-  b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(8000, 24);
-  b.writeUInt32LE(8000, 28);
-  b.writeUInt16LE(1, 32);
-  b.writeUInt16LE(8, 34);
-  b.write("data", 36);
-  b.writeUInt32LE(n, 40);
-  return b;
-}
-
-/** Zvok po delih kot na strežniku; brez tega brskalnik po posnetku ne more skočiti. */
-function fulfillAudio(route: Route) {
-  const all = silence(60);
-  const from = Number(/bytes=(\d+)/.exec(route.request().headers().range ?? "")?.[1] ?? 0);
-  return route.fulfill({
-    status: 206,
-    contentType: "audio/wav",
-    headers: {
-      "accept-ranges": "bytes",
-      "content-range": `bytes ${from}-${all.length - 1}/${all.length}`,
-    },
-    body: all.subarray(from),
-  });
-}
+import { expect, test, type Page } from "@playwright/test";
+import { fulfillAudio } from "./web-app-helpers";
 
 async function playerPath(page: Page, phone: string) {
   await page.goto("/chat");
@@ -75,7 +42,7 @@ test("po napaki »Poskusi znova« z enim dotikom nadaljuje predvajanje", async (
 
 test("zaslon se po dotiku spet zatemni in po koncu ostane temen", async ({ page }) => {
   const path = await playerPath(page, "040 555 302");
-  await page.route("**/audio*", fulfillAudio);
+  await page.route("**/audio*", (r) => fulfillAudio(r));
   await page.clock.install();
   await page.goto(path);
   await play(page).click();

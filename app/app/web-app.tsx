@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { hello, startLead } from "@/modules/web/copy";
 import type { PushReport, WebChild, WebStart, WebState, WebStory } from "@/modules/web/types";
 import { canFullscreen, enterFullscreen, exitFullscreen } from "../p/[token]/fullscreen";
-import { fmt, Player, savedPosition } from "../p/[token]/player";
+import { fmt, Player, savedPosition, savePosition } from "../p/[token]/player";
 import { Crescent, Figure, hills, LineIcon, PlayIcon, Scene } from "./art";
 import {
   currentSubscription,
@@ -59,6 +59,9 @@ async function post(body: Record<string, unknown>) {
 const positionKey = (childId: string | null, episodeId: string) =>
   `abk-web-${childId ?? "prvi"}-${episodeId}`;
 
+/** Podpisan naslov zvoka velja 60 minut; po tem se zvok naloži znova. */
+const AUDIO_FRESH_MS = 50 * 60_000;
+
 export const childName = (c: WebChild, i: number) => c.name ?? `Otrok ${i + 1}`;
 
 export const shortDate = (date: string) => {
@@ -106,6 +109,45 @@ export function WebApp({
   );
   const toastTimer = useRef(0);
   const child = state?.children[Math.min(cur, state.children.length - 1)] ?? null;
+
+  /**
+   * En zvočni element za vso aplikacijo. Ko starš zapre pravljico, ostane naložen in na mestu,
+   * zato se ob nadaljevanju nič ne prenaša in ne išče znova.
+   */
+  const audio = useRef<HTMLAudioElement>(null);
+  const cued = useRef<{ key: string; at: number } | null>(null);
+  const last = useRef<Playing | null>(null);
+
+  const cue = useCallback((childId: string | null, episodeId: string) => {
+    const a = audio.current!;
+    const key = positionKey(childId, episodeId);
+    if (cued.current?.key === key && !a.error && Date.now() - cued.current.at < AUDIO_FRESH_MS) {
+      if (a.ended) a.currentTime = 0;
+      return;
+    }
+    a.src = `/api/web/audio/${episodeId}${childId ? `?child=${childId}` : ""}`;
+    cued.current = { key, at: Date.now() };
+  }, []);
+
+  const stop = useCallback(() => {
+    const a = audio.current;
+    if (!a || !cued.current) return;
+    a.pause();
+    savePosition(cued.current.key, a);
+  }, []);
+
+  // Današnja pravljica se naloži že na prvem zaslonu, na mestu, kjer je starš ostal.
+  const today = view === "home" && device ? child?.today : null;
+  const todayId = today && today.status !== "done" ? today.episodeId : null;
+  const childId = child?.id ?? null;
+  useEffect(() => {
+    if (!todayId || cued.current) return;
+    const net = (navigator as { connection?: { saveData?: boolean } }).connection;
+    if (net?.saveData) return;
+    cue(childId, todayId);
+    const from = savedPosition(positionKey(childId, todayId));
+    if (from) audio.current!.currentTime = from;
+  }, [todayId, childId, cue]);
 
   const say = useCallback((text: string) => {
     window.clearTimeout(toastTimer.current);
@@ -220,6 +262,7 @@ export function WebApp({
   useEffect(() => {
     const onPop = () => {
       if (window.history.state?.abk) return;
+      stop();
       setPlaying(null);
       setSheet(null);
       setView("home");
@@ -227,7 +270,7 @@ export function WebApp({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [stop]);
 
   // Aplikacija z ikone ostane odprta čez noč: ob vrnitvi pokaže pravljico novega dne
   const idle = Boolean(state) && view !== "play";
@@ -251,6 +294,8 @@ export function WebApp({
       key: positionKey(c?.id ?? null, story.episodeId),
       name: c?.name ?? null,
     };
+    cue(next.childId, story.episodeId);
+    last.current = next;
     if (!autoPlay) {
       setPlaying(next);
       go("play");
@@ -283,6 +328,15 @@ export function WebApp({
         },
       );
       id = s.children[0].id;
+      // Profil je nastal med predvajanjem: mesto poslušanja odslej pripada otroku.
+      const own = { childId: id, key: positionKey(id, story.episodeId) };
+      const old = positionKey(null, story.episodeId);
+      if (cued.current?.key === old) {
+        cued.current.key = own.key;
+        savePosition(own.key, audio.current!);
+      }
+      if (last.current?.key === old) last.current = { ...last.current, ...own };
+      setPlaying((p) => (p?.key === old ? { ...p, ...own } : p));
     }
     const r = await post({ action: "play", childId: id, episodeId: story.episodeId });
     setState(r.state);
@@ -290,6 +344,7 @@ export function WebApp({
   };
 
   const close = (finished: boolean) => {
+    stop();
     void exitFullscreen(document);
     const episodeId = playing?.story.episodeId;
     setPlaying(null);
@@ -414,10 +469,10 @@ export function WebApp({
 
   let body: React.ReactNode;
   if (view === "play" && playing) {
-    const { story, childId } = playing;
+    const { story } = playing;
     body = (
       <Player
-        key={playing.key}
+        key={story.episodeId}
         token={null}
         storyId={null}
         title={story.title}
@@ -428,7 +483,7 @@ export function WebApp({
         name={playing.name ?? "malček"}
         recent={[]}
         web={{
-          audioSrc: `/api/web/audio/${story.episodeId}${childId ? `?child=${childId}` : ""}`,
+          audio,
           positionKey: playing.key,
           autoPlay: playing.autoPlay,
           art: <Figure slug={story.worldSlug} />,
@@ -549,9 +604,17 @@ export function WebApp({
     );
   }
 
+  /** Predvajanje z zaklenjenega zaslona ali slušalk po izhodu iz pravljice jo spet odpre. */
+  const onPlay = () => {
+    if (playing || !last.current || audio.current!.paused) return;
+    setPlaying({ ...last.current, autoPlay: false });
+    go("play");
+  };
+
   return (
     <>
       {body}
+      <audio ref={audio} preload="auto" onPlay={onPlay} />
       {state && child && sheet ? (
         <Sheets
           name={sheet}

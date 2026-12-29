@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 
 /** Brskalnik v testu nima prave potisne storitve, zato jo nadomesti naprava v strani. */
 export async function stubPush(page: Page, answer: "granted" | "denied") {
@@ -39,4 +39,38 @@ export async function firstStory(page: Page) {
   await expect(page.getByRole("heading", { name: /Lahko noč, malček/ })).toBeVisible();
   await page.getByRole("button", { name: "Všeč nama je" }).click();
   await page.getByRole("button", { name: "Naprej", exact: true }).click();
+}
+
+/** Tišina (8 kHz, 8 bit), da se predvajanje med testom ne konča. */
+export function silence(seconds: number) {
+  const n = seconds * 8000;
+  const b = Buffer.alloc(44 + n, 128);
+  b.write("RIFF", 0);
+  b.writeUInt32LE(36 + n, 4);
+  b.write("WAVEfmt ", 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24);
+  b.writeUInt32LE(8000, 28);
+  b.writeUInt16LE(1, 32);
+  b.writeUInt16LE(8, 34);
+  b.write("data", 36);
+  b.writeUInt32LE(n, 40);
+  return b;
+}
+
+/** Zvok po delih kot na strežniku; brez tega brskalnik po posnetku ne more skočiti. */
+export function fulfillAudio(route: Route, seconds = 60) {
+  const all = silence(seconds);
+  const from = Number(/bytes=(\d+)/.exec(route.request().headers().range ?? "")?.[1] ?? 0);
+  return route.fulfill({
+    status: 206,
+    contentType: "audio/wav",
+    headers: {
+      "accept-ranges": "bytes",
+      "content-range": `bytes ${from}-${all.length - 1}/${all.length}`,
+    },
+    body: all.subarray(from),
+  });
 }
