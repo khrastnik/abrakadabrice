@@ -1,4 +1,5 @@
 import { devices, expect, test } from "@playwright/test";
+import jsQR from "jsqr";
 
 const { viewport, userAgent, isMobile, hasTouch } = devices["Pixel 7"];
 const phone = { viewport, userAgent, isMobile, hasTouch };
@@ -7,11 +8,27 @@ const GREETING = "Živjo Abrakadabrica ✨";
 const text = (href: string | null) => new URL(href!).searchParams.get("text");
 
 test.describe("brez javne številke: začetek v brskalniku", () => {
-  test("računalnik: gumb do aplikacije, brez kode in povezav do WhatsAppa", async ({ page }) => {
+  test("računalnik: gumb in QR koda do aplikacije, brez povezav do WhatsAppa", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/landing");
     await expect(page.locator("body")).not.toContainText(/\bAI\b/);
-    await expect(page.getByRole("img", { name: /QR koda/ })).toHaveCount(0);
+    const qr = page.getByRole("img", { name: "QR koda za poslušanje na telefonu" });
+    await expect(qr).toBeInViewport({ ratio: 1 });
+    // Koda, prebrana kot s kamero telefona, odpre aplikacijo na istem naslovu.
+    const { data, size } = await qr.evaluate(async (svg) => {
+      const size = 400;
+      const img = new Image();
+      const xml = new XMLSerializer().serializeToString(svg);
+      img.src = `data:image/svg+xml,${encodeURIComponent(xml)}`;
+      await img.decode();
+      const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
+      const g = canvas.getContext("2d")!;
+      g.drawImage(img, 0, 0, size, size);
+      return { data: [...g.getImageData(0, 0, size, size).data], size };
+    });
+    expect(jsQR(new Uint8ClampedArray(data), size, size)?.data).toBe(
+      new URL("/app", page.url()).href,
+    );
     await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
     const cta = page.getByRole("link", { name: "Poslušaj v brskalniku" }).first();
     await expect(cta).toBeInViewport({ ratio: 1 });
@@ -24,6 +41,7 @@ test.describe("brez javne številke: začetek v brskalniku", () => {
     test.use(phone);
     test("svet odpre aplikacijo s pravljico iz tega sveta", async ({ page }) => {
       await page.goto("/landing");
+      await expect(page.getByRole("img", { name: /QR koda/ })).toHaveCount(0);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);

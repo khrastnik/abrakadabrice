@@ -107,6 +107,8 @@ Pred integracijo z Meto je celoten tok preizkusljiv brez WhatsAppa:
 
 **Popravki po UX pregledu staršev (28. 12., DECISIONS #51–54):** pogovor v WhatsAppu (privolitev, odjava, potek čakanja, ure, odzivi, dva otroka, nadaljevanje po premoru in STOP, odgovori po izpadu pošiljanja), spletna stran vodi v brskalnik do prave številke, prazni svetovi imajo »Kmalu«, potekla povezava odpre pravi WhatsApp, predvajalnik po napaki nadaljuje z enim dotikom in se spet zatemni. Testi: 220 unit, 42 e2e. Novi: `tests/unit/parent-flows.test.ts`, `tests/e2e/player.spec.ts`. Nepreizkušeno s pravo Meto in na pravem telefonu; `setUnsent` v Supabase načinu še ni tekel.
 
+**QR koda za aplikacijo (28. 12.):** `/landing` ima brez prave številke na računalniku in tablici QR kodo do `/app`. Test jo prebere z bralnikom QR.
+
 ## Meritev stroška AI (produkcija, 30. 11.)
 
 | Osnutek | Pisec effort | Besede | Ocene checkerja | Strošek | Čas |
