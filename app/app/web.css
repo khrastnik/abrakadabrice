@@ -293,6 +293,65 @@ html:has(.webapp) body {
   color: var(--soft);
   margin-bottom: 18px;
 }
+/* izbira sveta na prvem zaslonu */
+.w-worlds {
+  margin-top: 26px;
+}
+.webapp .w-worlds h2 {
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+.w-worlds > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.w-worlds button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 16px 4px 8px;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  border-radius: 26px;
+  background: none;
+  font-weight: 700;
+  font-size: 16px;
+  transition: background-color 0.15s;
+}
+.w-worlds svg {
+  width: 40px;
+  flex: none;
+}
+.webapp .w-worlds button[aria-pressed="true"] {
+  background: var(--sky);
+  border-color: var(--moon);
+}
+.webapp .w-next {
+  margin-top: 12px;
+  color: var(--soft);
+  text-wrap: balance;
+}
+.webapp .w-next[aria-busy="true"] {
+  opacity: 0.5;
+}
+.w-next:empty {
+  display: none;
+}
+.webapp .w-only {
+  margin-top: 16px;
+  color: var(--soft);
+}
+.w-swap {
+  animation: w-swap 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes w-swap {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
 .w-again {
   padding: 26px 24px calc(32px + env(safe-area-inset-bottom));
 }
@@ -656,7 +715,8 @@ textarea.w-field {
   .webapp .player-cover,
   .w-sheet,
   .w-sheet::backdrop,
-  .w-toast {
+  .w-toast,
+  .w-swap {
     animation: none !important;
     transition: none !important;
   }

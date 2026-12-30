@@ -1,3 +1,5 @@
+import type { WebChild } from "./types";
+
 /** Besedila spletne aplikacije, ki jih potrebuje tudi strežnik. Brez omembe AI. */
 export const WEB_CONSENT_VERSION = "web-v1";
 /** Uvod na začetnem zaslonu; je tudi del besedila privolitve. */
@@ -11,6 +13,19 @@ export const SHARE_TEXT =
   "Priporočam Abrakadabrico: vsak večer nova pravljica za lahko noč, pet minut, posneta z živim glasom. Prvo lahko poslušata takoj:";
 
 export const hello = (name: string | null) => `Lahko noč, ${name ?? "malček"}!`;
+
+/** Kaj izbrani svet pomeni za otroka: katera pravljica pride in zakaj; prazno, ko je to očitno. */
+export function worldNote({ worldName, today, next }: WebChild): string {
+  const none = `V svetu »${worldName}« nove pravljice še ni, zato`;
+  if (next?.isRepeat) return `Jutri ponovimo »${next.title}«. Nove pravljice še nastajajo.`;
+  if (next)
+    return next.worldName === worldName
+      ? `Jutri pride nova pravljica »${next.title}«.`
+      : `${none} jutri pride »${next.title}« iz sveta »${next.worldName}«.`;
+  return today?.status === "waiting" && today.worldName !== worldName
+    ? `${none} je današnja iz sveta »${today.worldName}«.`
+    : "";
+}
 
 /** Obvestilo za otroke, ki današnje pravljice še niso začeli. */
 export function eveningPush(

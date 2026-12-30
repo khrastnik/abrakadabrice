@@ -15,6 +15,8 @@ export type WebChild = {
   worldName: string;
   /** Današnja pravljica: že začeta ali naslednja na vrsti; null, ko ni objavljene epizode. */
   today: (WebStory & { status: "waiting" | "started" | "done" }) | null;
+  /** Jutrišnja pravljica, ko je današnja že začeta; se zamenja z izbiro sveta. */
+  next: (WebStory & { isRepeat: boolean }) | null;
   recent: (WebStory & { date: string })[];
 };
 

@@ -6,6 +6,7 @@ import { runScheduler } from "@/modules/families/delivery";
 import type { FamilyRepo } from "@/modules/families/repo";
 import type { Parent } from "@/modules/families/types";
 import type { Repo } from "@/modules/repo";
+import { worldNote } from "@/modules/web/copy";
 import { signWebKey, verifyWebKey } from "@/modules/web/key";
 import { notifyWeb, type NotifyDeps } from "@/modules/web/notify";
 import { FakePushClient, isPushEndpoint, PushGoneError } from "@/modules/web/push";
@@ -215,6 +216,59 @@ describe("ena pravljica na dan", () => {
     expect((await state(p)).children[0].today!.title).toBe("Zmajev dol 1");
     at(9, "11:00");
     expect((await state(p)).children[0].today!.title).toBe("Šepetajoči gozd 1");
+  });
+
+  it("po poslušanju pove, katera pravljica pride jutri; menjava sveta jo takoj zamenja", async () => {
+    const p = await S.beginWeb(deps);
+    expect((await state(p)).children[0].next).toBeNull(); // današnja še čaka
+    await play(p);
+    const child = async () => (await state(p)).children[0];
+    expect((await child()).next).toMatchObject({ title: "Šepetajoči gozd 2", isRepeat: false });
+    expect(worldNote(await child())).toBe("Jutri pride nova pravljica »Šepetajoči gozd 2«.");
+
+    const dol = (await repo.worlds.list()).find((w) => w.slug === "zmajev-dol")!;
+    await S.setWorld(deps, p, (await child()).id, dol.id);
+    expect((await child()).today!.title).toBe("Šepetajoči gozd 1");
+    expect(worldNote(await child())).toBe("Jutri pride nova pravljica »Zmajev dol 1«.");
+  });
+
+  it("izbira pove, kadar v svetu ni nove pravljice", async () => {
+    const dol = (await repo.worlds.list()).find((w) => w.slug === "zmajev-dol")!;
+    const p = await S.beginWeb(deps, dol.id);
+    const note = async () => worldNote((await state(p)).children[0]);
+    await play(p);
+    at(9, "11:00");
+    expect(await note()).toBe("");
+    await play(p);
+    expect(await note()).toBe(
+      "V svetu »Zmajev dol« nove pravljice še ni, zato jutri pride »Šepetajoči gozd 1« iz sveta »Šepetajoči gozd«.",
+    );
+    at(10, "11:00");
+    expect(await note()).toBe(
+      "V svetu »Zmajev dol« nove pravljice še ni, zato je današnja iz sveta »Šepetajoči gozd«.",
+    );
+    for (const day of [10, 11, 12]) {
+      at(day, "11:00");
+      await play(p);
+    }
+    expect(await note()).toBe("Jutri ponovimo »Zmajev dol 1«. Nove pravljice še nastajajo.");
+  });
+
+  it("izbira kaže samo svetove s pravljico, ki jo je mogoče poslušati", async () => {
+    const vlakec = (await repo.worlds.list()).find((w) => w.slug === "zvezdni-vlakec")!;
+    const ep = await repo.episodes.create({
+      worldId: vlakec.id,
+      kind: "pilot",
+      title: "Brez posnetka",
+      teaser: "Napoved.",
+      createdBy: "test",
+    });
+    await repo.episodes.update(ep.id, { status: "published", number: 1 });
+    const p = await S.beginWeb(deps);
+    const slugs = async () => (await state(p)).worlds.map((w) => w.slug);
+    expect(await slugs()).toEqual(["sepetajoci-gozd", "zmajev-dol"]);
+    await repo.episodes.update(ep.id, { audioPath: "1.mp3" });
+    expect(await slugs()).toContain("zvezdni-vlakec");
   });
 
   it("zvok: prve epizode so javne, naslednje sliši samo otrok, ki je na vrsti", async () => {

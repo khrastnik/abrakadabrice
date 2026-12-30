@@ -233,7 +233,10 @@ export function Player({ token, web, storyId, title, subtitle, worldName, name, 
         if (["NotAllowedError", "AbortError"].includes((e as Error).name)) return;
         setError(true);
       }
-    } else a.pause();
+    } else {
+      a.pause();
+      savePosition(key, a); // dogodek »pause« pride pozneje, starš pa lahko stran takoj zapre
+    }
   };
 
   /** Zvok naloži znova in nadaljuje, kjer je starš ostal. */

@@ -201,11 +201,16 @@ export async function todayFor(deps: WebDeps, child: Child) {
     const episode = await deps.repo.episodes.get(story.episodeId);
     if (episode?.audioPath) return { story, episode, isRepeat: story.isRepeat };
   }
+  const next = await upNext(deps, child);
+  return next ? { story: null, ...next } : null;
+}
+
+/** Naslednja pravljica po izbranem svetu in napredku, ne glede na današnjo. */
+async function upNext(deps: WebDeps, child: Child) {
   const { minWorldStock } = await deps.repo.settings.get();
   const worldId = await ensureStockedWorld(deps.repo, deps.families, child, minWorldStock);
-  let next = worldId ? await nextEpisodeFor(deps.repo, deps.families, child.id, worldId) : null;
-  if (next?.isRepeat) next = (await freshElsewhere(deps, child, minWorldStock)) ?? next;
-  return next ? { story: null, ...next } : null;
+  const next = worldId ? await nextEpisodeFor(deps.repo, deps.families, child.id, worldId) : null;
+  return next?.isRepeat ? ((await freshElsewhere(deps, child, minWorldStock)) ?? next) : next;
 }
 
 /** Vsi otroci imajo isto uro in premor, zato velja urnik prvega. */
@@ -233,6 +238,7 @@ export async function getWebState(deps: WebDeps, parent: Parent, key: string): P
       todayFor(deps, child),
       Promise.all(before.map((s) => repo.episodes.get(s.episodeId))),
     ]);
+    const next = t?.story ? await upNext(deps, child) : null;
     const recent = before.flatMap((s, i) => {
       const e = episodes[i];
       return e?.audioPath ? [{ ...toStory(e, world(e.worldId)), date: s.deliveryDate }] : [];
@@ -245,6 +251,10 @@ export async function getWebState(deps: WebDeps, parent: Parent, key: string): P
       today: t && {
         ...toStory(t.episode, world(t.episode.worldId), t.isRepeat),
         status: !t.story ? "waiting" : t.story.status === "listened" ? "done" : "started",
+      },
+      next: next && {
+        ...toStory(next.episode, world(next.episode.worldId)),
+        isRepeat: next.isRepeat,
       },
       recent,
     };
