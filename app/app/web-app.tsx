@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { hello, startLead } from "@/modules/web/copy";
+import { hello, startLead, worldNote } from "@/modules/web/copy";
 import type { PushReport, WebChild, WebStart, WebState, WebStory } from "@/modules/web/types";
 import { canFullscreen, enterFullscreen, exitFullscreen } from "../p/[token]/fullscreen";
 import { fmt, Player, savedPosition, savePosition } from "../p/[token]/player";
@@ -649,7 +649,13 @@ export function WebApp({
         onOpen={(story) => open(child, story)}
         onShare={() => void shareApp(say)}
         onSettings={() => go("settings")}
-        onWorld={() => openSheet("world")}
+        onWorld={async (worldId) => {
+          try {
+            await act({ action: "world", childId: child.id, worldId });
+          } catch (e) {
+            say((e as Error).message);
+          }
+        }}
         onEnable={enablePush}
         onResume={async () => {
           try {
@@ -794,7 +800,7 @@ function HomeView({
   onOpen: (story: WebStory) => void;
   onShare: () => void;
   onSettings: () => void;
-  onWorld: () => void;
+  onWorld: (worldId: string) => Promise<void>;
   onEnable: () => void;
   onResume: () => void;
 }) {
@@ -804,7 +810,20 @@ function HomeView({
   const done = t?.status === "done" && !at;
   const paused = device?.on && state.pausedUntil;
   const lost = device?.invite.choice === "on" && !device.on;
-  const slug = t?.worldSlug ?? "sepetajoci-gozd";
+  /** Izbrani svet se označi takoj ob tapu, strežnik ga potrdi pozneje. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = state.worlds.find((w) => w.id === child.worldId);
+  // Po poslušanju prizor kaže svet, v katerega gresta jutri, zato se ob izbiri zamenja.
+  const slug = (done && chosen?.slug) || (t?.worldSlug ?? "sepetajoci-gozd");
+  const note = worldNote(child);
+  const [busy, setBusy] = useState(false);
+  const pick = async (worldId: string) => {
+    if (busy || worldId === child.worldId) return;
+    setPicked(worldId);
+    setBusy(true);
+    await onWorld(worldId);
+    setBusy(false);
+  };
   return (
     <div className="w-home" style={{ background: hills(slug)[1] }}>
       <div className="w-sky">
@@ -846,7 +865,9 @@ function HomeView({
             </button>
           </div>
         ) : null}
-        <Scene slug={slug} />
+        <div key={slug} className={picked ? "w-swap" : undefined}>
+          <Scene slug={slug} />
+        </div>
       </div>
       <div className="w-tonight">
         <p className="w-hi">{hello(child.name)}</p>
@@ -859,7 +880,7 @@ function HomeView({
           <>
             <h1>Za danes je to vse</h1>
             <p className="w-tease">
-              Nova pravljica te čaka jutri.
+              Naslednja te čaka jutri.
               {device?.on && !state.pausedUntil ? ` Obvestim te ob ${state.time}.` : ""}
             </p>
             <button type="button" className="w-ghost" onClick={() => onOpen(t)}>
@@ -876,14 +897,33 @@ function HomeView({
             </button>
           </>
         )}
-        <div className="w-meta">
-          <span>{done ? child.worldName : t?.worldName}</span>
-          {state.worlds.length > 1 ? (
-            <button type="button" className="w-link" onClick={onWorld}>
-              Druga tema
-            </button>
-          ) : null}
-        </div>
+        {state.worlds.length > 1 ? (
+          <div className="w-worlds">
+            <h2 id="w-worlds">
+              {t && t.status !== "waiting"
+                ? "V kateri svet gremo jutri?"
+                : "V kateri svet gremo danes?"}
+            </h2>
+            <div role="group" aria-labelledby="w-worlds">
+              {state.worlds.map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  aria-pressed={w.id === (busy ? picked : child.worldId)}
+                  onClick={() => void pick(w.id)}
+                >
+                  <Figure slug={w.slug} />
+                  {w.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="w-only">{t?.worldName}</p>
+        )}
+        <p className="w-next" role="note" aria-live="polite" aria-busy={busy}>
+          {note}
+        </p>
       </div>
       {child.recent.length ? (
         <section className="w-again">

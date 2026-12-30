@@ -49,9 +49,17 @@ test("en tap do pravljice, vklop obvestil, nastavitve in izbris", async ({ page 
   await expect(page.getByText("Obvestila so ustavljena")).toBeHidden();
 
   // Drug svet začne jutri, ker je današnja že poslušana
-  await page.getByRole("button", { name: "Druga tema" }).click();
-  await page.getByRole("button", { name: /Zvezdni vlakec/ }).click();
-  await expect(toast(page)).toContainText("Jutri začneva v svetu »Zvezdni vlakec«");
+  const worlds = page.getByRole("group", { name: "V kateri svet gremo jutri?" });
+  const note = page.getByRole("note");
+  const before = await note.textContent();
+  expect(before).toMatch(/^Jutri pride nova pravljica »/);
+  await worlds.getByRole("button", { name: "Zvezdni vlakec" }).click();
+  await expect(worlds.getByRole("button", { name: "Zvezdni vlakec" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(note).not.toHaveText(before!);
+  await expect(note).toContainText("Jutri pride nova pravljica »");
 
   // Drugi otrok ima svojo pravljico
   await page.getByRole("button", { name: "Nastavitve" }).click();
@@ -60,6 +68,15 @@ test("en tap do pravljice, vklop obvestil, nastavitve in izbris", async ({ page 
   await page.getByRole("button", { name: "Dodaj", exact: true }).click();
   await expect(page.getByRole("button", { name: "Tim" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Poslušaj", exact: true })).toBeVisible();
+
+  // Dokler današnja čaka, izbira sveta takoj zamenja pravljico na zaslonu
+  const title = await page.getByRole("heading", { level: 1 }).textContent();
+  await page
+    .getByRole("group", { name: "V kateri svet gremo danes?" })
+    .locator('[aria-pressed="false"]')
+    .first()
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(title!);
 
   await page.getByRole("button", { name: "Nastavitve" }).click();
   await page.getByRole("button", { name: "Izbriši podatke" }).click();

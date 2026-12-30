@@ -4,11 +4,11 @@ import type { World } from "../worlds/types";
 import type { FamilyRepo } from "./repo";
 import type { Child } from "./types";
 
-/** Objavljene epizode sveta za dostavo (brez posebnih), po številki. */
+/** Objavljene epizode sveta s posnetkom za dostavo (brez posebnih), po številki. */
 export async function publishedSeries(repo: Repo, worldId: string): Promise<Episode[]> {
   const eps = await repo.episodes.list({ worldId, status: "published" });
   return eps
-    .filter((e) => e.kind !== "special" && e.number != null)
+    .filter((e) => e.kind !== "special" && e.number != null && e.audioPath)
     .sort((a, b) => a.number! - b.number!);
 }
 

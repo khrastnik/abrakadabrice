@@ -4,6 +4,11 @@ Zapis, kje je razvoj ostal. Nova seja: „nadaljuj iz PROGRESS.md“.
 
 **Stanje 2026-12-08:** faze 0–4 in simuliran WhatsApp (družine, dostava, predvajalnik, landing) so zeleni in na `main`. Samodejna dostava (Supabase cron) teče od 9. 12. Naslednje: 2FA, faza 8, faza 9 (Meta).
 
+## Izbira sveta v /app (30. 12. 2026) ✅
+
+- Svetovi so gumbi na prvem zaslonu; ob izbiri se zamenja današnja pravljica ali, po poslušanju, prizor in napoved jutrišnje (DECISIONS #62). Prikazani so samo svetovi z objavljeno pravljico in posnetkom.
+- Testi: 226 unit; e2e web-*, landing, player in whatsapp zeleni. Na pravem telefonu še ni preizkušeno.
+
 ## STOP: večerna predloga je v kategoriji Marketing (27. 12. 2026)
 
 - Oddana 26. 12. kot Utility; 27. 12. ob 18:56 stanje »čaka na odobritev · kategorija MARKETING«.

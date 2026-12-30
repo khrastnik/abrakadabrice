@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CONTACT_EMAIL } from "@/config/contact";
+import { worldNote } from "@/modules/web/copy";
 import type { WebChild, WebState } from "@/modules/web/types";
 import { Figure, LineIcon } from "./art";
 import { CopyLink } from "./notify-views";
@@ -9,7 +10,7 @@ export type SheetName =
   "world" | "time" | "name" | "add" | "push" | "pause" | "feedback" | "help" | "remove";
 
 const TITLES: Record<SheetName, string> = {
-  world: "Druga tema",
+  world: "Svet pravljic",
   time: "Ura obvestila",
   name: "Ime otroka",
   add: "Dodaj otroka",
@@ -144,11 +145,8 @@ export function Sheets({
           disabled={busy}
           onClick={() =>
             save({ action: "world", childId: child.id, worldId: w.id }, (s) => {
-              if (started) return `Jutri začneva v svetu »${w.name}«.`;
-              const today = s.children.find((c) => c.id === child.id)?.today;
-              return today?.worldSlug === w.slug
-                ? `Današnja pravljica je iz sveta »${w.name}«.`
-                : `Izbran je »${w.name}«. Tam nove pravljice še ni, zato je današnja iz sveta »${today?.worldName}«.`;
+              const c = s.children.find((c) => c.id === child.id)!;
+              return worldNote(c) || `Današnja pravljica je »${c.today?.title}«.`;
             })
           }
         />
