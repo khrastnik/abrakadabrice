@@ -92,7 +92,12 @@ test("po ponovnem odprtju aplikacije je pravljica že naložena na pravem mestu"
   await page.goto("/app");
   await page.getByRole("button", { name: "Poslušaj prvo pravljico" }).click();
   await listenTo(page, 46);
-  await pause(page).click();
+  // Mesto je shranjeno že ob samem tapu: starš lahko stran takoj zapre
+  const saved = await pause(page).evaluate((b) => {
+    (b as HTMLElement).click();
+    return Object.keys(localStorage).filter((k) => k.startsWith("abk-web-")).length;
+  });
+  expect(saved).toBe(1);
   await page.reload();
   await expect(page.getByRole("button", { name: /^Nadaljuj od 0:4[67]/ })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.querySelector("audio")!.readyState)).toBe(4);
