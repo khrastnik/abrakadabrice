@@ -53,8 +53,10 @@ test("en tap do pravljice, vklop obvestil, nastavitve in izbris", async ({ page 
   const note = page.getByRole("note");
   const before = await note.textContent();
   expect(before).toMatch(/^Jutri pride nova pravljica »/);
-  await worlds.getByRole("button", { name: "Zvezdni vlakec" }).click();
-  await expect(worlds.getByRole("button", { name: "Zvezdni vlakec" })).toHaveAttribute(
+  // Privzeti svet je odvisen od zaloge, zato test izbere enega od neizbranih
+  const other = await worlds.locator('[aria-pressed="false"]').first().textContent();
+  await worlds.getByRole("button", { name: other! }).click();
+  await expect(worlds.getByRole("button", { name: other! })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
